@@ -28,7 +28,7 @@ async function renderApp() {
 
 test('shows the welcome screen when there is no saved session', async () => {
   const texts = await renderApp();
-  expect(texts).toContain('We Connect Hearts, Not Just Relationships');
+  expect(texts).toContain('We Connect Hearts,\nNot Just Relationships');
   expect(texts).not.toContain('Welcome back'); // not the login form
 });
 
@@ -38,5 +38,5 @@ test('a saved session goes straight to the tabs', async () => {
   const texts = await renderApp();
   expect(getCurrentMember).toHaveBeenCalled();
   expect(texts).toContain('Discover');
-  expect(texts).not.toContain('We Connect Hearts, Not Just Relationships');
+  expect(texts).not.toContain('We Connect Hearts,\nNot Just Relationships');
 });

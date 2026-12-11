@@ -1,11 +1,19 @@
 import React from 'react';
-import { Animated, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import AppButton from '../../components/AppButton';
 import BrandLogo from '../../components/BrandLogo';
+import Ornament from '../../components/Ornament';
 import Screen from '../../components/Screen';
 import useIntroAnimation from '../../hooks/useIntroAnimation';
-import { colors, spacing, typography } from '../../theme';
+import { brand, colors, spacing, typography } from '../../theme';
 
 // First screen when nobody is logged in. Headline and tagline are the
 // himrishtey.com hero text.
@@ -14,10 +22,7 @@ export default function WelcomeScreen({ navigation }) {
 
   return (
     <View ref={intro.rootRef} style={styles.root} collapsable={false}>
-      <Screen
-        edges={['top', 'bottom', 'left', 'right']}
-        style={styles.content}
-      >
+      <Screen edges={['top', 'bottom', 'left', 'right']} style={styles.content}>
         <View style={styles.hero}>
           <Animated.View
             ref={intro.logoRef}
@@ -29,11 +34,12 @@ export default function WelcomeScreen({ navigation }) {
           </Animated.View>
           <Animated.View style={intro.contentStyle}>
             <Text style={styles.title} accessibilityRole="header">
-              We Connect Hearts, Not Just Relationships
+              {'We Connect Hearts,\nNot Just Relationships'}
             </Text>
             <Text style={styles.subtitle}>
               Find your forever from the hills.
             </Text>
+            <Ornament style={styles.ornament} />
           </Animated.View>
         </View>
 
@@ -48,9 +54,36 @@ export default function WelcomeScreen({ navigation }) {
             onPress={() => navigation.navigate('SignUp')}
             style={styles.register}
           />
+
+          <View style={styles.linkRow}>
+            <TextLink title="Terms & Conditions" url={brand.links.terms} />
+            <Text style={styles.separator}> · </Text>
+            <TextLink title="Privacy Policy" url={brand.links.privacy} />
+          </View>
+          <View style={styles.linkRow}>
+            <Text style={styles.muted}>Need help? </Text>
+            <TextLink title="Contact Support" url={brand.links.support} />
+          </View>
         </Animated.View>
       </Screen>
     </View>
+  );
+}
+
+// A website link, opened in the phone's browser.
+function TextLink({ title, url }) {
+  return (
+    <Pressable
+      onPress={() => Linking.openURL(url).catch(() => {})}
+      accessibilityRole="link"
+      hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
+    >
+      {({ pressed }) => (
+        <Text style={[styles.link, pressed && styles.linkPressed]}>
+          {title}
+        </Text>
+      )}
+    </Pressable>
   );
 }
 
@@ -60,7 +93,7 @@ const styles = StyleSheet.create({
   hero: { flex: 1, justifyContent: 'center' },
   logo: { alignSelf: 'center', marginBottom: spacing.xxl },
   title: {
-    ...typography.title,
+    ...typography.display,
     color: colors.heading,
     textAlign: 'center',
     marginBottom: spacing.sm,
@@ -70,5 +103,16 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: 'center',
   },
+  ornament: { marginTop: spacing.md },
   register: { marginTop: spacing.md },
+  linkRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
+    marginTop: spacing.md,
+  },
+  link: { ...typography.label, color: colors.primary },
+  linkPressed: { color: colors.primaryPressed },
+  separator: { ...typography.label, color: colors.textSecondary },
+  muted: { ...typography.label, color: colors.textSecondary },
 });

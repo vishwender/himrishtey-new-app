@@ -1,13 +1,13 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { AccessibilityInfo, Animated, Image } from 'react-native';
+import { AccessibilityInfo, Animated, Image, Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import WelcomeScreen from '../src/screens/auth/WelcomeScreen';
 import LoadingScreen from '../src/screens/LoadingScreen';
 
 const { act } = ReactTestRenderer;
-const HEADLINE = 'We Connect Hearts, Not Just Relationships';
+const HEADLINE = 'We Connect Hearts,\nNot Just Relationships';
 
 let mounted;
 afterEach(() => {
@@ -107,4 +107,37 @@ test('with Remove animations on, the content shows at once', async () => {
     .mockResolvedValue(true);
   const { r } = await renderWelcome();
   expect(contentOpacity(r)).toBe(1);
+});
+
+test.each([
+  ['Terms & Conditions', 'https://himrishtey.com/terms-and-conditions'],
+  ['Privacy Policy', 'https://himrishtey.com/privacy-policy'],
+  ['Contact Support', 'https://himrishtey.com/contact-us'],
+])('%s opens the website page', async (title, url) => {
+  jest
+    .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+    .mockResolvedValue(true);
+  jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  const { r } = await renderWelcome();
+  const link = r.root.find(
+    n =>
+      n.props.accessibilityRole === 'link' &&
+      n.props.onPress &&
+      n.findAll(t => t.type === 'Text' && t.props.children === title).length,
+  );
+  await act(async () => link.props.onPress());
+  expect(Linking.openURL).toHaveBeenCalledWith(url);
+});
+
+test('shows the heart ornament, hidden from screen readers', async () => {
+  jest
+    .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+    .mockResolvedValue(true);
+  const { r } = await renderWelcome();
+  const ornament = r.root.find(
+    n => n.props.testID === 'ornament' && typeof n.type === 'string',
+  );
+  expect(ornament.props.importantForAccessibility).toBe('no-hide-descendants');
+  // The heart icon (lucide renders as a View named Heart in Jest).
+  expect(ornament.findAll(n => n.type.displayName === 'Heart')).toHaveLength(1);
 });

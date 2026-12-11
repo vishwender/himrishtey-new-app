@@ -9,6 +9,13 @@ const brand = {
   name: 'HimRishtey',
   logo: require('../assets/images/logo.png'),
 
+  // Website pages linked from the app (opened in the phone's browser).
+  links: {
+    terms: 'https://himrishtey.com/terms-and-conditions',
+    privacy: 'https://himrishtey.com/privacy-policy',
+    support: 'https://himrishtey.com/contact-us',
+  },
+
   // Brand colours (hex, #rrggbb).
   primary: '#b92c3d', // crimson: buttons, links, active states
   secondary: '#2f2d5c', // deep indigo: headings, dark sections
@@ -31,6 +38,9 @@ const brand = {
     medium: 'Inter-Medium',
     semibold: 'Inter-SemiBold',
     bold: 'Inter-Bold',
+    // Display headlines (Welcome screen): an italic serif. Google Fonts'
+    // static SemiBold Italic instance; licence in PlayfairDisplay-OFL.txt.
+    display: 'PlayfairDisplay-SemiBoldItalic',
   },
 };
 
