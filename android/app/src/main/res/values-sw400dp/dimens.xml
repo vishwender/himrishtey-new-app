@@ -1,0 +1,4 @@
+<resources>
+    <dimen name="splash_logo_width">288dp</dimen>
+    <dimen name="splash_logo_height">89dp</dimen>
+</resources>

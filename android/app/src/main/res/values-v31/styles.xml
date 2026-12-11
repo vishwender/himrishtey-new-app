@@ -1,0 +1,11 @@
+<resources>
+
+    <!-- Android 12+ always shows the system splash (launcher icon) first;
+         give it the page colour so it fades into the logo background. -->
+    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
+        <item name="android:windowBackground">@drawable/splash_screen</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+    </style>
+
+</resources>

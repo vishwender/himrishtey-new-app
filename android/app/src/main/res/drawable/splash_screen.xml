@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Window background shown from launch until React draws LoadingScreen,
+     which puts the logo in the same place at the same size. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_background" />
+    <item
+        android:width="@dimen/splash_logo_width"
+        android:height="@dimen/splash_logo_height"
+        android:gravity="center"
+        android:drawable="@drawable/splash_logo" />
+</layer-list>
