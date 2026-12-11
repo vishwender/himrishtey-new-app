@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Check } from 'lucide-react-native';
 
 import { colors, radius, spacing, typography } from '../theme';
+import FieldError, { fieldErrorStyle } from './FieldError';
 import { normalizeOptions } from './AppSelect';
 
 // Pick-one buttons for short option lists, a drop-in for AppSelect: same
@@ -55,7 +56,7 @@ export default function AppChipGroup({
           );
         })}
       </View>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <FieldError message={error} />
     </View>
   );
 }
@@ -79,9 +80,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
-  chipError: { borderColor: colors.error },
+  chipError: fieldErrorStyle,
   chipPressed: { backgroundColor: colors.primarySoft },
   chipText: { ...typography.label, color: colors.text },
   chipTextSelected: { color: colors.onPrimary },
-  error: { ...typography.caption, color: colors.error, marginTop: spacing.xs },
 });

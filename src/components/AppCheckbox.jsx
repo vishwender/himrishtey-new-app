@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Check } from 'lucide-react-native';
 
 import { colors, radius, spacing, typography } from '../theme';
+import FieldError, { fieldErrorStyle } from './FieldError';
 
 const BOX_SIZE = 22;
 
@@ -45,7 +46,7 @@ export default function AppCheckbox({
           <View style={styles.labelRow}>{children}</View>
         )}
       </Pressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <FieldError message={error} />
     </View>
   );
 }
@@ -65,8 +66,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   boxChecked: { backgroundColor: colors.primary, borderColor: colors.primary },
-  boxError: { borderColor: colors.error },
+  boxError: fieldErrorStyle,
   label: { ...typography.body, color: colors.text, flex: 1 },
   labelRow: { flex: 1, flexDirection: 'row', flexWrap: 'wrap' },
-  error: { ...typography.caption, color: colors.error, marginTop: spacing.xs },
 });

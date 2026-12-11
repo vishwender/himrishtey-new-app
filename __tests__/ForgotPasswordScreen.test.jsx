@@ -7,6 +7,7 @@ import {
   resetPassword,
   verifyPasswordResetOtp,
 } from '../src/api/authApi';
+import AppTextInput from '../src/components/AppTextInput';
 import ForgotPasswordScreen from '../src/screens/auth/ForgotPasswordScreen';
 
 jest.mock('../src/api/authApi', () => ({
@@ -16,6 +17,11 @@ jest.mock('../src/api/authApi', () => ({
 }));
 
 const { act } = ReactTestRenderer;
+
+// The error an AppTextInput shows under itself (undefined when none).
+const fieldError = (root, label) =>
+  root.find(n => n.type === AppTextInput && n.props.label === label).props
+    .error;
 
 // The resend countdown uses timers; keep them fake and unmount after each
 // test so nothing ticks after the test has finished.
@@ -161,4 +167,32 @@ test('accepts a 6-character password but not 5', async () => {
   await s.type('Confirm new password', 'abc123');
   await s.press('Reset password');
   expect(resetPassword).toHaveBeenCalledWith('r1', 'abc123', 'abc123');
+});
+
+test('each check is shown under its own field', async () => {
+  requestPasswordResetOtp.mockResolvedValue({
+    challenge_id: 'c1',
+    mobile_number: 'x',
+  });
+  verifyPasswordResetOtp.mockResolvedValue({ reset_token: 'r1' });
+  const s = await renderScreen();
+
+  await s.type('Mobile number', '12345');
+  await s.press('Send OTP');
+  expect(fieldError(mounted.root, 'Mobile number')).toBe(
+    'Enter your 10-digit registered mobile number.',
+  );
+  await s.type('Mobile number', '9876543210');
+  expect(fieldError(mounted.root, 'Mobile number')).toBeUndefined();
+
+  await s.press('Send OTP');
+  await s.type('OTP', '1234');
+  await s.press('Verify OTP');
+  await s.type('New password', 'abc123');
+  await s.type('Confirm new password', 'abc124');
+  await s.press('Reset password');
+  expect(fieldError(mounted.root, 'Confirm new password')).toBe(
+    'Passwords do not match.',
+  );
+  expect(fieldError(mounted.root, 'New password')).toBeUndefined();
 });

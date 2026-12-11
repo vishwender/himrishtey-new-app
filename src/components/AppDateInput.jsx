@@ -4,6 +4,7 @@ import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Calendar } from 'lucide-react-native';
 
 import { colors, radius, spacing, typography } from '../theme';
+import FieldError, { fieldErrorStyle } from './FieldError';
 
 const MONTHS = [
   'Jan',
@@ -100,7 +101,7 @@ export default function AppDateInput({
           {shown || placeholder}
         </Text>
       </Pressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <FieldError message={error} />
     </View>
   );
 }
@@ -120,8 +121,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   fieldPressed: { borderColor: colors.primary },
-  fieldError: { borderColor: colors.error },
+  fieldError: fieldErrorStyle,
   value: { ...typography.body, color: colors.text, flex: 1 },
   placeholder: { color: colors.textSecondary },
-  error: { ...typography.caption, color: colors.error, marginTop: spacing.xs },
 });

@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ChevronDown, X } from 'lucide-react-native';
 
 import { colors, radius, spacing, typography } from '../theme';
+import FieldError, { fieldErrorStyle } from './FieldError';
 
 const SEARCH_THRESHOLD = 10;
 const OPEN_DURATION = 250;
@@ -154,7 +155,7 @@ export default function AppSelect({
         </Text>
         <ChevronDown color={colors.textSecondary} size={20} />
       </Pressable>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <FieldError message={error} />
 
       <Modal
         visible={open}
@@ -281,11 +282,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
   },
-  fieldError: { borderColor: colors.error },
+  fieldError: fieldErrorStyle,
   disabled: { opacity: 0.5 },
   value: { ...typography.body, color: colors.text, flex: 1 },
   placeholder: { color: colors.textSecondary },
-  error: { ...typography.caption, color: colors.error, marginTop: spacing.xs },
   // Positioned with StyleSheet.absoluteFill (absoluteFillObject is gone in
   // React Native 0.87).
   backdrop: { backgroundColor: colors.scrim },

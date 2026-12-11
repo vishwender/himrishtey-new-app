@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Eye, EyeOff } from 'lucide-react-native';
 
 import { colors, radius, spacing, typography } from '../theme';
+import FieldError, { fieldErrorStyle } from './FieldError';
 
 // Password fields (secureTextEntry) get an eye button to show or hide the
 // text. Each field starts hidden and toggles on its own. icon is an optional
@@ -69,7 +70,7 @@ export default function AppTextInput({
           </Pressable>
         ) : null}
       </View>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      <FieldError message={error} />
     </View>
   );
 }
@@ -87,7 +88,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   fieldFocused: { borderColor: colors.primary },
-  fieldError: { borderColor: colors.error },
+  fieldError: fieldErrorStyle,
   input: {
     ...typography.body,
     flex: 1,
@@ -104,5 +105,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: spacing.xs,
   },
-  error: { ...typography.caption, color: colors.error, marginTop: spacing.xs },
 });

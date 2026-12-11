@@ -15,6 +15,7 @@ import AppChipGroup from '../../../components/AppChipGroup';
 import AppDateInput from '../../../components/AppDateInput';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
+import FieldError from '../../../components/FieldError';
 import { brand, colors, spacing, typography } from '../../../theme';
 import {
   HOURS,
@@ -242,6 +243,7 @@ export function DetailsStep({ form, set, errors, options }) {
           value={form.birth_hour}
           options={HOURS}
           placeholder="Hour"
+          error={Boolean(errors.birth_time)}
           onChange={v => set('birth_hour', v)}
           style={styles.third}
         />
@@ -249,6 +251,7 @@ export function DetailsStep({ form, set, errors, options }) {
           value={form.birth_minute}
           options={MINUTES}
           placeholder="Min"
+          error={Boolean(errors.birth_time)}
           onChange={v => set('birth_minute', v)}
           style={styles.third}
         />
@@ -256,13 +259,12 @@ export function DetailsStep({ form, set, errors, options }) {
           value={form.birth_period}
           options={PERIODS}
           placeholder="AM/PM"
+          error={Boolean(errors.birth_time)}
           onChange={v => set('birth_period', v)}
           style={styles.third}
         />
       </Row>
-      {errors.birth_time ? (
-        <Text style={styles.error}>{errors.birth_time}</Text>
-      ) : null}
+      <FieldError message={errors.birth_time} style={styles.rowError} />
       <AppSelect
         label="Height"
         value={form.height}
@@ -406,11 +408,7 @@ const styles = StyleSheet.create({
   termsText: { ...typography.body, color: colors.text },
   link: { borderBottomWidth: 1, borderBottomColor: colors.primary },
   linkText: { color: colors.primary },
-  error: {
-    ...typography.caption,
-    color: colors.error,
-    marginTop: -spacing.xs,
-    marginBottom: spacing.md,
-  },
+  // Message under a row of fields (Time of birth), which have no own message.
+  rowError: { marginTop: -spacing.xs, marginBottom: spacing.md },
   placeLoading: { marginBottom: spacing.lg },
 });

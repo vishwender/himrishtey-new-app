@@ -3,6 +3,7 @@ import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { login, requestLoginOtp, verifyLoginOtp } from '../src/api/authApi';
+import AppTextInput from '../src/components/AppTextInput';
 import LoginScreen from '../src/screens/auth/LoginScreen';
 
 jest.mock('../src/api/authApi', () => ({
@@ -17,6 +18,11 @@ jest.mock('../src/context/AuthContext', () => ({
 }));
 
 const { act } = ReactTestRenderer;
+
+// The error an AppTextInput shows under itself (undefined when none).
+const fieldError = (root, label) =>
+  root.find(n => n.type === AppTextInput && n.props.label === label).props
+    .error;
 
 // The resend countdown uses timers; keep them fake and unmount after each
 // test so nothing ticks after the test has finished.
@@ -168,4 +174,51 @@ test('shows the border band at the bottom (the header has the top one)', async (
       n => n.type === 'View' && n.props.testID === 'border-band',
     ),
   ).toHaveLength(1);
+});
+
+test('empty fields are marked under each field, and typing clears them', async () => {
+  const s = await renderScreen();
+  await s.press('Log in');
+  const root = mounted.root;
+
+  expect(login).not.toHaveBeenCalled();
+  expect(fieldError(root, 'Email, mobile or profile ID')).toBe(
+    'Enter your email, mobile number or profile ID.',
+  );
+  expect(fieldError(root, 'Password')).toBe('Enter your password.');
+
+  await s.type('Email, mobile or profile ID', 'HR123');
+  expect(fieldError(root, 'Email, mobile or profile ID')).toBeUndefined();
+  expect(fieldError(root, 'Password')).toBe('Enter your password.');
+});
+
+test('a wrong OTP is shown under the OTP field', async () => {
+  requestLoginOtp.mockResolvedValue({ challenge_id: 'c1', mobile_number: 'x' });
+  verifyLoginOtp.mockRejectedValue(
+    apiError('The OTP is invalid.', 422, { attempts_remaining: 2 }),
+  );
+  const s = await renderScreen();
+  await s.press('OTP');
+  await s.type('Email, mobile or profile ID', 'HR123');
+  await s.press('Send OTP');
+
+  await s.press('Verify & log in');
+  expect(fieldError(mounted.root, 'OTP')).toBe('Enter the 4-digit OTP.');
+
+  await s.type('OTP', '0000');
+  await s.press('Verify & log in');
+  expect(fieldError(mounted.root, 'OTP')).toBe(
+    'The OTP is invalid. (2 attempts left)',
+  );
+});
+
+test('a server error that is not about one field stays above the button', async () => {
+  login.mockRejectedValue(apiError('Invalid login credentials.', 401));
+  const s = await renderScreen();
+  await s.type('Email, mobile or profile ID', 'HR123');
+  await s.type('Password', 'wrong1');
+  await s.press('Log in');
+
+  expect(s.texts()).toContain('Invalid login credentials.');
+  expect(fieldError(mounted.root, 'Password')).toBeUndefined();
 });

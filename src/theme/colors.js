@@ -26,6 +26,8 @@ const colors = {
   textSecondary: brand.textMuted,
 
   error: brand.error,
+  // Light red fill behind a field that has an error.
+  errorSoft: mix(brand.error, '#ffffff', 0.92),
   success: brand.success,
 
   shadow: withAlpha(mix(brand.primary, '#000000', 0.5), 0.12),

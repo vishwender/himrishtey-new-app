@@ -54,6 +54,8 @@ export default function LoginScreen({ navigation }) {
   const [resendIn, setResendIn] = useState(0);
 
   const [submitting, setSubmitting] = useState(false);
+  // error: a message about the whole form, shown above the button.
+  // fieldErrors: {login, password, otp} messages shown under those fields.
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [notice, setNotice] = useState('');
@@ -67,6 +69,22 @@ export default function LoginScreen({ navigation }) {
     const timer = setTimeout(() => setResendIn(s => s - 1), 1000);
     return () => clearTimeout(timer);
   }, [resendIn]);
+
+  // Typing in a field clears its error.
+  const clearFieldError = name =>
+    setFieldErrors(e => (e[name] ? { ...e, [name]: undefined } : e));
+
+  // Shows the problems found before calling the API under their fields.
+  // Returns true when there were any.
+  const showFieldErrors = errors => {
+    const found = Object.keys(errors).length > 0;
+    if (found) {
+      setError('');
+      setNotice('');
+      setFieldErrors(errors);
+    }
+    return found;
+  };
 
   const clearMessages = () => {
     setError('');
@@ -89,19 +107,23 @@ export default function LoginScreen({ navigation }) {
         setSubmitting(false);
       }
     } catch (err) {
-      const errors = err.fieldErrors || {};
-      const remaining = err.original?.response?.data?.attempts_remaining;
-      setError(
-        typeof remaining === 'number' && remaining > 0
-          ? `${err.message} (${remaining} attempts left)`
-          : err.message || 'Login failed.',
+      // Laravel sends {field: [messages]}; show the first under the field.
+      const errors = Object.fromEntries(
+        Object.entries(err.fieldErrors || {}).map(([k, v]) => [
+          k,
+          [].concat(v)[0],
+        ]),
       );
+      const remaining = err.original?.response?.data?.attempts_remaining;
+      if (typeof remaining === 'number' && remaining > 0) {
+        // A wrong OTP that can still be retried belongs to the OTP field.
+        errors.otp = `${err.message} (${remaining} attempts left)`;
+      }
+      const hasFieldErrors = Object.keys(errors).length > 0;
       setFieldErrors(errors);
+      setError(hasFieldErrors ? '' : err.message || 'Login failed.');
       setNeedsNewOtp(
-        otpStep === 'verify' &&
-          err.status === 422 &&
-          Object.keys(errors).length === 0 &&
-          !(typeof remaining === 'number' && remaining > 0),
+        otpStep === 'verify' && err.status === 422 && !hasFieldErrors,
       );
       setSubmitting(false);
     }
@@ -116,8 +138,14 @@ export default function LoginScreen({ navigation }) {
   };
 
   const handleLogin = () => {
-    if (!identifier.trim() || !password) {
-      setError('Enter your email, mobile number or profile ID and password.');
+    const errors = {};
+    if (!identifier.trim()) {
+      errors.login = 'Enter your email, mobile number or profile ID.';
+    }
+    if (!password) {
+      errors.password = 'Enter your password.';
+    }
+    if (showFieldErrors(errors)) {
       return;
     }
     run(
@@ -143,16 +171,24 @@ export default function LoginScreen({ navigation }) {
     });
 
   const handleSendOtp = () => {
-    if (!identifier.trim()) {
-      setError('Enter your email, mobile number or profile ID.');
+    if (
+      showFieldErrors(
+        identifier.trim()
+          ? {}
+          : { login: 'Enter your email, mobile number or profile ID.' },
+      )
+    ) {
       return;
     }
     sendOtp();
   };
 
   const handleVerifyOtp = () => {
-    if (!/^\d{4}$/.test(otp)) {
-      setError('Enter the 4-digit OTP.');
+    if (
+      showFieldErrors(
+        /^\d{4}$/.test(otp) ? {} : { otp: 'Enter the 4-digit OTP.' },
+      )
+    ) {
       return;
     }
     run(
@@ -223,12 +259,15 @@ export default function LoginScreen({ navigation }) {
             placeholder="Enter 4-digit OTP"
             icon={KeyRound}
             value={otp}
-            onChangeText={text => setOtp(text.replace(/\D/g, '').slice(0, 4))}
+            onChangeText={text => {
+              setOtp(text.replace(/\D/g, '').slice(0, 4));
+              clearFieldError('otp');
+            }}
             keyboardType="number-pad"
             textContentType="oneTimeCode"
             autoComplete="sms-otp"
             maxLength={4}
-            error={fieldErrors.otp?.[0]}
+            error={fieldErrors.otp}
             onSubmitEditing={handleVerifyOtp}
           />
           <View style={styles.row}>
@@ -260,12 +299,15 @@ export default function LoginScreen({ navigation }) {
           placeholder="Enter email, mobile or profile ID"
           icon={User}
           value={identifier}
-          onChangeText={setIdentifier}
+          onChangeText={text => {
+            setIdentifier(text);
+            clearFieldError('login');
+          }}
           autoCapitalize="none"
           autoCorrect={false}
           keyboardType="email-address"
           textContentType="username"
-          error={fieldErrors.login?.[0]}
+          error={fieldErrors.login}
           onSubmitEditing={mode === 'otp' ? handleSendOtp : undefined}
           style={mode === 'otp' ? styles.lastField : undefined}
         />
@@ -278,10 +320,13 @@ export default function LoginScreen({ navigation }) {
             placeholder="Enter your password"
             icon={Lock}
             value={password}
-            onChangeText={setPassword}
+            onChangeText={text => {
+              setPassword(text);
+              clearFieldError('password');
+            }}
             secureTextEntry
             textContentType="password"
-            error={fieldErrors.password?.[0]}
+            error={fieldErrors.password}
             onSubmitEditing={handleLogin}
             style={styles.passwordField}
           />

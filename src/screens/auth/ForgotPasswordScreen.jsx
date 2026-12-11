@@ -31,6 +31,9 @@ export default function ForgotPasswordScreen({ navigation }) {
   const [doneMessage, setDoneMessage] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
+  // error: a message about the whole step, shown above the button.
+  // fieldErrors: {mobile_number, otp, password, password_confirmation}
+  // messages shown under those fields.
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [notice, setNotice] = useState('');
@@ -44,6 +47,17 @@ export default function ForgotPasswordScreen({ navigation }) {
     return () => clearTimeout(timer);
   }, [resendIn]);
 
+  // Typing in a field clears its error.
+  const clearFieldError = name =>
+    setFieldErrors(e => (e[name] ? { ...e, [name]: undefined } : e));
+
+  // Shows a problem found before calling the API under its field.
+  const showFieldError = (name, message) => {
+    setError('');
+    setNotice('');
+    setFieldErrors({ [name]: message });
+  };
+
   // Runs one API step with shared loading and error handling.
   const run = async action => {
     if (submitting) {
@@ -56,13 +70,24 @@ export default function ForgotPasswordScreen({ navigation }) {
     try {
       await action();
     } catch (err) {
+      // Laravel sends {field: [messages]}; show the first under the field.
+      const errors = Object.fromEntries(
+        Object.entries(err.fieldErrors || {}).map(([k, v]) => [
+          k,
+          [].concat(v)[0],
+        ]),
+      );
       const remaining = err.original?.response?.data?.attempts_remaining;
+      if (typeof remaining === 'number' && remaining > 0) {
+        // A wrong OTP that can still be retried belongs to the OTP field.
+        errors.otp = `${err.message} (${remaining} attempts left)`;
+      }
+      setFieldErrors(errors);
       setError(
-        typeof remaining === 'number' && remaining > 0
-          ? `${err.message} (${remaining} attempts left)`
+        Object.keys(errors).length > 0
+          ? ''
           : err.message || 'Something went wrong. Please try again.',
       );
-      setFieldErrors(err.fieldErrors || {});
     } finally {
       setSubmitting(false);
     }
@@ -83,7 +108,10 @@ export default function ForgotPasswordScreen({ navigation }) {
 
   const handleSendOtp = () => {
     if (!MOBILE_PATTERN.test(mobile)) {
-      setError('Enter your 10-digit registered mobile number.');
+      showFieldError(
+        'mobile_number',
+        'Enter your 10-digit registered mobile number.',
+      );
       return;
     }
     sendOtp();
@@ -91,7 +119,7 @@ export default function ForgotPasswordScreen({ navigation }) {
 
   const handleVerifyOtp = () => {
     if (!/^\d{4}$/.test(otp)) {
-      setError('Enter the 4-digit OTP.');
+      showFieldError('otp', 'Enter the 4-digit OTP.');
       return;
     }
     run(async () => {
@@ -103,11 +131,14 @@ export default function ForgotPasswordScreen({ navigation }) {
 
   const handleReset = () => {
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
+      showFieldError(
+        'password',
+        `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
+      );
       return;
     }
     if (password !== confirmation) {
-      setError('Passwords do not match.');
+      showFieldError('password_confirmation', 'Passwords do not match.');
       return;
     }
     run(async () => {
@@ -124,6 +155,7 @@ export default function ForgotPasswordScreen({ navigation }) {
     setPassword('');
     setConfirmation('');
     setError('');
+    setFieldErrors({});
     setNotice('');
   };
 
@@ -165,14 +197,15 @@ export default function ForgotPasswordScreen({ navigation }) {
             placeholder="Enter 10-digit mobile number"
             icon={Phone}
             value={mobile}
-            onChangeText={text =>
-              setMobile(text.replace(/\D/g, '').slice(0, 10))
-            }
+            onChangeText={text => {
+              setMobile(text.replace(/\D/g, '').slice(0, 10));
+              clearFieldError('mobile_number');
+            }}
             keyboardType="number-pad"
             textContentType="telephoneNumber"
             autoComplete="tel"
             maxLength={10}
-            error={fieldErrors.mobile_number?.[0]}
+            error={fieldErrors.mobile_number}
             onSubmitEditing={handleSendOtp}
           />
         </>
@@ -189,12 +222,15 @@ export default function ForgotPasswordScreen({ navigation }) {
             placeholder="Enter 4-digit OTP"
             icon={KeyRound}
             value={otp}
-            onChangeText={text => setOtp(text.replace(/\D/g, '').slice(0, 4))}
+            onChangeText={text => {
+              setOtp(text.replace(/\D/g, '').slice(0, 4));
+              clearFieldError('otp');
+            }}
             keyboardType="number-pad"
             textContentType="oneTimeCode"
             autoComplete="sms-otp"
             maxLength={4}
-            error={fieldErrors.otp?.[0]}
+            error={fieldErrors.otp}
             onSubmitEditing={handleVerifyOtp}
           />
           <View style={styles.row}>
@@ -233,20 +269,27 @@ export default function ForgotPasswordScreen({ navigation }) {
             placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
             icon={Lock}
             value={password}
-            onChangeText={setPassword}
+            onChangeText={text => {
+              setPassword(text);
+              clearFieldError('password');
+            }}
             secureTextEntry
             textContentType="newPassword"
             autoComplete="new-password"
-            error={fieldErrors.password?.[0]}
+            error={fieldErrors.password}
           />
           <AppTextInput
             label="Confirm new password"
             placeholder="Re-enter new password"
             icon={Lock}
             value={confirmation}
-            onChangeText={setConfirmation}
+            onChangeText={text => {
+              setConfirmation(text);
+              clearFieldError('password_confirmation');
+            }}
             secureTextEntry
             textContentType="newPassword"
+            error={fieldErrors.password_confirmation}
             onSubmitEditing={handleReset}
           />
         </>
