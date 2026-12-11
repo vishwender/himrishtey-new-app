@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
+import { Animated } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
@@ -49,9 +50,23 @@ const options = {
 };
 
 let mounted;
+beforeEach(() => {
+  // Finish animations at once: Jest cannot run the dropdown sheet's native
+  // close animation, which would leave closed sheets (and their options) on
+  // screen.
+  jest.spyOn(Animated, 'timing').mockImplementation((value, config) => ({
+    start: callback => {
+      value.setValue(config.toValue);
+      callback?.({ finished: true });
+    },
+    stop: () => {},
+    reset: () => {},
+  }));
+});
 afterEach(() => {
   act(() => mounted?.unmount());
   mounted = null;
+  jest.restoreAllMocks();
 });
 
 async function renderScreen() {

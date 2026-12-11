@@ -1,19 +1,28 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Animated,
+  Easing,
   FlatList,
+  KeyboardAvoidingView,
   Modal,
+  PanResponder,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ChevronDown, X } from 'lucide-react-native';
 
 import { colors, radius, spacing, typography } from '../theme';
 
 const SEARCH_THRESHOLD = 10;
+const OPEN_DURATION = 250;
+const CLOSE_DURATION = 200;
+const MAX_SHEET_HEIGHT = 0.7; // share of the screen
+const DRAG_CLOSE_DISTANCE = 80;
 
 // options: strings, or {value, label}. Labels are shown trimmed (some legacy
 // values have stray spaces); the raw value is what onChange receives.
@@ -28,6 +37,10 @@ export function normalizeOptions(options = []) {
   );
 }
 
+// Dropdown that opens as a bottom sheet: the screen dims, and a panel slides
+// up holding the options (search box above SEARCH_THRESHOLD options). It is
+// only as tall as the list needs, up to 70% of the screen. Closes on a pick,
+// a tap on the dimmed area, the X, Back, or dragging the handle down.
 export default function AppSelect({
   label,
   value,
@@ -42,6 +55,14 @@ export default function AppSelect({
   const [query, setQuery] = useState('');
   const items = useMemo(() => normalizeOptions(options), [options]);
   const selected = items.find(item => item.value === value);
+  const { height: screenHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+
+  // 0 = closed (sheet below the screen), 1 = open.
+  const progress = useRef(new Animated.Value(0)).current;
+  // Extra downward offset while the handle is being dragged.
+  const drag = useRef(new Animated.Value(0)).current;
+  const closing = useRef(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -50,10 +71,65 @@ export default function AppSelect({
       : items;
   }, [items, query]);
 
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    closing.current = false;
+    drag.setValue(0);
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: OPEN_DURATION,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [open, progress, drag]);
+
   const close = () => {
-    setOpen(false);
-    setQuery('');
+    if (closing.current) {
+      return;
+    }
+    closing.current = true;
+    Animated.timing(progress, {
+      toValue: 0,
+      duration: CLOSE_DURATION,
+      easing: Easing.in(Easing.cubic),
+      useNativeDriver: true,
+    }).start(() => {
+      setOpen(false);
+      setQuery('');
+    });
   };
+  // Kept in a ref so the drag handler (created once) calls the latest close.
+  const closeRef = useRef(close);
+  closeRef.current = close;
+
+  const dragHandler = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) => g.dy > 4,
+      onPanResponderMove: (_, g) => drag.setValue(Math.max(0, g.dy)),
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > DRAG_CLOSE_DISTANCE || g.vy > 0.5) {
+          closeRef.current();
+        } else {
+          Animated.spring(drag, {
+            toValue: 0,
+            useNativeDriver: true,
+          }).start();
+        }
+      },
+      onPanResponderTerminate: () =>
+        Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start(),
+    }),
+  ).current;
+
+  const sheetOffset = Animated.add(
+    progress.interpolate({
+      inputRange: [0, 1],
+      outputRange: [screenHeight, 0],
+    }),
+    drag,
+  );
 
   return (
     <View style={[styles.wrapper, style]}>
@@ -82,73 +158,110 @@ export default function AppSelect({
 
       <Modal
         visible={open}
-        animationType="slide"
+        transparent
+        animationType="none"
         onRequestClose={close}
         statusBarTranslucent
+        navigationBarTranslucent
       >
-        <SafeAreaView style={styles.sheet}>
-          <View style={styles.header}>
-            <Text style={styles.title} numberOfLines={1}>
-              {label || placeholder}
-            </Text>
-            <Pressable
-              onPress={close}
-              accessibilityRole="button"
-              accessibilityLabel="Close"
-              hitSlop={12}
-            >
-              <X color={colors.text} size={24} />
-            </Pressable>
-          </View>
-          {items.length > SEARCH_THRESHOLD ? (
-            <TextInput
-              value={query}
-              onChangeText={setQuery}
-              placeholder="Search"
-              placeholderTextColor={colors.textSecondary}
-              autoCorrect={false}
-              autoCapitalize="none"
-              accessibilityLabel={`Search ${label || ''}`.trim()}
-              style={styles.search}
-            />
-          ) : null}
-          <FlatList
-            data={filtered}
-            keyExtractor={(item, index) => `${item.value}-${index}`}
-            keyboardShouldPersistTaps="handled"
-            initialNumToRender={20}
-            ListEmptyComponent={<Text style={styles.empty}>No matches</Text>}
-            renderItem={({ item }) => {
-              const isSelected = item.value === value;
-              return (
+        <Animated.View
+          style={[
+            StyleSheet.absoluteFill,
+            styles.backdrop,
+            { opacity: progress },
+          ]}
+        >
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={close}
+            accessibilityRole="button"
+            accessibilityLabel="Close list"
+          />
+        </Animated.View>
+        <KeyboardAvoidingView
+          // Padding on Android too: the Modal is edge-to-edge, so the window is
+          // not resized for the keyboard.
+          behavior="padding"
+          style={[styles.sheetArea, { paddingTop: insets.top + spacing.xl }]}
+          pointerEvents="box-none"
+        >
+          <Animated.View
+            style={[
+              styles.sheet,
+              {
+                maxHeight: screenHeight * MAX_SHEET_HEIGHT,
+                paddingBottom: insets.bottom + spacing.sm,
+                transform: [{ translateY: sheetOffset }],
+              },
+            ]}
+          >
+            <View {...dragHandler.panHandlers}>
+              <View style={styles.handle} />
+              <View style={styles.header}>
+                <Text style={styles.title} numberOfLines={1}>
+                  {label || placeholder}
+                </Text>
                 <Pressable
+                  onPress={close}
                   accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
-                  onPress={() => {
-                    onChange(item.value);
-                    close();
-                  }}
-                  style={({ pressed }) => [
-                    styles.option,
-                    pressed && styles.optionPressed,
-                  ]}
+                  accessibilityLabel="Close"
+                  hitSlop={12}
                 >
-                  <Text
-                    style={[
-                      styles.optionText,
-                      isSelected && styles.selectedText,
+                  <X color={colors.text} size={24} />
+                </Pressable>
+              </View>
+            </View>
+            {items.length > SEARCH_THRESHOLD ? (
+              <TextInput
+                value={query}
+                onChangeText={setQuery}
+                placeholder="Search"
+                placeholderTextColor={colors.textSecondary}
+                autoCorrect={false}
+                autoCapitalize="none"
+                accessibilityLabel={`Search ${label || ''}`.trim()}
+                style={styles.search}
+              />
+            ) : null}
+            <FlatList
+              data={filtered}
+              style={styles.list}
+              keyExtractor={(item, index) => `${item.value}-${index}`}
+              keyboardShouldPersistTaps="handled"
+              initialNumToRender={20}
+              ListEmptyComponent={<Text style={styles.empty}>No matches</Text>}
+              renderItem={({ item }) => {
+                const isSelected = item.value === value;
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                    onPress={() => {
+                      onChange(item.value);
+                      close();
+                    }}
+                    style={({ pressed }) => [
+                      styles.option,
+                      pressed && styles.optionPressed,
                     ]}
                   >
-                    {item.label}
-                  </Text>
-                  {isSelected ? (
-                    <Check color={colors.primary} size={20} />
-                  ) : null}
-                </Pressable>
-              );
-            }}
-          />
-        </SafeAreaView>
+                    <Text
+                      style={[
+                        styles.optionText,
+                        isSelected && styles.selectedText,
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                    {isSelected ? (
+                      <Check color={colors.primary} size={20} />
+                    ) : null}
+                  </Pressable>
+                );
+              }}
+            />
+          </Animated.View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
@@ -173,15 +286,37 @@ const styles = StyleSheet.create({
   value: { ...typography.body, color: colors.text, flex: 1 },
   placeholder: { color: colors.textSecondary },
   error: { ...typography.caption, color: colors.error, marginTop: spacing.xs },
-  sheet: { flex: 1, backgroundColor: colors.background },
+  // Positioned with StyleSheet.absoluteFill (absoluteFillObject is gone in
+  // React Native 0.87).
+  backdrop: { backgroundColor: colors.scrim },
+  // Fills the screen; the sheet sits at the bottom and shrinks to fit.
+  sheetArea: { flex: 1, justifyContent: 'flex-end' },
+  sheet: {
+    flexShrink: 1,
+    backgroundColor: colors.background,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
+  },
+  handle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.border,
+    marginTop: spacing.sm,
+  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
+  // Grows with its options, shrinks (and scrolls) when space runs out.
+  list: { flexGrow: 0, flexShrink: 1 },
   title: { ...typography.heading, color: colors.heading, flex: 1 },
   search: {
     ...typography.body,

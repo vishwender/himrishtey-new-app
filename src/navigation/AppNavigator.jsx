@@ -1,4 +1,5 @@
 import React from 'react';
+import { StyleSheet, View } from 'react-native';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
@@ -7,7 +8,7 @@ import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
 import SignUpScreen from '../screens/auth/signup/SignUpScreen';
 import WelcomeScreen from '../screens/auth/WelcomeScreen';
-import LoadingScreen from '../screens/LoadingScreen';
+import LoadingOverlay from '../components/LoadingOverlay';
 import { brand, colors } from '../theme';
 import MainTabs from './MainTabs';
 
@@ -41,19 +42,34 @@ const plainHeader = {
 export default function AppNavigator() {
   const { user, loading } = useAuth();
 
-  if (loading) {
-    return <LoadingScreen />;
-  }
+  // The app renders under LoadingOverlay as soon as the session is known;
+  // the overlay then fades out on top of it.
+  return (
+    <View style={styles.root}>
+      {loading ? null : <AppStack user={user} />}
+      <LoadingOverlay loading={loading} toWelcome={!user} />
+    </View>
+  );
+}
 
+// Transitions: screens slide in from the right (and back out). Main and
+// Welcome are only ever shown by swapping the whole stack on log in / log
+// out, so their fade applies to exactly those two moments.
+function AppStack({ user }) {
   return (
     <NavigationContainer theme={navigationTheme}>
-      <Stack.Navigator screenOptions={{ headerTintColor: colors.text }}>
+      <Stack.Navigator
+        screenOptions={{
+          headerTintColor: colors.text,
+          animation: 'ios_from_right',
+        }}
+      >
         {user ? (
           // Signed-in stack: add detail screens (MemberProfile, Edit*, etc.) here.
           <Stack.Screen
             name="Main"
             component={MainTabs}
-            options={{ headerShown: false }}
+            options={{ headerShown: false, animation: 'fade' }}
           />
         ) : (
           // Signed-out stack, starting at Welcome (Log in / Register).
@@ -61,7 +77,7 @@ export default function AppNavigator() {
             <Stack.Screen
               name="Welcome"
               component={WelcomeScreen}
-              options={{ headerShown: false }}
+              options={{ headerShown: false, animation: 'fade' }}
             />
             <Stack.Screen
               name="Login"
@@ -84,3 +100,7 @@ export default function AppNavigator() {
     </NavigationContainer>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+});

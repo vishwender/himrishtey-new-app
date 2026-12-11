@@ -15,6 +15,19 @@ const MEASURE_TIMEOUT = 200;
 // Usage: put rootRef on a full-screen View (collapsable={false}), and logoRef,
 // onLayout={start} and logoStyle on an Animated.View around the logo; give
 // contentStyle to the Animated.View(s) that should slide in.
+// LoadingOverlay listens for the moment the intro logo is on screen, so it
+// can drop its own copy of the logo in the same frame (no gap, no ghost).
+const logoShownListeners = new Set();
+
+export function subscribeIntroLogoShown(listener) {
+  logoShownListeners.add(listener);
+  return () => logoShownListeners.delete(listener);
+}
+
+export function notifyIntroLogoShown() {
+  logoShownListeners.forEach(listener => listener());
+}
+
 export default function useIntroAnimation() {
   const rootRef = useRef(null);
   const logoRef = useRef(null);
@@ -35,12 +48,14 @@ export default function useIntroAnimation() {
     if (reduceMotion) {
       content.setValue(1);
       setLogoVisible(true);
+      notifyIntroLogoShown();
       return;
     }
 
     const offset = await centreOffset(rootRef.current, logoRef.current);
     logoShift.setValue(offset);
     setLogoVisible(true);
+    notifyIntroLogoShown();
     Animated.parallel([
       Animated.timing(logoShift, {
         toValue: 0,

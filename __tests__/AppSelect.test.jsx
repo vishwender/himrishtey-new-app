@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import ReactTestRenderer from 'react-test-renderer';
+import { Animated, Modal } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import AppSelect, { normalizeOptions } from '../src/components/AppSelect';
@@ -69,4 +70,57 @@ test('picks an option, with search for long lists', async () => {
   await act(async () => option.props.onPress());
   expect(onChange).toHaveBeenCalledWith('Option 11');
   await act(async () => r.unmount());
+});
+
+describe('closing the sheet', () => {
+  beforeEach(() => {
+    // Jest has no native animation driver: run the same animations in JS.
+    const timing = Animated.timing;
+    jest
+      .spyOn(Animated, 'timing')
+      .mockImplementation((value, config) =>
+        timing(value, { ...config, useNativeDriver: false }),
+      );
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  async function openSheet() {
+    let r;
+    await act(async () => {
+      r = ReactTestRenderer.create(
+        <SafeAreaProvider>
+          <AppSelect
+            label="Religion"
+            value=""
+            options={['Hindu', 'Sikh']}
+            onChange={jest.fn()}
+          />
+        </SafeAreaProvider>,
+      );
+    });
+    await act(async () =>
+      r.root
+        .find(n => n.props.accessibilityLabel === 'Religion' && n.props.onPress)
+        .props.onPress(),
+    );
+    expect(r.root.findByType(Modal).props.visible).toBe(true);
+    return r;
+  }
+
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+  test.each([
+    ['the dimmed area', 'Close list'],
+    ['the X', 'Close'],
+  ])('tapping %s closes it', async (_, closeLabel) => {
+    const r = await openSheet();
+    await act(async () =>
+      r.root
+        .find(n => n.props.accessibilityLabel === closeLabel && n.props.onPress)
+        .props.onPress(),
+    );
+    await act(async () => wait(400)); // slide-down animation
+    expect(r.root.findByType(Modal).props.visible).toBe(false);
+    await act(async () => r.unmount());
+  });
 });

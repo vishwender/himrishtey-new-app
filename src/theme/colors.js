@@ -29,6 +29,8 @@ const colors = {
   success: brand.success,
 
   shadow: withAlpha(mix(brand.primary, '#000000', 0.5), 0.12),
+  // Dims the screen behind sheets and dialogs.
+  scrim: withAlpha(brand.text, 0.45),
   white: '#ffffff',
 };
 
