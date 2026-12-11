@@ -12,11 +12,14 @@ React Native CLI app (no Expo), plain JavaScript: `.js` for logic, `.jsx` for co
 npm start                          # Metro
 npm run phone                      # after a reboot: adb reverse 8443->443 and 8081, then Metro (needs exactly one device, or ANDROID_SERIAL)
 npm run android                    # second terminal, emulator/device connected
+npx react-native run-android --active-arch-only   # same, but builds only the connected device's CPU type (much faster)
 npm run lint                       # eslint (@react-native config)
 npm test -- --runInBand            # all Jest tests
 npx jest __tests__/apiClient.test.js       # one file
 npx jest -t 'reports timeouts'             # one test by name
 ```
+
+If a native build fails with a missing `android_gradle_build_mini.json` under `node_modules/<package>/android/.cxx/`, that package's CMake cache is stale: delete that `.cxx` folder and rebuild.
 
 Backend is the Laravel API in `~/Documents/production/gallpakki.com` (DDEV project `production`; its routes are in `routes/api.php`, controllers in `app/Http/Controllers/Api/V1`; run its tests with `ddev exec php artisan test --compact`. Note `/tests/` is gitignored there). It serves four brands from one codebase; every request must send `X-App-Code` (this app: `himrishtey`, set as `API_CONFIG.appCode`), or the API returns 400. Responses are `{success, message, data}`.
 
