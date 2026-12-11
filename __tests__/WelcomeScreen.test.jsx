@@ -1,6 +1,12 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { AccessibilityInfo, Animated, Image, Linking } from 'react-native';
+import {
+  AccessibilityInfo,
+  Animated,
+  Image,
+  Linking,
+  StyleSheet,
+} from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import WelcomeScreen from '../src/screens/auth/WelcomeScreen';
@@ -140,4 +146,21 @@ test('shows the heart ornament, hidden from screen readers', async () => {
   expect(ornament.props.importantForAccessibility).toBe('no-hide-descendants');
   // The heart icon (lucide renders as a View named Heart in Jest).
   expect(ornament.findAll(n => n.type.displayName === 'Heart')).toHaveLength(1);
+});
+
+test('shows the border band at the bottom only, hidden from screen readers', async () => {
+  const { r } = await renderWelcome();
+  const bands = r.root.findAll(
+    n => n.type === 'View' && n.props.testID === 'border-band',
+  );
+  expect(bands).toHaveLength(1);
+  const [band] = bands;
+  expect(band.props.importantForAccessibility).toBe('no-hide-descendants');
+  // 28 tall, filled with enough copies of the artwork for the width.
+  expect(StyleSheet.flatten(band.props.style).height).toBe(28);
+
+  // The last thing on the screen, below the buttons and links.
+  const images = r.root.findAllByType(Image);
+  expect(band.findAllByType(Image)).toContain(images[images.length - 1]);
+  expect(band.findAllByType(Image)).not.toContain(images[0]);
 });

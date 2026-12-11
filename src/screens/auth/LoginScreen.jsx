@@ -1,9 +1,24 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import {
+  KeyRound,
+  Lock,
+  LogIn,
+  MessageSquare,
+  Send,
+  User,
+} from 'lucide-react-native';
 
 import { login, requestLoginOtp, verifyLoginOtp } from '../../api/authApi';
 import AppButton from '../../components/AppButton';
 import AppTextInput from '../../components/AppTextInput';
+import BorderBand from '../../components/BorderBand';
 import BrandLogo from '../../components/BrandLogo';
 import Ornament from '../../components/Ornament';
 import Screen from '../../components/Screen';
@@ -11,15 +26,22 @@ import { useAuth } from '../../context/AuthContext';
 import { brand, colors, radius, spacing, typography } from '../../theme';
 
 const RESEND_AFTER_SECONDS = 30;
+// Smaller than on Welcome (70%) so the form fits between the bands on
+// small phones. Logo artwork is 1017x314.
+const LOGO_SHARE = 0.55;
+const LOGO_MAX_WIDTH = 260;
 const MODES = [
-  { key: 'password', label: 'Password' },
-  { key: 'otp', label: 'OTP' },
+  { key: 'password', label: 'Password', icon: Lock },
+  { key: 'otp', label: 'OTP', icon: MessageSquare },
 ];
 
 // Log in with a password, or with an OTP sent by SMS to the registered
 // mobile number (request → verify). Both end in signIn(token, member).
 export default function LoginScreen({ navigation }) {
   const { signIn } = useAuth();
+  const { width: screenWidth } = useWindowDimensions();
+  const logoWidth = Math.min(screenWidth * LOGO_SHARE, LOGO_MAX_WIDTH);
+  const logoSize = { width: logoWidth, height: (logoWidth * 314) / 1017 };
   const [mode, setMode] = useState('password');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -153,8 +175,13 @@ export default function LoginScreen({ navigation }) {
   const verifying = mode === 'otp' && otpStep === 'verify';
 
   return (
-    <Screen scroll edges={['bottom', 'left', 'right']} style={styles.content}>
-      <BrandLogo style={styles.logo} />
+    <Screen
+      scroll
+      edges={['bottom', 'left', 'right']}
+      style={styles.content}
+      footer={<BorderBand />}
+    >
+      <BrandLogo style={[logoSize, styles.logo]} />
       <Text style={styles.title}>Welcome back</Text>
       <Text style={styles.subtitle}>Log in to continue</Text>
       <Ornament style={styles.ornament} />
@@ -162,6 +189,7 @@ export default function LoginScreen({ navigation }) {
       <View style={styles.modes}>
         {MODES.map(m => {
           const selected = m.key === mode;
+          const ModeIcon = m.icon;
           return (
             <Pressable
               key={m.key}
@@ -171,6 +199,10 @@ export default function LoginScreen({ navigation }) {
               accessibilityState={{ selected, disabled: submitting }}
               style={[styles.mode, selected && styles.modeSelected]}
             >
+              <ModeIcon
+                size={16}
+                color={selected ? colors.onPrimary : colors.textSecondary}
+              />
               <Text
                 style={[styles.modeText, selected && styles.modeTextSelected]}
               >
@@ -188,6 +220,7 @@ export default function LoginScreen({ navigation }) {
           </Text>
           <AppTextInput
             label="OTP"
+            icon={KeyRound}
             value={otp}
             onChangeText={text => setOtp(text.replace(/\D/g, '').slice(0, 4))}
             keyboardType="number-pad"
@@ -223,6 +256,7 @@ export default function LoginScreen({ navigation }) {
       ) : (
         <AppTextInput
           label="Email, mobile or profile ID"
+          icon={User}
           value={identifier}
           onChangeText={setIdentifier}
           autoCapitalize="none"
@@ -239,6 +273,7 @@ export default function LoginScreen({ navigation }) {
         <>
           <AppTextInput
             label="Password"
+            icon={Lock}
             value={password}
             onChangeText={setPassword}
             secureTextEntry
@@ -271,11 +306,17 @@ export default function LoginScreen({ navigation }) {
       ) : null}
 
       {mode === 'password' ? (
-        <AppButton title="Log in" onPress={handleLogin} loading={submitting} />
+        <AppButton
+          title="Log in"
+          icon={LogIn}
+          onPress={handleLogin}
+          loading={submitting}
+        />
       ) : null}
       {mode === 'otp' && !verifying ? (
         <AppButton
           title="Send OTP"
+          icon={Send}
           onPress={handleSendOtp}
           loading={submitting}
         />
@@ -283,6 +324,7 @@ export default function LoginScreen({ navigation }) {
       {verifying ? (
         <AppButton
           title="Verify & log in"
+          icon={LogIn}
           onPress={handleVerifyOtp}
           loading={submitting}
         />
@@ -305,10 +347,10 @@ export default function LoginScreen({ navigation }) {
 const styles = StyleSheet.create({
   // Top-aligned, not centred, so the logo stays put when the form changes
   // height (Password vs OTP mode, OTP step, error messages).
-  content: { flexGrow: 1, paddingTop: spacing.xxl },
+  content: { flexGrow: 1, paddingTop: spacing.md },
   logo: {
     alignSelf: 'center',
-    marginBottom: spacing.xxl,
+    marginBottom: spacing.lg,
   },
   title: { ...typography.title, color: colors.heading, textAlign: 'center' },
   subtitle: {
@@ -317,7 +359,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: spacing.md,
   },
-  ornament: { marginBottom: spacing.xl },
+  ornament: { marginBottom: spacing.lg },
   modes: {
     flexDirection: 'row',
     padding: spacing.xs,
@@ -329,7 +371,10 @@ const styles = StyleSheet.create({
   },
   mode: {
     flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
   },
@@ -362,7 +407,7 @@ const styles = StyleSheet.create({
   signUp: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: spacing.xl,
+    marginTop: spacing.lg,
   },
   signUpText: { ...typography.label, color: colors.textSecondary },
 });

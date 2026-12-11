@@ -7,8 +7,10 @@ import {
   Text,
   View,
 } from 'react-native';
+import { LogIn, UserPlus } from 'lucide-react-native';
 
 import AppButton from '../../components/AppButton';
+import BorderBand from '../../components/BorderBand';
 import BrandLogo from '../../components/BrandLogo';
 import Ornament from '../../components/Ornament';
 import Screen from '../../components/Screen';
@@ -23,47 +25,55 @@ export default function WelcomeScreen({ navigation }) {
   return (
     <View ref={intro.rootRef} style={styles.root} collapsable={false}>
       <Screen edges={['top', 'bottom', 'left', 'right']} style={styles.content}>
-        <View style={styles.hero}>
-          <Animated.View
-            ref={intro.logoRef}
-            onLayout={intro.start}
-            collapsable={false}
-            style={[styles.logo, intro.logoStyle]}
-          >
-            <BrandLogo />
-          </Animated.View>
+        <View style={styles.body}>
+          <View style={styles.hero}>
+            <Animated.View
+              ref={intro.logoRef}
+              onLayout={intro.start}
+              collapsable={false}
+              style={[styles.logo, intro.logoStyle]}
+            >
+              <BrandLogo />
+            </Animated.View>
+            <Animated.View style={intro.contentStyle}>
+              <Text style={styles.title} accessibilityRole="header">
+                {'We Connect Hearts,\nNot Just Relationships'}
+              </Text>
+              <Text style={styles.subtitle}>
+                Find your forever from the hills.
+              </Text>
+              <Ornament style={styles.ornament} />
+            </Animated.View>
+          </View>
+
           <Animated.View style={intro.contentStyle}>
-            <Text style={styles.title} accessibilityRole="header">
-              {'We Connect Hearts,\nNot Just Relationships'}
-            </Text>
-            <Text style={styles.subtitle}>
-              Find your forever from the hills.
-            </Text>
-            <Ornament style={styles.ornament} />
+            <AppButton
+              title="Log in"
+              icon={LogIn}
+              onPress={() => navigation.navigate('Login')}
+            />
+            <AppButton
+              title="Register"
+              icon={UserPlus}
+              variant="secondary"
+              onPress={() => navigation.navigate('SignUp')}
+              style={styles.register}
+            />
+
+            <View style={styles.linkRow}>
+              <TextLink title="Terms & Conditions" url={brand.links.terms} />
+              <Text style={styles.separator}> · </Text>
+              <TextLink title="Privacy Policy" url={brand.links.privacy} />
+            </View>
+            <View style={styles.linkRow}>
+              <Text style={styles.muted}>Need help? </Text>
+              <TextLink title="Contact Support" url={brand.links.support} />
+            </View>
           </Animated.View>
         </View>
-
-        <Animated.View style={intro.contentStyle}>
-          <AppButton
-            title="Log in"
-            onPress={() => navigation.navigate('Login')}
-          />
-          <AppButton
-            title="Register"
-            variant="secondary"
-            onPress={() => navigation.navigate('SignUp')}
-            style={styles.register}
-          />
-
-          <View style={styles.linkRow}>
-            <TextLink title="Terms & Conditions" url={brand.links.terms} />
-            <Text style={styles.separator}> · </Text>
-            <TextLink title="Privacy Policy" url={brand.links.privacy} />
-          </View>
-          <View style={styles.linkRow}>
-            <Text style={styles.muted}>Need help? </Text>
-            <TextLink title="Contact Support" url={brand.links.support} />
-          </View>
+        {/* The band fades in with the content (no slide). */}
+        <Animated.View style={{ opacity: intro.contentStyle.opacity }}>
+          <BorderBand />
         </Animated.View>
       </Screen>
     </View>
@@ -89,7 +99,9 @@ function TextLink({ title, url }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  content: { paddingBottom: spacing.xl },
+  // The band runs edge to edge; the padding is on the body above it.
+  content: { padding: 0 },
+  body: { flex: 1, padding: spacing.lg, paddingBottom: spacing.xl },
   hero: { flex: 1, justifyContent: 'center' },
   logo: { alignSelf: 'center', marginBottom: spacing.xxl },
   title: {

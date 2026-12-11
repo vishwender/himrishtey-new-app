@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyRound, Lock, Phone, Send, ShieldCheck } from 'lucide-react-native';
 
 import {
   requestPasswordResetOtp,
@@ -7,6 +8,7 @@ import {
   verifyPasswordResetOtp,
 } from '../../api/authApi';
 import AppButton from '../../components/AppButton';
+import BorderBand from '../../components/BorderBand';
 import AppTextInput from '../../components/AppTextInput';
 import Screen from '../../components/Screen';
 import { colors, radius, spacing, typography } from '../../theme';
@@ -127,7 +129,12 @@ export default function ForgotPasswordScreen({ navigation }) {
   const stepIndex = STEPS.indexOf(step);
 
   return (
-    <Screen scroll edges={['bottom', 'left', 'right']} style={styles.content}>
+    <Screen
+      scroll
+      edges={['bottom', 'left', 'right']}
+      style={styles.content}
+      footer={<BorderBand />}
+    >
       {stepIndex >= 0 ? (
         <View
           style={styles.progress}
@@ -154,6 +161,7 @@ export default function ForgotPasswordScreen({ navigation }) {
           </Text>
           <AppTextInput
             label="Mobile number"
+            icon={Phone}
             value={mobile}
             onChangeText={text =>
               setMobile(text.replace(/\D/g, '').slice(0, 10))
@@ -176,6 +184,7 @@ export default function ForgotPasswordScreen({ navigation }) {
           </Text>
           <AppTextInput
             label="OTP"
+            icon={KeyRound}
             value={otp}
             onChangeText={text => setOtp(text.replace(/\D/g, '').slice(0, 4))}
             keyboardType="number-pad"
@@ -217,6 +226,7 @@ export default function ForgotPasswordScreen({ navigation }) {
           </Text>
           <AppTextInput
             label="New password"
+            icon={Lock}
             value={password}
             onChangeText={setPassword}
             secureTextEntry
@@ -226,6 +236,7 @@ export default function ForgotPasswordScreen({ navigation }) {
           />
           <AppTextInput
             label="Confirm new password"
+            icon={Lock}
             value={confirmation}
             onChangeText={setConfirmation}
             secureTextEntry
@@ -258,6 +269,7 @@ export default function ForgotPasswordScreen({ navigation }) {
       {step === 'mobile' ? (
         <AppButton
           title="Send OTP"
+          icon={Send}
           onPress={handleSendOtp}
           loading={submitting}
         />
@@ -265,6 +277,7 @@ export default function ForgotPasswordScreen({ navigation }) {
       {step === 'otp' ? (
         <AppButton
           title="Verify OTP"
+          icon={ShieldCheck}
           onPress={handleVerifyOtp}
           loading={submitting}
         />

@@ -8,6 +8,10 @@
 const brand = {
   name: 'HimRishtey',
   logo: require('../assets/images/logo.png'),
+  // Embroidered border band shown at the bottom of Welcome
+  // (931x128, exactly 4 repeats of the pattern so copies tile seamlessly;
+  // transparent edges). See BorderBand.
+  borderBand: require('../assets/images/border-band.png'),
 
   // Website pages linked from the app (opened in the phone's browser).
   links: {

@@ -1,5 +1,6 @@
-import React, { useContext } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   ScrollView,
   StyleSheet,
@@ -16,18 +17,29 @@ import { colors, spacing } from '../theme';
 // instead, and Android's ScrollView scrolls the focused field into view. The
 // header height is the offset because the view's position is measured from
 // below the navigation header.
+//
+// header and footer are drawn full width (no padding) above and below the
+// content, inside the safe area, and do not scroll (e.g. BorderBand). The
+// footer is hidden while the keyboard is open so it does not take room from
+// the form.
 export default function Screen({
   children,
   scroll = false,
   edges = ['top', 'left', 'right'],
   style,
+  header = null,
+  footer = null,
 }) {
   const headerHeight = useContext(HeaderHeightContext) ?? 0;
+  const keyboardOpen = useKeyboardOpen(Boolean(footer));
+  const shownFooter = keyboardOpen ? null : footer;
 
   if (!scroll) {
     return (
       <SafeAreaView style={styles.safe} edges={edges}>
+        {header}
         <View style={[styles.content, styles.fill, style]}>{children}</View>
+        {shownFooter}
       </SafeAreaView>
     );
   }
@@ -39,15 +51,35 @@ export default function Screen({
       keyboardVerticalOffset={headerHeight}
     >
       <SafeAreaView style={styles.safe} edges={edges}>
+        {header}
         <ScrollView
           contentContainerStyle={[styles.content, style]}
           keyboardShouldPersistTaps="handled"
         >
           {children}
         </ScrollView>
+        {shownFooter}
       </SafeAreaView>
     </KeyboardAvoidingView>
   );
+}
+
+// True while the on-screen keyboard is shown. Only listens when enabled.
+function useKeyboardOpen(enabled) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!enabled) {
+      setOpen(false);
+      return undefined;
+    }
+    const show = Keyboard.addListener('keyboardDidShow', () => setOpen(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setOpen(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [enabled]);
+  return open;
 }
 
 const styles = StyleSheet.create({

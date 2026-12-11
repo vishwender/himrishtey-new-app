@@ -8,6 +8,7 @@ import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
 import SignUpScreen from '../screens/auth/signup/SignUpScreen';
 import WelcomeScreen from '../screens/auth/WelcomeScreen';
+import BandHeader from '../components/BandHeader';
 import LoadingOverlay from '../components/LoadingOverlay';
 import { brand, colors } from '../theme';
 import MainTabs from './MainTabs';
@@ -32,12 +33,10 @@ const navigationTheme = {
   },
 };
 
-// Plain header with only a back arrow, for screens opened from Welcome.
-const plainHeader = {
-  title: '',
-  headerShadowVisible: false,
-  headerStyle: { backgroundColor: colors.background },
-};
+// Header for screens opened from Welcome: the back arrow below the status
+// bar (see BandHeader).
+const renderBandHeader = props => <BandHeader {...props} />;
+const plainHeader = { header: renderBandHeader };
 
 export default function AppNavigator() {
   const { user, loading } = useAuth();

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { RefreshCw } from 'lucide-react-native';
 
 import { getRegistrationOptions } from '../../../api/optionsApi';
 import {
@@ -8,6 +9,7 @@ import {
   submitRegistrationStep,
 } from '../../../api/registrationApi';
 import AppButton from '../../../components/AppButton';
+import BorderBand from '../../../components/BorderBand';
 import Screen from '../../../components/Screen';
 import { colors, radius, spacing, typography } from '../../../theme';
 import PhotoStep from './PhotoStep';
@@ -150,11 +152,19 @@ export default function SignUpScreen({ navigation }) {
 
   if (!options) {
     return (
-      <Screen style={styles.center}>
+      <Screen
+        edges={['bottom', 'left', 'right']}
+        style={styles.center}
+        footer={<BorderBand />}
+      >
         {optionsError ? (
           <>
             <Text style={styles.error}>{optionsError}</Text>
-            <AppButton title="Try again" onPress={loadOptions} />
+            <AppButton
+              title="Try again"
+              icon={RefreshCw}
+              onPress={loadOptions}
+            />
           </>
         ) : (
           <ActivityIndicator size="large" color={colors.primary} />
@@ -165,7 +175,11 @@ export default function SignUpScreen({ navigation }) {
 
   if (done) {
     return (
-      <Screen style={styles.center}>
+      <Screen
+        edges={['bottom', 'left', 'right']}
+        style={styles.center}
+        footer={<BorderBand />}
+      >
         <Text style={styles.title}>Your profile is ready</Text>
         <Text style={styles.subtitle}>
           Your profile ID is{' '}
@@ -191,6 +205,7 @@ export default function SignUpScreen({ navigation }) {
       scroll
       edges={['bottom', 'left', 'right']}
       style={styles.content}
+      footer={<BorderBand />}
     >
       <View
         style={styles.progress}

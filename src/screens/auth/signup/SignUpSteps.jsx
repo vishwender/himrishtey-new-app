@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { Lock, Mail, Phone, User } from 'lucide-react-native';
 
 import { getCities, getStates } from '../../../api/optionsApi';
 import AppSelect from '../../../components/AppSelect';
@@ -34,6 +35,7 @@ export function AccountStep({ form, set, errors, options }) {
       />
       <AppTextInput
         label="Full name"
+        icon={User}
         value={form.full_name}
         onChangeText={v => set('full_name', v)}
         autoCapitalize="words"
@@ -75,6 +77,7 @@ export function AccountStep({ form, set, errors, options }) {
       {errors.dob ? <Text style={styles.error}>{errors.dob}</Text> : null}
       <AppTextInput
         label="Mobile number"
+        icon={Phone}
         value={form.mobile_number}
         onChangeText={v =>
           set('mobile_number', v.replace(/\D/g, '').slice(0, 10))
@@ -87,6 +90,7 @@ export function AccountStep({ form, set, errors, options }) {
       />
       <AppTextInput
         label="Email"
+        icon={Mail}
         value={form.email}
         onChangeText={v => set('email', v)}
         keyboardType="email-address"
@@ -98,6 +102,7 @@ export function AccountStep({ form, set, errors, options }) {
       />
       <AppTextInput
         label="Password"
+        icon={Lock}
         value={form.password}
         onChangeText={v => set('password', v)}
         secureTextEntry
@@ -107,6 +112,7 @@ export function AccountStep({ form, set, errors, options }) {
       />
       <AppTextInput
         label="Confirm password"
+        icon={Lock}
         value={form.password_confirmation}
         onChangeText={v => set('password_confirmation', v)}
         secureTextEntry

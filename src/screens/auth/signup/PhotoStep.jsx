@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
-import { User } from 'lucide-react-native';
+import { Camera, ImageIcon, User } from 'lucide-react-native';
 
 import AppButton from '../../../components/AppButton';
 import { colors, radius, spacing, typography } from '../../../theme';
@@ -88,12 +88,14 @@ export default function PhotoStep({ photo, onChange, error }) {
       {message ? <Text style={styles.error}>{message}</Text> : null}
       <AppButton
         title={photo ? 'Choose a different photo' : 'Choose from gallery'}
+        icon={ImageIcon}
         variant="secondary"
         onPress={() => pick(launchImageLibrary)}
         style={styles.button}
       />
       <AppButton
         title="Take a photo"
+        icon={Camera}
         variant="secondary"
         onPress={() => pick(launchCamera)}
         style={styles.button}

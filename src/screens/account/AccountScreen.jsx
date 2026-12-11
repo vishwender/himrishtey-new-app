@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
+import { LogOut } from 'lucide-react-native';
 
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
@@ -27,6 +28,7 @@ export default function AccountScreen() {
       ) : null}
       <AppButton
         title="Log out"
+        icon={LogOut}
         variant="secondary"
         onPress={handleSignOut}
         loading={signingOut}

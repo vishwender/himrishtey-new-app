@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { KeyboardAvoidingView, Text } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, ScrollView, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { HeaderHeightContext } from '@react-navigation/elements';
 
@@ -52,4 +52,55 @@ test('a non-scrolling screen has no keyboard handling', () => {
   );
   expect(r.root.findAllByType(KeyboardAvoidingView)).toHaveLength(0);
   act(() => r.unmount());
+});
+
+describe('header and footer', () => {
+  const Band = ({ id }) => <Text testID={id}>band</Text>;
+  const shown = (r, id) => r.root.findAllByProps({ testID: id }).length > 0;
+
+  test.each([false, true])(
+    'are drawn outside the content (scroll: %s)',
+    scroll => {
+      const r = render(
+        <Screen
+          scroll={scroll}
+          header={<Band id="top" />}
+          footer={<Band id="bottom" />}
+        >
+          <Text testID="body">Form</Text>
+        </Screen>,
+      );
+      expect(shown(r, 'top')).toBe(true);
+      expect(shown(r, 'bottom')).toBe(true);
+      if (scroll) {
+        // They stay put while the form scrolls.
+        const scrollView = r.root.findByType(ScrollView);
+        expect(scrollView.findAllByProps({ testID: 'top' })).toHaveLength(0);
+        expect(scrollView.findAllByProps({ testID: 'bottom' })).toHaveLength(0);
+      }
+      act(() => r.unmount());
+    },
+  );
+
+  test('the footer hides while the keyboard is open', () => {
+    const listeners = {};
+    jest.spyOn(Keyboard, 'addListener').mockImplementation((name, cb) => {
+      listeners[name] = cb;
+      return { remove: jest.fn() };
+    });
+    const r = render(
+      <Screen scroll header={<Band id="top" />} footer={<Band id="bottom" />}>
+        <Text>Form</Text>
+      </Screen>,
+    );
+
+    act(() => listeners.keyboardDidShow());
+    expect(shown(r, 'bottom')).toBe(false);
+    expect(shown(r, 'top')).toBe(true);
+
+    act(() => listeners.keyboardDidHide());
+    expect(shown(r, 'bottom')).toBe(true);
+    act(() => r.unmount());
+    jest.restoreAllMocks();
+  });
 });

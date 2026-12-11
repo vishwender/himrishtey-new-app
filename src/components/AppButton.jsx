@@ -1,11 +1,19 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { colors, radius, spacing, typography } from '../theme';
 
 // variant: 'primary' (filled crimson) or 'secondary' (crimson outline).
+// icon is an optional lucide icon component shown before the title.
 export default function AppButton({
   title,
+  icon: Icon,
   onPress,
   variant = 'primary',
   loading = false,
@@ -35,14 +43,22 @@ export default function AppButton({
           color={isPrimary ? colors.onPrimary : colors.primary}
         />
       ) : (
-        <Text
-          style={[
-            styles.text,
-            isPrimary ? styles.textPrimary : styles.textSecondary,
-          ]}
-        >
-          {title}
-        </Text>
+        <View style={styles.content}>
+          {Icon ? (
+            <Icon
+              size={18}
+              color={isPrimary ? colors.onPrimary : colors.primary}
+            />
+          ) : null}
+          <Text
+            style={[
+              styles.text,
+              isPrimary ? styles.textPrimary : styles.textSecondary,
+            ]}
+          >
+            {title}
+          </Text>
+        </View>
       )}
     </Pressable>
   );
@@ -72,6 +88,11 @@ const styles = StyleSheet.create({
   },
   secondaryPressed: { backgroundColor: colors.primarySoft },
   disabled: { opacity: 0.5 },
+  content: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
   text: typography.button,
   textPrimary: { color: colors.onPrimary },
   textSecondary: { color: colors.primary },

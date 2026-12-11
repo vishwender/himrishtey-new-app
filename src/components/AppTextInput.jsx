@@ -5,10 +5,12 @@ import { Eye, EyeOff } from 'lucide-react-native';
 import { colors, radius, spacing, typography } from '../theme';
 
 // Password fields (secureTextEntry) get an eye button to show or hide the
-// text. Each field starts hidden and toggles on its own.
+// text. Each field starts hidden and toggles on its own. icon is an optional
+// lucide icon component shown at the left inside the field.
 export default function AppTextInput({
   label,
   error,
+  icon: Icon,
   style,
   onFocus,
   onBlur,
@@ -30,12 +32,20 @@ export default function AppTextInput({
           error && styles.fieldError,
         ]}
       >
+        {Icon ? (
+          <View style={styles.icon} pointerEvents="none">
+            <Icon
+              size={20}
+              color={focused ? colors.primary : colors.textSecondary}
+            />
+          </View>
+        ) : null}
         <TextInput
           accessibilityLabel={label}
           placeholderTextColor={colors.textSecondary}
           selectionColor={colors.primary}
           cursorColor={colors.primary}
-          style={styles.input}
+          style={[styles.input, Icon && styles.inputWithIcon]}
           onFocus={event => {
             setFocused(true);
             onFocus?.(event);
@@ -85,6 +95,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     color: colors.text,
   },
+  icon: { paddingLeft: spacing.lg },
+  inputWithIcon: { paddingLeft: spacing.md },
   eye: {
     width: 44,
     height: 44,

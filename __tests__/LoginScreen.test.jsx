@@ -160,3 +160,12 @@ test('asks for an identifier before sending an OTP', async () => {
   expect(requestLoginOtp).not.toHaveBeenCalled();
   expect(s.texts()).toContain('Enter your email, mobile number or profile ID.');
 });
+
+test('shows the border band at the bottom (the header has the top one)', async () => {
+  await renderScreen();
+  expect(
+    mounted.root.findAll(
+      n => n.type === 'View' && n.props.testID === 'border-band',
+    ),
+  ).toHaveLength(1);
+});
