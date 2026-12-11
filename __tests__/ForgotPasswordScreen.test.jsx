@@ -28,7 +28,7 @@ afterEach(() => {
 });
 
 async function renderScreen() {
-  const navigation = { navigate: jest.fn() };
+  const navigation = { navigate: jest.fn(), popTo: jest.fn() };
   let renderer;
   await act(async () => {
     renderer = ReactTestRenderer.create(
@@ -90,7 +90,7 @@ test('walks through mobile, OTP and new password', async () => {
   expect(s.texts()).toContain('Password changed');
 
   await s.press('Back to log in');
-  expect(s.navigation.navigate).toHaveBeenCalledWith('Login');
+  expect(s.navigation.popTo).toHaveBeenCalledWith('Login');
 });
 
 test('rejects an invalid mobile number without calling the API', async () => {

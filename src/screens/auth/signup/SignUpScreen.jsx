@@ -175,7 +175,8 @@ export default function SignUpScreen({ navigation }) {
         </Text>
         <AppButton
           title="Log in"
-          onPress={() => navigation.navigate('Login')}
+          // Back to Login if it is below; else replaces this screen with it.
+          onPress={() => navigation.popTo('Login')}
         />
       </Screen>
     );

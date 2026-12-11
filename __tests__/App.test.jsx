@@ -2,19 +2,41 @@ import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 
 import App from '../App';
+import { getCurrentMember } from '../src/api/authApi';
+import { clearSession, saveSession } from '../src/services/authStorage';
 
 jest.mock('../src/api/authApi', () => ({
   login: jest.fn(),
   getCurrentMember: jest.fn(),
 }));
 
-test('renders the login screen when there is no saved session', async () => {
-  let renderer;
+let renderer;
+afterEach(async () => {
+  await ReactTestRenderer.act(async () => renderer?.unmount());
+  renderer = null;
+  await clearSession();
+});
+
+async function renderApp() {
   await ReactTestRenderer.act(async () => {
     renderer = ReactTestRenderer.create(<App />);
   });
-  const texts = renderer.root
+  return renderer.root
     .findAll(node => node.type === 'Text')
     .map(node => node.props.children);
-  expect(texts).toContain('Welcome back');
+}
+
+test('shows the welcome screen when there is no saved session', async () => {
+  const texts = await renderApp();
+  expect(texts).toContain('We Connect Hearts, Not Just Relationships');
+  expect(texts).not.toContain('Welcome back'); // not the login form
+});
+
+test('a saved session goes straight to the tabs', async () => {
+  await saveSession('saved-token', 7);
+  getCurrentMember.mockResolvedValueOnce({ id: 7, full_name: 'Test Member' });
+  const texts = await renderApp();
+  expect(getCurrentMember).toHaveBeenCalled();
+  expect(texts).toContain('Discover');
+  expect(texts).not.toContain('We Connect Hearts, Not Just Relationships');
 });

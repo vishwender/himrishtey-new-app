@@ -241,7 +241,8 @@ export default function ForgotPasswordScreen({ navigation }) {
           <Text style={styles.subtitle}>{doneMessage}</Text>
           <AppButton
             title="Back to log in"
-            onPress={() => navigation.navigate('Login')}
+            // popTo returns to the Login screen below; navigate would open a second one.
+            onPress={() => navigation.popTo('Login')}
           />
         </View>
       ) : null}

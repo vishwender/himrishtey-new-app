@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
 import SignUpScreen from '../screens/auth/signup/SignUpScreen';
+import WelcomeScreen from '../screens/auth/WelcomeScreen';
 import LoadingScreen from '../screens/LoadingScreen';
 import { brand, colors } from '../theme';
 import MainTabs from './MainTabs';
@@ -30,6 +31,13 @@ const navigationTheme = {
   },
 };
 
+// Plain header with only a back arrow, for screens opened from Welcome.
+const plainHeader = {
+  title: '',
+  headerShadowVisible: false,
+  headerStyle: { backgroundColor: colors.background },
+};
+
 export default function AppNavigator() {
   const { user, loading } = useAuth();
 
@@ -48,30 +56,27 @@ export default function AppNavigator() {
             options={{ headerShown: false }}
           />
         ) : (
-          // Signed-out stack.
+          // Signed-out stack, starting at Welcome (Log in / Register).
           <>
+            <Stack.Screen
+              name="Welcome"
+              component={WelcomeScreen}
+              options={{ headerShown: false }}
+            />
             <Stack.Screen
               name="Login"
               component={LoginScreen}
-              options={{ headerShown: false }}
+              options={plainHeader}
             />
             <Stack.Screen
               name="ForgotPassword"
               component={ForgotPasswordScreen}
-              options={{
-                title: '',
-                headerShadowVisible: false,
-                headerStyle: { backgroundColor: colors.background },
-              }}
+              options={plainHeader}
             />
             <Stack.Screen
               name="SignUp"
               component={SignUpScreen}
-              options={{
-                title: '',
-                headerShadowVisible: false,
-                headerStyle: { backgroundColor: colors.background },
-              }}
+              options={plainHeader}
             />
           </>
         )}

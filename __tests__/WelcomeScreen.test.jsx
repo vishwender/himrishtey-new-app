@@ -3,15 +3,11 @@ import ReactTestRenderer from 'react-test-renderer';
 import { AccessibilityInfo, Animated, Image } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import LoginScreen from '../src/screens/auth/LoginScreen';
+import WelcomeScreen from '../src/screens/auth/WelcomeScreen';
 import LoadingScreen from '../src/screens/LoadingScreen';
 
-jest.mock('../src/api/authApi', () => ({ login: jest.fn() }));
-jest.mock('../src/context/AuthContext', () => ({
-  useAuth: () => ({ signIn: jest.fn() }),
-}));
-
 const { act } = ReactTestRenderer;
+const HEADLINE = 'We Connect Hearts, Not Just Relationships';
 
 let mounted;
 afterEach(() => {
@@ -20,10 +16,11 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-// Current opacity of the animated view that holds the "Welcome back" title.
-function formOpacity(r) {
+// Current opacity of the animated view that holds the headline. Reads the
+// Animated value itself: with the native driver, Jest does not update props.
+function contentOpacity(r) {
   const title = r.root.find(
-    n => n.type === 'Text' && n.props.children === 'Welcome back',
+    n => n.type === 'Text' && n.props.children === HEADLINE,
   );
   let node = title.parent;
   while (node && node.props.style?.opacity?.__getValue === undefined) {
@@ -32,11 +29,20 @@ function formOpacity(r) {
   return node.props.style.opacity.__getValue();
 }
 
-async function renderLogin() {
+const button = (r, title) =>
+  r.root.find(
+    n =>
+      n.props.accessibilityRole === 'button' &&
+      n.props.onPress &&
+      n.findAll(t => t.type === 'Text' && t.props.children === title).length,
+  );
+
+async function renderWelcome() {
+  const navigation = { navigate: jest.fn() };
   await act(async () => {
     mounted = ReactTestRenderer.create(
       <SafeAreaProvider>
-        <LoginScreen navigation={{ navigate: jest.fn() }} />
+        <WelcomeScreen navigation={navigation} />
       </SafeAreaProvider>,
       {
         createNodeMock: () => ({
@@ -49,7 +55,7 @@ async function renderLogin() {
   await act(async () => {
     await logo.props.onLayout({ nativeEvent: { layout: {} } });
   });
-  return mounted;
+  return { r: mounted, navigation };
 }
 
 test('the loading screen shows the logo', () => {
@@ -60,7 +66,20 @@ test('the loading screen shows the logo', () => {
   expect(logo.props.accessibilityLabel).toBe('HimRishtey');
 });
 
-test('the login form slides in and ends fully visible', async () => {
+test('Log in and Register open their screens', async () => {
+  jest
+    .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+    .mockResolvedValue(true);
+  const { r, navigation } = await renderWelcome();
+
+  act(() => button(r, 'Log in').props.onPress());
+  expect(navigation.navigate).toHaveBeenLastCalledWith('Login');
+
+  act(() => button(r, 'Register').props.onPress());
+  expect(navigation.navigate).toHaveBeenLastCalledWith('SignUp');
+});
+
+test('the content slides in and ends fully visible', async () => {
   jest
     .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
     .mockResolvedValue(false);
@@ -71,21 +90,21 @@ test('the login form slides in and ends fully visible', async () => {
     .mockImplementation((value, config) =>
       timing(value, { ...config, useNativeDriver: false }),
     );
-  const r = await renderLogin();
-  expect(formOpacity(r)).toBe(0);
+  const { r } = await renderWelcome();
+  expect(contentOpacity(r)).toBe(0);
   expect(Animated.timing).toHaveBeenCalledTimes(2);
 
   await act(async () => {
     // The animation runs for 600 ms.
     await new Promise(resolve => setTimeout(resolve, 800));
   });
-  expect(formOpacity(r)).toBe(1);
+  expect(contentOpacity(r)).toBe(1);
 });
 
-test('with Remove animations on, the form shows at once', async () => {
+test('with Remove animations on, the content shows at once', async () => {
   jest
     .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
     .mockResolvedValue(true);
-  const r = await renderLogin();
-  expect(formOpacity(r)).toBe(1);
+  const { r } = await renderWelcome();
+  expect(contentOpacity(r)).toBe(1);
 });

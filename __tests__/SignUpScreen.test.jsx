@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 async function renderScreen() {
-  const navigation = { navigate: jest.fn() };
+  const navigation = { navigate: jest.fn(), popTo: jest.fn() };
   await act(async () => {
     mounted = ReactTestRenderer.create(
       <SafeAreaProvider>
@@ -233,7 +233,7 @@ test('completes all four steps with the registration token', async () => {
   expect(s.texts()).toContain('Your profile is ready');
   expect(s.texts().join(' ')).toContain('HIM20001');
   await s.press('Log in');
-  expect(s.navigation.navigate).toHaveBeenCalledWith('Login');
+  expect(s.navigation.popTo).toHaveBeenCalledWith('Login');
 });
 
 test('does not call the API when step 1 is incomplete', async () => {
