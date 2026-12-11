@@ -39,3 +39,9 @@ jest.mock('react-native-image-picker', () => ({
   launchImageLibrary: jest.fn(async () => ({ didCancel: true })),
   launchCamera: jest.fn(async () => ({ didCancel: true })),
 }));
+
+// Native date dialog: open() does nothing; tests pick a date by calling the
+// onChange it was given, e.g. open.mock.calls[0][0].onChange({type: 'set'}, date).
+jest.mock('@react-native-community/datetimepicker', () => ({
+  DateTimePickerAndroid: { open: jest.fn(), dismiss: jest.fn() },
+}));

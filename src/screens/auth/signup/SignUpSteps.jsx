@@ -1,40 +1,64 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { Lock, Mail, Phone, User } from 'lucide-react-native';
 
 import { getCities, getStates } from '../../../api/optionsApi';
+import AppCheckbox from '../../../components/AppCheckbox';
+import AppChipGroup from '../../../components/AppChipGroup';
+import AppDateInput from '../../../components/AppDateInput';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
-import { colors, spacing, typography } from '../../../theme';
+import { brand, colors, spacing, typography } from '../../../theme';
 import {
-  DAYS,
   HOURS,
+  MIN_PASSWORD_LENGTH,
   MINUTES,
-  MONTHS,
   PERIODS,
-  birthYears,
   castesFor,
+  dobLimits,
+  dobParts,
+  dobValue,
 } from './signupForm';
 
 // Each step gets: form, set(field, value), errors, options (from the API).
+
+// The terms label is laid out word by word so the link can be its own
+// element with a drawn underline: Android drops textDecorationLine on a
+// pressable nested Text once it re-renders (seen on a OnePlus, RN 0.87).
+const TERMS_LEAD = 'I have read and agree to the'.split(' ');
 
 function Row({ children }) {
   return <View style={styles.row}>{children}</View>;
 }
 
 export function AccountStep({ form, set, errors, options }) {
-  const years = useMemo(() => birthYears(), []);
+  const limits = useMemo(() => dobLimits(), []);
   return (
     <>
-      <AppSelect
+      <AppChipGroup
         label="Profile created for"
         value={form.profile_created_for}
         options={options.profile_created_for}
         onChange={v => set('profile_created_for', v)}
         error={errors.profile_created_for}
       />
+      <AppChipGroup
+        label="Gender"
+        value={form.gender}
+        options={options.genders}
+        onChange={v => set('gender', v)}
+        error={errors.gender}
+      />
       <AppTextInput
         label="Full name"
+        placeholder="Enter full name"
         icon={User}
         value={form.full_name}
         onChangeText={v => set('full_name', v)}
@@ -43,40 +67,22 @@ export function AccountStep({ form, set, errors, options }) {
         autoComplete="name"
         error={errors.full_name}
       />
-      <AppSelect
-        label="Gender"
-        value={form.gender}
-        options={options.genders}
-        onChange={v => set('gender', v)}
-        error={errors.gender}
+      <AppDateInput
+        label="Date of birth"
+        value={dobValue(form)}
+        onChange={value =>
+          Object.entries(dobParts(value)).forEach(([field, part]) =>
+            set(field, part),
+          )
+        }
+        minimumDate={limits.minimumDate}
+        maximumDate={limits.maximumDate}
+        defaultDate={limits.defaultDate}
+        error={errors.dob}
       />
-      <Text style={styles.label}>Date of birth</Text>
-      <Row>
-        <AppSelect
-          value={form.dob_day}
-          options={DAYS}
-          placeholder="Day"
-          onChange={v => set('dob_day', v)}
-          style={styles.third}
-        />
-        <AppSelect
-          value={form.dob_month}
-          options={MONTHS}
-          placeholder="Month"
-          onChange={v => set('dob_month', v)}
-          style={styles.third}
-        />
-        <AppSelect
-          value={form.dob_year}
-          options={years}
-          placeholder="Year"
-          onChange={v => set('dob_year', v)}
-          style={styles.third}
-        />
-      </Row>
-      {errors.dob ? <Text style={styles.error}>{errors.dob}</Text> : null}
       <AppTextInput
         label="Mobile number"
+        placeholder="Enter 10-digit mobile number"
         icon={Phone}
         value={form.mobile_number}
         onChangeText={v =>
@@ -90,6 +96,7 @@ export function AccountStep({ form, set, errors, options }) {
       />
       <AppTextInput
         label="Email"
+        placeholder="Enter email address"
         icon={Mail}
         value={form.email}
         onChangeText={v => set('email', v)}
@@ -102,6 +109,7 @@ export function AccountStep({ form, set, errors, options }) {
       />
       <AppTextInput
         label="Password"
+        placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
         icon={Lock}
         value={form.password}
         onChangeText={v => set('password', v)}
@@ -112,6 +120,7 @@ export function AccountStep({ form, set, errors, options }) {
       />
       <AppTextInput
         label="Confirm password"
+        placeholder="Re-enter password"
         icon={Lock}
         value={form.password_confirmation}
         onChangeText={v => set('password_confirmation', v)}
@@ -119,6 +128,29 @@ export function AccountStep({ form, set, errors, options }) {
         textContentType="newPassword"
         error={errors.password_confirmation}
       />
+      <AppCheckbox
+        checked={form.terms_accepted}
+        onChange={v => set('terms_accepted', v)}
+        error={errors.terms_accepted}
+        accessibilityLabel="I have read and agree to the Terms and Conditions"
+      >
+        {TERMS_LEAD.map((word, i) => (
+          <Text key={i} style={styles.termsText}>
+            {word}{' '}
+          </Text>
+        ))}
+        <Pressable
+          onPress={() => Linking.openURL(brand.links.terms).catch(() => {})}
+          accessibilityRole="link"
+          accessibilityLabel="Terms and Conditions"
+          hitSlop={spacing.xs}
+          style={styles.link}
+        >
+          <Text style={[styles.termsText, styles.linkText]}>
+            Terms and Conditions
+          </Text>
+        </Pressable>
+      </AppCheckbox>
     </>
   );
 }
@@ -173,6 +205,7 @@ function PlaceField({ label, value, list, loading, onSelect, onType, error }) {
   return (
     <AppTextInput
       label={label}
+      placeholder={`Enter ${label.toLowerCase()}`}
       value={value}
       onChangeText={onType}
       autoCapitalize="words"
@@ -370,6 +403,9 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.sm },
   third: { flex: 1, marginBottom: spacing.sm },
   label: { ...typography.label, color: colors.text, marginBottom: spacing.xs },
+  termsText: { ...typography.body, color: colors.text },
+  link: { borderBottomWidth: 1, borderBottomColor: colors.primary },
+  linkText: { color: colors.primary },
   error: {
     ...typography.caption,
     color: colors.error,

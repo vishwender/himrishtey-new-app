@@ -1,8 +1,10 @@
 import {
   ageOn,
   birthTime,
-  birthYears,
   castesFor,
+  dobLimits,
+  dobParts,
+  dobValue,
   initialForm,
   stepPayload,
   validateStep,
@@ -22,6 +24,7 @@ const account = {
   email: ' asha@example.com ',
   password: 'secret123',
   password_confirmation: 'secret123',
+  terms_accepted: true,
 };
 
 describe('step 1', () => {
@@ -49,6 +52,7 @@ describe('step 1', () => {
         'mobile_number',
         'password',
         'profile_created_for',
+        'terms_accepted',
       ].sort(),
     );
   });
@@ -61,6 +65,31 @@ describe('step 1', () => {
     expect(
       validateStep(1, { ...account, dob_year: '2010' }, today).dob,
     ).toMatch(/at least 18/);
+  });
+
+  test('requires the terms to be accepted, but does not send them', () => {
+    expect(
+      validateStep(1, { ...account, terms_accepted: false }, today)
+        .terms_accepted,
+    ).toBe('Please accept the Terms and Conditions to continue.');
+    expect(stepPayload(1, account)).not.toHaveProperty('terms_accepted');
+  });
+
+  test('accepts a 6-character password but not 5', () => {
+    const five = {
+      ...account,
+      password: 'abc12',
+      password_confirmation: 'abc12',
+    };
+    const six = {
+      ...account,
+      password: 'abc123',
+      password_confirmation: 'abc123',
+    };
+    expect(validateStep(1, five, today).password).toBe(
+      'Use at least 6 characters.',
+    );
+    expect(validateStep(1, six, today)).toEqual({});
   });
 
   test('requires matching passwords', () => {
@@ -80,10 +109,22 @@ test('age counts whole years up to the birthday', () => {
   ).toBe(17);
 });
 
-test('birth years run from 18 to 75 years ago', () => {
-  const years = birthYears(today);
-  expect(years[0]).toBe('2008');
-  expect(years[years.length - 1]).toBe('1951');
+test('the date picker allows ages 18 to 75 and opens 25 years back', () => {
+  const { minimumDate, maximumDate, defaultDate } = dobLimits(today);
+  expect(minimumDate).toEqual(new Date(1951, 0, 1));
+  expect(maximumDate).toEqual(new Date(2008, 11, 11));
+  expect(defaultDate).toEqual(new Date(2001, 11, 11));
+});
+
+test('converts between the form date parts and YYYY-MM-DD', () => {
+  expect(dobValue(account)).toBe('1998-01-15');
+  expect(dobValue(initialForm)).toBe('');
+  expect(dobParts('1998-01-15')).toEqual({
+    dob_year: '1998',
+    dob_month: '01',
+    dob_day: '15',
+  });
+  expect(dobParts('')).toEqual({ dob_year: '', dob_month: '', dob_day: '' });
 });
 
 test('step 2 sends birth time as hh:mm AM', () => {

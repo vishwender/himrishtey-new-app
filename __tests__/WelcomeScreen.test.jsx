@@ -72,7 +72,7 @@ test('the loading screen shows the logo', () => {
   expect(logo.props.accessibilityLabel).toBe('HimRishtey');
 });
 
-test('Log in and Register open their screens', async () => {
+test('Log in and Sign up open their screens', async () => {
   jest
     .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
     .mockResolvedValue(true);
@@ -81,7 +81,7 @@ test('Log in and Register open their screens', async () => {
   act(() => button(r, 'Log in').props.onPress());
   expect(navigation.navigate).toHaveBeenLastCalledWith('Login');
 
-  act(() => button(r, 'Register').props.onPress());
+  act(() => button(r, 'Sign up').props.onPress());
   expect(navigation.navigate).toHaveBeenLastCalledWith('SignUp');
 });
 

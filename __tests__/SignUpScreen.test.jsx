@@ -1,6 +1,6 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Animated } from 'react-native';
+import { Animated, Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
@@ -9,6 +9,7 @@ import {
   getStates,
 } from '../src/api/optionsApi';
 import { launchImageLibrary } from 'react-native-image-picker';
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import {
   registerAccount,
   submitRegistrationPhoto,
@@ -31,7 +32,7 @@ const { act } = ReactTestRenderer;
 
 const options = {
   profile_created_for: [{ value: 'Self', label: 'Self' }],
-  genders: ['Male', 'Female', 'Others'],
+  genders: ['Male', 'Female'],
   heights: [{ value: '5.8', label: '5 ft 8 in' }],
   religions: ['Hindu', 'Sikh'],
   castes: [
@@ -121,20 +122,68 @@ async function renderScreen() {
         n => hasText(n, title) && n.props.accessibilityLabel === undefined,
       ).props.onPress(),
     );
-  return { navigation, texts, type, choose, press, flush };
+  const tick = () =>
+    act(async () => {
+      const box = root.find(
+        n =>
+          n.props.accessibilityRole === 'checkbox' &&
+          typeof n.props.onPress === 'function',
+      );
+      box.props.onPress();
+    });
+  // Taps a pill in an AppChipGroup, found by the group's label.
+  const pick = (groupLabel, optionLabel) =>
+    act(async () => {
+      const group = root.find(
+        n =>
+          n.props.accessibilityRole === 'radiogroup' &&
+          n.props.accessibilityLabel === groupLabel,
+      );
+      group
+        .find(
+          n =>
+            n.props.accessibilityRole === 'radio' &&
+            n.props.accessibilityLabel === optionLabel &&
+            typeof n.props.onPress === 'function',
+        )
+        .props.onPress();
+    });
+  // Opens the date field and "picks" a date in the mocked native dialog.
+  const pickDate = (label, date) =>
+    act(async () => {
+      root
+        .find(
+          n =>
+            typeof n.props.onPress === 'function' &&
+            String(n.props.accessibilityLabel).startsWith(`${label},`),
+        )
+        .props.onPress();
+      const { calls } = DateTimePickerAndroid.open.mock;
+      calls[calls.length - 1][0].onChange({ type: 'set' }, date);
+    });
+  return {
+    navigation,
+    texts,
+    type,
+    choose,
+    pick,
+    pickDate,
+    press,
+    tick,
+    flush,
+  };
 }
 
 async function fillAccount(s) {
-  await s.choose('Profile created for', 'Self');
+  await s.pick('Profile created for', 'Self');
   await s.type('Full name', 'Asha Sharma');
-  await s.choose('Gender', 'Female');
-  await s.choose('Day', '15');
-  await s.choose('Month', 'January');
-  await s.choose('Year', '1998');
+  await s.pick('Gender', 'Female');
+  await s.pickDate('Date of birth', new Date(1998, 0, 15));
   await s.type('Mobile number', '9876543210');
   await s.type('Email', 'asha@example.com');
   await s.type('Password', 'secret123');
   await s.type('Confirm password', 'secret123');
+  await s.tick();
 }
 
 const photo = {
@@ -256,6 +305,30 @@ test('does not call the API when step 1 is incomplete', async () => {
   await s.press('Create account');
   expect(registerAccount).not.toHaveBeenCalled();
   expect(s.texts()).toContain('Please check the highlighted fields.');
+});
+
+test('the terms link opens the website without ticking the box', async () => {
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+  const s = await renderScreen();
+  const root = mounted.root;
+  const link = root.find(
+    n =>
+      n.props.accessibilityRole === 'link' &&
+      n.props.accessibilityLabel === 'Terms and Conditions' &&
+      typeof n.props.onPress === 'function',
+  );
+  await ReactTestRenderer.act(async () => link.props.onPress());
+  expect(open).toHaveBeenCalledWith(
+    'https://himrishtey.com/terms-and-conditions',
+  );
+  const box = root.find(
+    n =>
+      n.props.accessibilityRole === 'checkbox' &&
+      typeof n.props.onPress === 'function',
+  );
+  expect(box.props.accessibilityState).toEqual({ checked: false });
+  expect(s.texts()).toContain('Terms and Conditions');
+  open.mockRestore();
 });
 
 test('shows a server error such as a duplicate mobile number', async () => {

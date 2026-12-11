@@ -11,6 +11,7 @@ import AppButton from '../../components/AppButton';
 import BorderBand from '../../components/BorderBand';
 import AppTextInput from '../../components/AppTextInput';
 import Screen from '../../components/Screen';
+import { MIN_PASSWORD_LENGTH } from './signup/signupForm';
 import { colors, radius, spacing, typography } from '../../theme';
 
 const RESEND_AFTER_SECONDS = 30;
@@ -101,8 +102,8 @@ export default function ForgotPasswordScreen({ navigation }) {
   };
 
   const handleReset = () => {
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters.');
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setError(`Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
       return;
     }
     if (password !== confirmation) {
@@ -161,6 +162,7 @@ export default function ForgotPasswordScreen({ navigation }) {
           </Text>
           <AppTextInput
             label="Mobile number"
+            placeholder="Enter 10-digit mobile number"
             icon={Phone}
             value={mobile}
             onChangeText={text =>
@@ -184,6 +186,7 @@ export default function ForgotPasswordScreen({ navigation }) {
           </Text>
           <AppTextInput
             label="OTP"
+            placeholder="Enter 4-digit OTP"
             icon={KeyRound}
             value={otp}
             onChangeText={text => setOtp(text.replace(/\D/g, '').slice(0, 4))}
@@ -222,10 +225,12 @@ export default function ForgotPasswordScreen({ navigation }) {
         <>
           <Text style={styles.title}>Set a new password</Text>
           <Text style={styles.subtitle}>
-            Use at least 8 characters. You will be logged out of all devices.
+            Use at least {MIN_PASSWORD_LENGTH} characters. You will be logged
+            out of all devices.
           </Text>
           <AppTextInput
             label="New password"
+            placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
             icon={Lock}
             value={password}
             onChangeText={setPassword}
@@ -236,6 +241,7 @@ export default function ForgotPasswordScreen({ navigation }) {
           />
           <AppTextInput
             label="Confirm new password"
+            placeholder="Re-enter new password"
             icon={Lock}
             value={confirmation}
             onChangeText={setConfirmation}

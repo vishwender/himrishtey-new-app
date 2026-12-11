@@ -136,3 +136,29 @@ test('requires matching passwords', async () => {
   expect(resetPassword).not.toHaveBeenCalled();
   expect(s.texts()).toContain('Passwords do not match.');
 });
+
+test('accepts a 6-character password but not 5', async () => {
+  requestPasswordResetOtp.mockResolvedValue({
+    challenge_id: 'c1',
+    mobile_number: 'x',
+  });
+  verifyPasswordResetOtp.mockResolvedValue({ reset_token: 'r1' });
+  resetPassword.mockResolvedValue('Password reset successfully.');
+  const s = await renderScreen();
+  await s.type('Mobile number', '9876543210');
+  await s.press('Send OTP');
+  await s.type('OTP', '1234');
+  await s.press('Verify OTP');
+  expect(s.texts().join(' ')).toContain('Use at least 6 characters.');
+
+  await s.type('New password', 'abc12');
+  await s.type('Confirm new password', 'abc12');
+  await s.press('Reset password');
+  expect(resetPassword).not.toHaveBeenCalled();
+  expect(s.texts()).toContain('Password must be at least 6 characters.');
+
+  await s.type('New password', 'abc123');
+  await s.type('Confirm new password', 'abc123');
+  await s.press('Reset password');
+  expect(resetPassword).toHaveBeenCalledWith('r1', 'abc123', 'abc123');
+});

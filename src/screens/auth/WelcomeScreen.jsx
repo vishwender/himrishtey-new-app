@@ -53,7 +53,7 @@ export default function WelcomeScreen({ navigation }) {
               onPress={() => navigation.navigate('Login')}
             />
             <AppButton
-              title="Register"
+              title="Sign up"
               icon={UserPlus}
               variant="secondary"
               onPress={() => navigation.navigate('SignUp')}

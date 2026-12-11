@@ -220,6 +220,7 @@ export default function LoginScreen({ navigation }) {
           </Text>
           <AppTextInput
             label="OTP"
+            placeholder="Enter 4-digit OTP"
             icon={KeyRound}
             value={otp}
             onChangeText={text => setOtp(text.replace(/\D/g, '').slice(0, 4))}
@@ -256,6 +257,7 @@ export default function LoginScreen({ navigation }) {
       ) : (
         <AppTextInput
           label="Email, mobile or profile ID"
+          placeholder="Enter email, mobile or profile ID"
           icon={User}
           value={identifier}
           onChangeText={setIdentifier}
@@ -273,6 +275,7 @@ export default function LoginScreen({ navigation }) {
         <>
           <AppTextInput
             label="Password"
+            placeholder="Enter your password"
             icon={Lock}
             value={password}
             onChangeText={setPassword}

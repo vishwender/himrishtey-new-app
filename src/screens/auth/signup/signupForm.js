@@ -3,6 +3,8 @@
 
 export const MIN_AGE = 18;
 export const MAX_AGE = 75;
+// Same as the API's min:6 for member passwords.
+export const MIN_PASSWORD_LENGTH = 6;
 
 export const initialForm = {
   // Step 1: account
@@ -16,6 +18,8 @@ export const initialForm = {
   email: '',
   password: '',
   password_confirmation: '',
+  // Checked in the app only; the API has no field for it.
+  terms_accepted: false,
   // Step 2: birth time, height, location
   birth_hour: '',
   birth_minute: '',
@@ -42,28 +46,31 @@ export const initialForm = {
 
 const pad = n => String(n).padStart(2, '0');
 
-export const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-].map((label, i) => ({ value: pad(i + 1), label }));
+// Date of birth limits for the date picker: from 1 January of the year
+// MAX_AGE years ago up to exactly MIN_AGE years ago (so the person is at
+// least MIN_AGE). The picker opens DEFAULT_PICK_AGE years back when empty.
+const DEFAULT_PICK_AGE = 25;
+export function dobLimits(today = new Date()) {
+  const yearsAgo = n =>
+    new Date(today.getFullYear() - n, today.getMonth(), today.getDate());
+  return {
+    minimumDate: new Date(today.getFullYear() - MAX_AGE, 0, 1),
+    maximumDate: yearsAgo(MIN_AGE),
+    defaultDate: yearsAgo(DEFAULT_PICK_AGE),
+  };
+}
 
-export const DAYS = Array.from({ length: 31 }, (_, i) => pad(i + 1));
+// The form keeps the date as dob_year / dob_month / dob_day; the picker
+// works with 'YYYY-MM-DD'.
+export function dobValue(form) {
+  return form.dob_year && form.dob_month && form.dob_day ? birthDate(form) : '';
+}
 
-export function birthYears(today = new Date()) {
-  const latest = today.getFullYear() - MIN_AGE;
-  return Array.from({ length: MAX_AGE - MIN_AGE + 1 }, (_, i) =>
-    String(latest - i),
-  );
+export function dobParts(value) {
+  const [dob_year = '', dob_month = '', dob_day = ''] = value
+    ? value.split('-')
+    : [];
+  return { dob_year, dob_month, dob_day };
 }
 
 export const HOURS = Array.from({ length: 12 }, (_, i) => pad(i + 1));
@@ -133,10 +140,14 @@ export function validateStep(step, form, today = new Date()) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       errors.email = 'Enter a valid email address.';
     }
-    if (form.password.length < 8) {
-      errors.password = 'Use at least 8 characters.';
+    if (form.password.length < MIN_PASSWORD_LENGTH) {
+      errors.password = `Use at least ${MIN_PASSWORD_LENGTH} characters.`;
     } else if (form.password !== form.password_confirmation) {
       errors.password_confirmation = 'Passwords do not match.';
+    }
+    if (!form.terms_accepted) {
+      errors.terms_accepted =
+        'Please accept the Terms and Conditions to continue.';
     }
   }
 
