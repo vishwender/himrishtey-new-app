@@ -1,0 +1,37 @@
+// THE ONE FILE TO EDIT TO RETHEME THE APP.
+//
+// Values match himrishtey.com: the brand colours come from the website's
+// config/site.php (primary_color, secondary_color, accent_color) and the
+// neutrals from resources/css/site-theme.css. Everything else in src/theme
+// is derived from these, so screens and components never need editing.
+
+const brand = {
+  name: 'HimRishtey',
+  logo: require('../assets/images/logo.png'),
+
+  // Brand colours (hex, #rrggbb).
+  primary: '#b92c3d', // crimson: buttons, links, active states
+  secondary: '#2f2d5c', // deep indigo: headings, dark sections
+  accent: '#f4c86c', // gold: badges, highlights
+
+  // Neutrals.
+  page: '#fffaf9', // screen background
+  surface: '#fffdfd', // cards, inputs, tab bar
+  surfaceSoft: '#fff4f7', // tinted panels
+  border: '#f2dfe7',
+  text: '#20171e',
+  textMuted: '#645962',
+  error: '#c62828',
+  success: '#2e7d32',
+
+  // Font files in android/app/src/main/assets/fonts (name without .ttf).
+  // To change the font, add its files there, update these names and rebuild.
+  fonts: {
+    regular: 'Inter-Regular',
+    medium: 'Inter-Medium',
+    semibold: 'Inter-SemiBold',
+    bold: 'Inter-Bold',
+  },
+};
+
+export default brand;

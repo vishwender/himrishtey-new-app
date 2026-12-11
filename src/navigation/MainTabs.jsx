@@ -6,7 +6,7 @@ import ActivitiesScreen from '../screens/activities/ActivitiesScreen';
 import AccountScreen from '../screens/account/AccountScreen';
 import HomeScreen from '../screens/home/HomeScreen';
 import SearchScreen from '../screens/search/SearchScreen';
-import { colors } from '../theme';
+import { brand, colors } from '../theme';
 
 const Tab = createBottomTabNavigator();
 
@@ -22,7 +22,11 @@ export default function MainTabs() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: { backgroundColor: colors.surface },
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+        },
+        tabBarLabelStyle: { fontFamily: brand.fonts.medium, fontSize: 12 },
       }}
     >
       <Tab.Screen

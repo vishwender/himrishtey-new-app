@@ -7,10 +7,12 @@ const spacing = {
   xxl: 32,
 };
 
+// Corner sizes, matching the website (--radius-sm 8px … --radius-xl 24px).
 export const radius = {
-  sm: 6,
-  md: 10,
-  lg: 16,
+  sm: 8,
+  md: 12,
+  lg: 20,
+  xl: 24,
   pill: 999,
 };
 

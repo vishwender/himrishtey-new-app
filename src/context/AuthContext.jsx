@@ -79,8 +79,17 @@ export function AuthProvider({ children }) {
       setAuthToken(null);
       throw error;
     }
+    // The login response only carries a member summary; load the full
+    // profile so `user` has the same shape as after a session restore.
+    let fullMember = member;
+    try {
+      fullMember = await getCurrentMember();
+    } catch (error) {
+      // Keep the summary; refreshUser() can retry. A 401 here signs out
+      // through the client's handler, which bumps sessionVersion.
+    }
     if (version === sessionVersion.current) {
-      setUser(member);
+      setUser(fullMember);
     }
   }, []);
 

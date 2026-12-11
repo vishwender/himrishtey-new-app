@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 
 import { colors, radius, spacing, typography } from '../theme';
 
+// variant: 'primary' (filled crimson) or 'secondary' (crimson outline).
 export default function AppButton({
   title,
   onPress,
@@ -23,13 +24,16 @@ export default function AppButton({
       style={({ pressed }) => [
         styles.base,
         isPrimary ? styles.primary : styles.secondary,
-        pressed && styles.pressed,
+        pressed &&
+          (isPrimary ? styles.primaryPressed : styles.secondaryPressed),
         isDisabled && styles.disabled,
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={isPrimary ? colors.white : colors.primary} />
+        <ActivityIndicator
+          color={isPrimary ? colors.onPrimary : colors.primary}
+        />
       ) : (
         <Text
           style={[
@@ -46,21 +50,29 @@ export default function AppButton({
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 48,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.lg,
+    minHeight: 52,
+    borderRadius: radius.pill,
+    paddingHorizontal: spacing.xl,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  primary: { backgroundColor: colors.primary },
+  primary: {
+    backgroundColor: colors.primary,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    elevation: 3,
+  },
+  primaryPressed: { backgroundColor: colors.primaryPressed },
   secondary: {
     backgroundColor: colors.surface,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: colors.primary,
   },
-  pressed: { opacity: 0.85 },
+  secondaryPressed: { backgroundColor: colors.primarySoft },
   disabled: { opacity: 0.5 },
-  text: { ...typography.label, fontSize: 16 },
-  textPrimary: { color: colors.white },
+  text: typography.button,
+  textPrimary: { color: colors.onPrimary },
   textSecondary: { color: colors.primary },
 });

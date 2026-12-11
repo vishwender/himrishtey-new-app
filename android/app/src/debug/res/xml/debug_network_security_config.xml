@@ -8,7 +8,7 @@
     </base-config>
     <!-- Trust this machine's public DDEV CA only for the local API hostname. -->
     <domain-config cleartextTrafficPermitted="false">
-        <domain includeSubdomains="false">himshaadiapi.ddev.site</domain>
+        <domain includeSubdomains="false">production.ddev.site</domain>
         <trust-anchors>
             <certificates src="system" />
             <certificates src="@raw/ddev_ca" />

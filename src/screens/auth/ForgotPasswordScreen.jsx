@@ -1,0 +1,318 @@
+import React, { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import {
+  requestPasswordResetOtp,
+  resetPassword,
+  verifyPasswordResetOtp,
+} from '../../api/authApi';
+import AppButton from '../../components/AppButton';
+import AppTextInput from '../../components/AppTextInput';
+import Screen from '../../components/Screen';
+import { colors, radius, spacing, typography } from '../../theme';
+
+const RESEND_AFTER_SECONDS = 30;
+const MOBILE_PATTERN = /^[6-9]\d{9}$/;
+const STEPS = ['mobile', 'otp', 'password'];
+
+// Mobile number → OTP → new password → done.
+export default function ForgotPasswordScreen({ navigation }) {
+  const [step, setStep] = useState('mobile');
+  const [mobile, setMobile] = useState('');
+  const [maskedMobile, setMaskedMobile] = useState('');
+  const [challengeId, setChallengeId] = useState('');
+  const [otp, setOtp] = useState('');
+  const [resetToken, setResetToken] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [doneMessage, setDoneMessage] = useState('');
+
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [notice, setNotice] = useState('');
+  const [resendIn, setResendIn] = useState(0);
+
+  useEffect(() => {
+    if (resendIn <= 0) {
+      return undefined;
+    }
+    const timer = setTimeout(() => setResendIn(s => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
+
+  // Runs one API step with shared loading and error handling.
+  const run = async action => {
+    if (submitting) {
+      return;
+    }
+    setSubmitting(true);
+    setError('');
+    setFieldErrors({});
+    setNotice('');
+    try {
+      await action();
+    } catch (err) {
+      const remaining = err.original?.response?.data?.attempts_remaining;
+      setError(
+        typeof remaining === 'number' && remaining > 0
+          ? `${err.message} (${remaining} attempts left)`
+          : err.message || 'Something went wrong. Please try again.',
+      );
+      setFieldErrors(err.fieldErrors || {});
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const sendOtp = (isResend = false) =>
+    run(async () => {
+      const data = await requestPasswordResetOtp(mobile);
+      setChallengeId(data.challenge_id);
+      setMaskedMobile(data.mobile_number);
+      setOtp('');
+      setResendIn(RESEND_AFTER_SECONDS);
+      setStep('otp');
+      if (isResend) {
+        setNotice('A new OTP has been sent.');
+      }
+    });
+
+  const handleSendOtp = () => {
+    if (!MOBILE_PATTERN.test(mobile)) {
+      setError('Enter your 10-digit registered mobile number.');
+      return;
+    }
+    sendOtp();
+  };
+
+  const handleVerifyOtp = () => {
+    if (!/^\d{4}$/.test(otp)) {
+      setError('Enter the 4-digit OTP.');
+      return;
+    }
+    run(async () => {
+      const data = await verifyPasswordResetOtp(challengeId, otp);
+      setResetToken(data.reset_token);
+      setStep('password');
+    });
+  };
+
+  const handleReset = () => {
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters.');
+      return;
+    }
+    if (password !== confirmation) {
+      setError('Passwords do not match.');
+      return;
+    }
+    run(async () => {
+      const message = await resetPassword(resetToken, password, confirmation);
+      setDoneMessage(message || 'Password reset successfully.');
+      setStep('done');
+    });
+  };
+
+  // An expired challenge or reset token means starting again.
+  const startOver = () => {
+    setStep('mobile');
+    setOtp('');
+    setPassword('');
+    setConfirmation('');
+    setError('');
+    setNotice('');
+  };
+
+  const stepIndex = STEPS.indexOf(step);
+
+  return (
+    <Screen scroll edges={['bottom', 'left', 'right']} style={styles.content}>
+      {stepIndex >= 0 ? (
+        <View
+          style={styles.progress}
+          accessibilityLabel={`Step ${stepIndex + 1} of 3`}
+        >
+          {STEPS.map((s, i) => (
+            <View
+              key={s}
+              style={[
+                styles.progressBar,
+                i <= stepIndex && styles.progressDone,
+              ]}
+            />
+          ))}
+        </View>
+      ) : null}
+
+      {step === 'mobile' ? (
+        <>
+          <Text style={styles.title}>Forgot password?</Text>
+          <Text style={styles.subtitle}>
+            Enter the mobile number registered with your profile. We will send
+            you an OTP to reset your password.
+          </Text>
+          <AppTextInput
+            label="Mobile number"
+            value={mobile}
+            onChangeText={text =>
+              setMobile(text.replace(/\D/g, '').slice(0, 10))
+            }
+            keyboardType="number-pad"
+            textContentType="telephoneNumber"
+            autoComplete="tel"
+            maxLength={10}
+            error={fieldErrors.mobile_number?.[0]}
+            onSubmitEditing={handleSendOtp}
+          />
+        </>
+      ) : null}
+
+      {step === 'otp' ? (
+        <>
+          <Text style={styles.title}>Enter OTP</Text>
+          <Text style={styles.subtitle}>
+            We sent a 4-digit code to {maskedMobile}. It is valid for 5 minutes.
+          </Text>
+          <AppTextInput
+            label="OTP"
+            value={otp}
+            onChangeText={text => setOtp(text.replace(/\D/g, '').slice(0, 4))}
+            keyboardType="number-pad"
+            textContentType="oneTimeCode"
+            autoComplete="sms-otp"
+            maxLength={4}
+            error={fieldErrors.otp?.[0]}
+            onSubmitEditing={handleVerifyOtp}
+          />
+          <View style={styles.row}>
+            <Pressable
+              onPress={startOver}
+              accessibilityRole="button"
+              hitSlop={8}
+            >
+              <Text style={styles.link}>Change number</Text>
+            </Pressable>
+            {resendIn > 0 ? (
+              <Text style={styles.muted}>Resend OTP in {resendIn}s</Text>
+            ) : (
+              <Pressable
+                onPress={() => sendOtp(true)}
+                disabled={submitting}
+                accessibilityRole="button"
+                hitSlop={8}
+              >
+                <Text style={styles.link}>Resend OTP</Text>
+              </Pressable>
+            )}
+          </View>
+        </>
+      ) : null}
+
+      {step === 'password' ? (
+        <>
+          <Text style={styles.title}>Set a new password</Text>
+          <Text style={styles.subtitle}>
+            Use at least 8 characters. You will be logged out of all devices.
+          </Text>
+          <AppTextInput
+            label="New password"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            textContentType="newPassword"
+            autoComplete="new-password"
+            error={fieldErrors.password?.[0]}
+          />
+          <AppTextInput
+            label="Confirm new password"
+            value={confirmation}
+            onChangeText={setConfirmation}
+            secureTextEntry
+            textContentType="newPassword"
+            onSubmitEditing={handleReset}
+          />
+        </>
+      ) : null}
+
+      {step === 'done' ? (
+        <View style={styles.done}>
+          <Text style={styles.title}>Password changed</Text>
+          <Text style={styles.subtitle}>{doneMessage}</Text>
+          <AppButton
+            title="Back to log in"
+            onPress={() => navigation.navigate('Login')}
+          />
+        </View>
+      ) : null}
+
+      {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error && /expired|invalid/i.test(error) && step !== 'mobile' ? (
+        <Pressable onPress={startOver} accessibilityRole="button" hitSlop={8}>
+          <Text style={[styles.link, styles.startOver]}>Start again</Text>
+        </Pressable>
+      ) : null}
+
+      {step === 'mobile' ? (
+        <AppButton
+          title="Send OTP"
+          onPress={handleSendOtp}
+          loading={submitting}
+        />
+      ) : null}
+      {step === 'otp' ? (
+        <AppButton
+          title="Verify OTP"
+          onPress={handleVerifyOtp}
+          loading={submitting}
+        />
+      ) : null}
+      {step === 'password' ? (
+        <AppButton
+          title="Reset password"
+          onPress={handleReset}
+          loading={submitting}
+        />
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { flexGrow: 1, paddingTop: spacing.lg },
+  progress: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xl },
+  progressBar: {
+    flex: 1,
+    height: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.border,
+  },
+  progressDone: { backgroundColor: colors.primary },
+  title: {
+    ...typography.title,
+    color: colors.heading,
+    marginBottom: spacing.sm,
+  },
+  subtitle: {
+    ...typography.body,
+    color: colors.textSecondary,
+    marginBottom: spacing.xl,
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: -spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  link: { ...typography.label, color: colors.primary },
+  muted: { ...typography.label, color: colors.textSecondary },
+  notice: {
+    ...typography.label,
+    color: colors.success,
+    marginBottom: spacing.md,
+  },
+  error: { ...typography.label, color: colors.error, marginBottom: spacing.md },
+  startOver: { marginBottom: spacing.lg },
+  done: { flex: 1, justifyContent: 'center' },
+});

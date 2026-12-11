@@ -27,3 +27,13 @@ describe('normalizeError', () => {
     );
   });
 });
+
+test('normalizeError keeps the API error code', () => {
+  const result = normalizeError({
+    response: {
+      status: 403,
+      data: { code: 'ADULT_ACCESS_REQUIRED', message: 'Adults only' },
+    },
+  });
+  expect(result).toMatchObject({ status: 403, code: 'ADULT_ACCESS_REQUIRED' });
+});

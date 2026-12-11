@@ -1,14 +1,35 @@
-// Neutral placeholder tokens. Replace the values with the new theme;
-// keep the token names (or rename them everywhere) so components stay in sync.
+// Semantic colour tokens used by every screen and component.
+// Do not put raw hex values here: edit src/theme/brand.js instead.
+import brand from './brand';
+import { mix, withAlpha } from './colorUtils';
+
 const colors = {
-  primary: '#1F1F1F',
-  background: '#FFFFFF',
-  surface: '#FFFFFF',
-  text: '#1F1F1F',
-  textSecondary: '#6B6B6B',
-  border: '#D4D4D4',
-  error: '#C62828',
-  white: '#FFFFFF',
+  primary: brand.primary,
+  primaryPressed: mix(brand.primary, '#000000', 0.22),
+  primarySoft: mix(brand.primary, '#ffffff', 0.88),
+  onPrimary: '#ffffff',
+
+  secondary: brand.secondary,
+  onSecondary: '#ffffff',
+
+  accent: brand.accent,
+  accentSoft: mix(brand.accent, '#ffffff', 0.84),
+
+  background: brand.page,
+  surface: brand.surface,
+  surfaceSoft: brand.surfaceSoft,
+  border: brand.border,
+  divider: mix(brand.border, brand.primary, 0.18),
+
+  text: brand.text,
+  heading: brand.secondary,
+  textSecondary: brand.textMuted,
+
+  error: brand.error,
+  success: brand.success,
+
+  shadow: withAlpha(mix(brand.primary, '#000000', 0.5), 0.12),
+  white: '#ffffff',
 };
 
 export default colors;

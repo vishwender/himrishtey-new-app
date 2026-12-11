@@ -15,6 +15,10 @@ export default function SearchScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { ...typography.title, color: colors.text, marginBottom: spacing.sm },
+  title: {
+    ...typography.title,
+    color: colors.heading,
+    marginBottom: spacing.sm,
+  },
   body: { ...typography.body, color: colors.textSecondary },
 });

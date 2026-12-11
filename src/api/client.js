@@ -8,6 +8,8 @@ const api = axios.create({
   headers: {
     Accept: 'application/json',
     'Content-Type': 'application/json',
+    // Required on every request: selects the brand's member database.
+    'X-App-Code': API_CONFIG.appCode,
   },
 });
 
@@ -42,7 +44,8 @@ api.interceptors.response.use(
 );
 
 // Converts axios errors into one shape for screens:
-// {message, status, fieldErrors, original}
+// {message, status, code, fieldErrors, original}
+// code is the API's machine-readable code, e.g. ADULT_ACCESS_REQUIRED.
 export function normalizeError(error) {
   if (error?.isNormalized) {
     return error;
@@ -65,6 +68,7 @@ export function normalizeError(error) {
     isNormalized: true,
     message,
     status,
+    code: typeof data?.code === 'string' ? data.code : null,
     fieldErrors:
       data?.errors && typeof data.errors === 'object' ? data.errors : {},
     original: error,

@@ -22,7 +22,9 @@ export default function AccountScreen() {
   return (
     <Screen>
       <Text style={styles.title}>Account</Text>
-      {user?.name ? <Text style={styles.body}>{user.name}</Text> : null}
+      {user?.full_name ? (
+        <Text style={styles.body}>{user.full_name}</Text>
+      ) : null}
       <AppButton
         title="Log out"
         variant="secondary"
@@ -35,7 +37,11 @@ export default function AccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { ...typography.title, color: colors.text, marginBottom: spacing.sm },
+  title: {
+    ...typography.title,
+    color: colors.heading,
+    marginBottom: spacing.sm,
+  },
   body: { ...typography.body, color: colors.textSecondary },
   button: { marginTop: spacing.xl },
 });

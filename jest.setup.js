@@ -33,3 +33,9 @@ jest.mock('lucide-react-native', () => {
     },
   );
 });
+
+// Native photo picker: tests set the resolved value per case.
+jest.mock('react-native-image-picker', () => ({
+  launchImageLibrary: jest.fn(async () => ({ didCancel: true })),
+  launchCamera: jest.fn(async () => ({ didCancel: true })),
+}));

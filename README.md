@@ -43,7 +43,7 @@ npm test -- --runInBand
 
 ### Local API (DDEV)
 
-`src/config/env.js` points at `https://himshaadiapi.ddev.site:8443/api/v1/`. Over USB run
+`src/config/env.js` points at `https://production.ddev.site:8443/api/v1/`. Over USB run
 `adb reverse tcp:8443 tcp:443`. Debug builds trust the DDEV CA for that one hostname only
 (`android/app/src/debug/res/xml/debug_network_security_config.xml`). Release builds are unaffected.
 If the new API uses another hostname, update both files.
@@ -57,8 +57,7 @@ Release tasks fail unless these Gradle properties are set (put them in `~/.gradl
 
 - **Application ID** is `com.himrishtey.newapp`, so it installs alongside the old `com.himshaadi` app.
   To ship this as an update to the existing Play Store listing, change it to `com.himshaadi`.
-- **API contract**: `src/api/authApi.js` uses the old app's login and profile paths as placeholders.
-  Replace them once the new API is defined.
+- **API**: the Laravel API in `~/Documents/production/gallpakki.com` (`/api/v1`), with `X-App-Code: himrishtey`.
 - **Design**: new theme to be built. `src/theme/` holds neutral placeholder tokens; the launcher icon is the RN default.
 - **Not yet installed** (old-app features): Razorpay payments, image picker/cropper. Add them when those features are built.
 # himrishtey-new-app

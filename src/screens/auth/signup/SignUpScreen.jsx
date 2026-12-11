@@ -1,0 +1,278 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+
+import { getRegistrationOptions } from '../../../api/optionsApi';
+import {
+  registerAccount,
+  submitRegistrationPhoto,
+  submitRegistrationStep,
+} from '../../../api/registrationApi';
+import AppButton from '../../../components/AppButton';
+import Screen from '../../../components/Screen';
+import { colors, radius, spacing, typography } from '../../../theme';
+import PhotoStep from './PhotoStep';
+import { initialForm, stepPayload, validateStep } from './signupForm';
+import {
+  AccountStep,
+  CareerStep,
+  DetailsStep,
+  FamilyStep,
+} from './SignUpSteps';
+
+const STEPS = [
+  {
+    title: 'Create your account',
+    subtitle: 'Basic details for the profile.',
+    Component: AccountStep,
+  },
+  {
+    title: 'Birth and location',
+    subtitle: 'Used for matching and horoscopes.',
+    Component: DetailsStep,
+  },
+  {
+    title: 'Education and career',
+    subtitle: 'Helps families know you better.',
+    Component: CareerStep,
+  },
+  {
+    title: 'Family and religion',
+    subtitle: 'Almost done.',
+    Component: FamilyStep,
+  },
+  {
+    title: 'Add a profile photo',
+    subtitle: 'Optional. You can add or change it later from your profile.',
+    Component: null, // PhotoStep, rendered with its own props
+  },
+];
+const PHOTO_STEP = 5;
+const DEFAULT_COUNTRY = 'India';
+
+// The 5 API steps. Step 1 creates the member and returns a registration
+// token for steps 2-5. The photo (step 5) is optional: skipping still calls
+// the step to complete registration. Registration does not log in.
+export default function SignUpScreen({ navigation }) {
+  const [options, setOptions] = useState(null);
+  const [optionsError, setOptionsError] = useState('');
+  const [step, setStep] = useState(1);
+  const [form, setForm] = useState(initialForm);
+  const [errors, setErrors] = useState({});
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [account, setAccount] = useState(null); // {memberId, profileId, token}
+  const [done, setDone] = useState(false);
+  const [photo, setPhoto] = useState(null); // picker asset {uri, type, fileName}
+
+  const set = useCallback((field, value) => {
+    setForm(f => ({ ...f, [field]: value }));
+    setErrors(e => (e[field] ? { ...e, [field]: undefined } : e));
+  }, []);
+
+  const loadOptions = useCallback(async () => {
+    setOptionsError('');
+    try {
+      const data = await getRegistrationOptions();
+      setOptions(data);
+      const india = data.countries?.find(c => c.name === DEFAULT_COUNTRY);
+      if (india) {
+        setForm(f =>
+          f.country_living_in
+            ? f
+            : { ...f, country_living_in: india.name, country_id: india.id },
+        );
+      }
+    } catch (err) {
+      setOptionsError(err.message || 'Unable to load the form.');
+    }
+  }, []);
+
+  useEffect(() => {
+    loadOptions();
+  }, [loadOptions]);
+
+  const next = async () => {
+    if (submitting) {
+      return;
+    }
+    const found = validateStep(step, form);
+    setErrors(found);
+    setError('');
+    if (Object.keys(found).length) {
+      setError('Please check the highlighted fields.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      if (step === PHOTO_STEP) {
+        await submitRegistrationPhoto(account.memberId, account.token, photo);
+      } else if (step === 1) {
+        const data = await registerAccount(stepPayload(1, form));
+        setAccount({
+          memberId: data.member.id,
+          profileId: data.member.profile_id,
+          token: data.registration_token,
+        });
+      } else {
+        await submitRegistrationStep(
+          step,
+          account.memberId,
+          account.token,
+          stepPayload(step, form),
+        );
+      }
+      if (step === STEPS.length) {
+        setDone(true);
+      } else {
+        setStep(step + 1);
+      }
+    } catch (err) {
+      const fieldErrors = Object.fromEntries(
+        Object.entries(err.fieldErrors || {}).map(([k, v]) => [
+          k === 'birth_date_time' ? 'dob' : k,
+          [].concat(v)[0],
+        ]),
+      );
+      setErrors(fieldErrors);
+      setError(err.message || 'Something went wrong. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Step 1 cannot be resubmitted once the account exists.
+  const canGoBack = step > 2;
+  const back = () => {
+    setErrors({});
+    setError('');
+    setStep(step - 1);
+  };
+
+  if (!options) {
+    return (
+      <Screen style={styles.center}>
+        {optionsError ? (
+          <>
+            <Text style={styles.error}>{optionsError}</Text>
+            <AppButton title="Try again" onPress={loadOptions} />
+          </>
+        ) : (
+          <ActivityIndicator size="large" color={colors.primary} />
+        )}
+      </Screen>
+    );
+  }
+
+  if (done) {
+    return (
+      <Screen style={styles.center}>
+        <Text style={styles.title}>Your profile is ready</Text>
+        <Text style={styles.subtitle}>
+          Your profile ID is{' '}
+          <Text style={styles.profileId}>{account?.profileId}</Text>. Log in
+          with your mobile number, email or profile ID.
+          {photo ? '' : ' You can add a photo from your profile.'}
+        </Text>
+        <AppButton
+          title="Log in"
+          onPress={() => navigation.navigate('Login')}
+        />
+      </Screen>
+    );
+  }
+
+  const { title, subtitle, Component } = STEPS[step - 1];
+
+  return (
+    // key: a new step starts scrolled to the top.
+    <Screen
+      key={step}
+      scroll
+      edges={['bottom', 'left', 'right']}
+      style={styles.content}
+    >
+      <View
+        style={styles.progress}
+        accessibilityLabel={`Step ${step} of ${STEPS.length}`}
+      >
+        {STEPS.map((s, i) => (
+          <View
+            key={s.title}
+            style={[styles.progressBar, i < step && styles.progressDone]}
+          />
+        ))}
+      </View>
+      <Text style={styles.stepLabel}>
+        Step {step} of {STEPS.length}
+      </Text>
+      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.subtitle}>{subtitle}</Text>
+
+      {step === PHOTO_STEP ? (
+        <PhotoStep
+          photo={photo}
+          onChange={p => {
+            setPhoto(p);
+            setError('');
+            setErrors({});
+          }}
+          error={errors.photo}
+        />
+      ) : (
+        <Component form={form} set={set} errors={errors} options={options} />
+      )}
+
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      <AppButton
+        title={
+          step === PHOTO_STEP
+            ? photo
+              ? 'Upload and finish'
+              : 'Skip for now'
+            : step === 1
+            ? 'Create account'
+            : 'Continue'
+        }
+        onPress={next}
+        loading={submitting}
+      />
+      {canGoBack ? (
+        <AppButton
+          title="Back"
+          variant="secondary"
+          onPress={back}
+          disabled={submitting}
+          style={styles.back}
+        />
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: { flexGrow: 1, paddingTop: spacing.lg },
+  center: { flex: 1, justifyContent: 'center' },
+  progress: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
+  progressBar: {
+    flex: 1,
+    height: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.border,
+  },
+  progressDone: { backgroundColor: colors.primary },
+  stepLabel: { ...typography.caption, color: colors.textSecondary },
+  title: {
+    ...typography.title,
+    color: colors.heading,
+    marginBottom: spacing.sm,
+  },
+  subtitle: {
+    ...typography.body,
+    color: colors.textSecondary,
+    marginBottom: spacing.xl,
+  },
+  profileId: { ...typography.label, color: colors.primary },
+  error: { ...typography.label, color: colors.error, marginBottom: spacing.md },
+  back: { marginTop: spacing.md },
+});

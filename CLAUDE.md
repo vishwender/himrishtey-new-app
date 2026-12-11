@@ -4,12 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-React Native CLI app (no Expo), plain JavaScript: `.js` for logic, `.jsx` for components. Android first. It succeeds `../HimrishteyApp` with a new design and a new API. Build the design from scratch: do not copy colours, assets or layouts from the old app. `src/theme/` holds neutral placeholder tokens until the new theme exists.
+React Native CLI app (no Expo), plain JavaScript: `.js` for logic, `.jsx` for components. Android first. It succeeds `../HimrishteyApp` with a new design and a new API. Do not copy colours, assets or layouts from the old app; the visual style follows the himrishtey.com website (crimson/indigo/gold, Inter, website logo).
 
 ## Commands
 
 ```sh
 npm start                          # Metro
+npm run phone                      # after a reboot: adb reverse 8443->443 and 8081, then Metro (needs exactly one device, or ANDROID_SERIAL)
 npm run android                    # second terminal, emulator/device connected
 npm run lint                       # eslint (@react-native config)
 npm test -- --runInBand            # all Jest tests
@@ -17,7 +18,9 @@ npx jest __tests__/apiClient.test.js       # one file
 npx jest -t 'reports timeouts'             # one test by name
 ```
 
-Local API is DDEV at `https://himshaadiapi.ddev.site:8443/api/v1/` (`src/config/env.js`). Over USB run `adb reverse tcp:8443 tcp:443`. Debug builds trust the DDEV CA for that hostname only via `android/app/src/debug/res/xml/debug_network_security_config.xml`; if the API hostname changes, update both files.
+Backend is the Laravel API in `~/Documents/production/gallpakki.com` (DDEV project `production`; its routes are in `routes/api.php`, controllers in `app/Http/Controllers/Api/V1`; run its tests with `ddev exec php artisan test --compact`. Note `/tests/` is gitignored there). It serves four brands from one codebase; every request must send `X-App-Code` (this app: `himrishtey`, set as `API_CONFIG.appCode`), or the API returns 400. Responses are `{success, message, data}`.
+
+Local API is DDEV at `https://production.ddev.site:8443/api/v1/` (`src/config/env.js`). Over USB run `adb reverse tcp:8443 tcp:443`. Debug builds trust the DDEV CA for that hostname only via `android/app/src/debug/res/xml/debug_network_security_config.xml`; if the API hostname changes, update both files.
 
 Release builds need the `HIMSHAADI_UPLOAD_*` Gradle properties in `~/.gradle/gradle.properties` (never in the repo).
 
@@ -25,19 +28,29 @@ Release builds need the `HIMSHAADI_UPLOAD_*` Gradle properties in `~/.gradle/gra
 
 The auth/session flow spans three layers that must stay decoupled:
 
-- **`src/api/client.js`**: the single axios instance. It holds the token in module state (`setAuthToken`) and attaches it as a bearer header. On a 401 it calls a handler registered with `setUnauthorizedHandler`. Every rejection goes through `normalizeError`, so callers always get `{message, status, fieldErrors, original}`, where `fieldErrors` is Laravel's `errors` object. Screens should show `error.message` and `error.fieldErrors`, not inspect axios errors.
+- **`src/api/client.js`**: the single axios instance. It holds the token in module state (`setAuthToken`) and attaches it as a bearer header. On a 401 it calls a handler registered with `setUnauthorizedHandler`. Every rejection goes through `normalizeError`, so callers always get `{message, status, code, fieldErrors, original}` (`code` is the API's machine code, e.g. `ADULT_ACCESS_REQUIRED`), where `fieldErrors` is Laravel's `errors` object. Screens should show `error.message` and `error.fieldErrors`, not inspect axios errors.
 - **`src/services/authStorage.js`**: persists the token in Keychain/Keystore via react-native-keychain. Never store tokens in AsyncStorage.
 - **`src/context/AuthContext.jsx`**: owns the session. It restores the token on launch, registers the 401 handler as `signOut`, and exposes `useAuth()` → `{user, loading, signIn, signOut, refreshUser}`. A `sessionVersion` ref is bumped on every sign in and sign out so stale async results are dropped. Keep this pattern in any new async session work. If restoring fails on a network error, the stored token is kept so the next launch can retry.
 
-API modules live in `src/api/<area>Api.js` and use the shared client. `authApi.js` still uses the old app's paths (`auth/login`, `member/profile`) as placeholders until the new API contract is defined.
+API modules live in `src/api/<area>Api.js` and use the shared client. API functions return the unwrapped `response.data.data` (or the relevant part of it), not the envelope. Login (`auth/login`) accepts an email, mobile number or profile ID as `login`, and can return 409 (several accounts match: use profile ID) or 403 `ADULT_ACCESS_REQUIRED`.
 
-Navigation (`src/navigation/AppNavigator.jsx`) shows `LoadingScreen` while the session restores, then a native stack gated on `user`: the signed-in stack holds `MainTabs` (Home, Search, Activities, Account), the signed-out stack holds `Login`. Add new detail screens to the matching branch. Theme tokens come from `src/theme` (`colors`, `spacing`, `radius`, `typography`); shared UI components are `Screen`, `AppButton` and `AppTextInput` in `src/components/`.
+Dropdown values come from the backend, never hard-coded lists: `src/api/optionsApi.js` calls `options/registration` (all short lists) and `options/states?country_id=` / `options/cities?state_id=`. These read each brand's admin-managed tables. Values are the exact strings stored on members (some legacy education/occupation values have stray spaces): send them back unchanged; `AppSelect` only trims the displayed label. Locations are stored as names, not IDs.
+
+Sign-up (`src/screens/auth/signup/`) covers all 5 API steps. Step 5 (`PhotoStep`) is an optional profile photo picked with `react-native-image-picker` (gallery or camera, resized to ≤1600 px at 0.85 quality; JPG/PNG/WebP up to 5 MB) and uploaded as multipart `photo`; skipping still calls step 5 with no file to complete registration. Step 1 (`auth/register`) creates the member and returns `registration_token` (2 h); `src/api/registrationApi.js` sends it as `X-Registration-Token` on steps 2–5. Registration does not log in. Step 1 cannot be resubmitted once the account exists. Form state, payloads and client checks live in `signupForm.js` (pure, unit-tested). The backend only rejects a *missing* token when `REGISTRATION_TOKEN_REQUIRED=true` (default false, so the old app keeps working); a wrong or expired token is always rejected. Birth date is sent as `YYYY-MM-DD`, birth time as `hh:mm AM`.
+
+Forgot password (`ForgotPasswordScreen`) is OTP by SMS: request (mobile) → verify (4-digit OTP, 5 min, 5 attempts) → reset (signs the member out everywhere).
+
+Navigation (`src/navigation/AppNavigator.jsx`) shows `LoadingScreen` while the session restores, then a native stack gated on `user`: the signed-in stack holds `MainTabs` (Discover, Search, Activities, Account), the signed-out stack holds `Login`, `ForgotPassword` and `SignUp`. Add new detail screens to the matching branch. Shared UI components are `Screen`, `AppButton`, `AppTextInput` and `AppSelect` (searchable modal dropdown; accepts strings or `{value, label}`) in `src/components/`.
+
+## Theme
+
+`src/theme/brand.js` is the only file holding raw colours, font names and the logo, so retheming is a one-file edit. `colors.js` derives semantic tokens from it (e.g. `primaryPressed`, `primarySoft` via `colorUtils.mix`), and `typography.js` maps text styles to font files. Components use only tokens (`colors.*`, `typography.*`, `spacing.*`, `radius.*`), never hex values. Fonts are static Inter TTFs in `android/app/src/main/assets/fonts/` (Android only; iOS not linked yet). Select weight with `fontFamily` (`Inter-SemiBold`), never `fontWeight`: Android does not synthesise weights for bundled fonts. Adding a font file needs a native rebuild.
 
 ## Testing
 
-`jest.setup.js` mocks react-native-keychain (in-memory store), safe-area-context and lucide-react-native (icons render as plain `View`s). If a new native or ESM dependency breaks Jest, add a mock there or add the package to `transformIgnorePatterns` in `jest.config.js`.
+`jest.setup.js` mocks react-native-keychain (in-memory store), safe-area-context, lucide-react-native (icons render as plain `View`s) and react-native-image-picker (resolves `{didCancel: true}`; set `mockResolvedValueOnce` per test). If a new native or ESM dependency breaks Jest, add a mock there or add the package to `transformIgnorePatterns` in `jest.config.js`.
 
 ## Open decisions (from README)
 
 - Application ID is `com.himrishtey.newapp`, so it installs alongside the old `com.himshaadi`. Change it to ship as an update to the existing Play listing.
-- Razorpay and the image picker/cropper are not installed yet. Add them when those features are built.
+- Razorpay is not installed yet. Add it when payments are built. The image picker has no cropping; switch to `react-native-image-crop-picker` if square crops are needed.
