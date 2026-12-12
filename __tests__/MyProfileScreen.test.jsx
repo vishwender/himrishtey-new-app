@@ -93,7 +93,7 @@ test('shows the refreshed profile, summary and sections', async () => {
   expect(text).toContain('Not added yet.');
 });
 
-test('built forms open; the rest and photos are Coming soon', async () => {
+test('every form opens; only photos are Coming soon', async () => {
   const screen = await render();
   const soon = screen.root.findAll(
     n =>
@@ -103,8 +103,7 @@ test('built forms open; the rest and photos are Coming soon', async () => {
   );
   const labels = [...new Set(soon.map(n => n.props.accessibilityLabel))];
   expect(labels).toContain('Manage photos');
-  expect(labels).toContain('Edit About Me');
-  expect(labels).not.toContain('Edit Contact Details');
+  expect(labels).toEqual(['Manage photos']);
   soon.forEach(n => expect(n.props.accessibilityState.disabled).toBe(true));
 
   const contact = screen.root.find(

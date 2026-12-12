@@ -22,6 +22,28 @@ import {
   firstFieldErrors,
   isEditReady,
   validateBasic,
+  locationForm,
+  locationPayload,
+  placeId,
+  placesWithCurrent,
+  withCountry,
+  withState,
+  familyForm,
+  familyPayload,
+  marriedChoices,
+  validateFamily,
+  withSiblingTotal,
+  lifestyleForm,
+  lifestylePayload,
+  multiChoices,
+  partnerCasteChoices,
+  partnerForm,
+  partnerHeightValue,
+  partnerPayload,
+  pickedValues,
+  validatePartner,
+  withAny,
+  withPartnerCountry,
 } from '../src/screens/profile/edit/editProfileForm';
 
 const member = {
@@ -39,9 +61,13 @@ test('the hub lists eight sections; only built forms have a route', () => {
     'EditPersonal',
     'EditReligion',
     'EditEducationCareer',
+    'EditLocation',
+    'EditFamily',
+    'EditLifestyle',
+    'EditPartnerPreferences',
   ]);
   expect(isEditReady('EditBasic')).toBe(true);
-  expect(isEditReady('EditFamily')).toBe(false);
+  expect(isEditReady('EditPhotos')).toBe(false);
   expect(isEditReady(undefined)).toBe(false);
 });
 
@@ -314,5 +340,363 @@ describe('career form', () => {
       about_my_career: 'Builds bridges.',
       designation: null,
     });
+  });
+});
+
+describe('location form', () => {
+  const places = [
+    { id: 1, name: 'Himachal Pradesh' },
+    { id: 2, name: 'Punjab' },
+  ];
+
+  test('reads the profile as strings', () => {
+    expect(
+      locationForm({
+        country_living_in: 'India',
+        state_living_in: 'Himachal Pradesh',
+        city_living_in: null,
+        native_place: 'Palampur',
+      }),
+    ).toEqual({
+      country_living_in: 'India',
+      state_living_in: 'Himachal Pradesh',
+      city_living_in: '',
+      address_living_in: '',
+      native_place: 'Palampur',
+    });
+  });
+
+  test('placeId matches names ignoring case and spaces', () => {
+    expect(placeId(places, ' himachal pradesh ')).toBe(1);
+    expect(placeId(places, 'Delhi')).toBeNull();
+    expect(placeId(places, '')).toBeNull();
+    expect(placeId(null, 'Punjab')).toBeNull();
+  });
+
+  test('placesWithCurrent keeps a stored place the list lacks', () => {
+    expect(placesWithCurrent(places, 'Punjab')).toBe(places);
+    expect(placesWithCurrent(places, 'Delhi')).toEqual([
+      ...places,
+      { id: null, name: 'Delhi' },
+    ]);
+    expect(placesWithCurrent([], 'Delhi')).toEqual([]);
+    expect(placesWithCurrent(null, 'Delhi')).toBeNull();
+  });
+
+  test('a new country clears state and city; a new state clears city', () => {
+    const form = {
+      country_living_in: 'India',
+      state_living_in: 'Punjab',
+      city_living_in: 'Ludhiana',
+    };
+    expect(withCountry(form, 'Canada')).toEqual({
+      country_living_in: 'Canada',
+      state_living_in: '',
+      city_living_in: '',
+    });
+    expect(withState(form, 'Himachal Pradesh')).toEqual({
+      ...form,
+      state_living_in: 'Himachal Pradesh',
+      city_living_in: '',
+    });
+  });
+
+  test('sends only the changed fields, trimmed, empty as null', () => {
+    const original = locationForm({
+      country_living_in: 'India',
+      state_living_in: 'Punjab',
+      city_living_in: 'Ludhiana',
+      address_living_in: 'House 1',
+      native_place: 'Una ',
+    });
+    expect(locationPayload(original, original)).toEqual({});
+    expect(
+      locationPayload(
+        {
+          ...original,
+          city_living_in: ' Jalandhar ',
+          address_living_in: '',
+          native_place: 'Una',
+        },
+        original,
+      ),
+    ).toEqual({ city_living_in: 'Jalandhar', address_living_in: null });
+  });
+});
+
+describe('family form', () => {
+  const original = familyForm({
+    family_type: 'Nuclear',
+    family_status: ' Middle Class',
+    father_name: 'Ram ',
+    no_of_brothers: 2,
+    married_brothers: '1',
+    no_of_sisters: '5+',
+    married_sisters: '-1',
+  });
+
+  test('reads the profile as strings, lists as stored', () => {
+    expect(original).toEqual({
+      father_name: 'Ram',
+      father_occupation: '',
+      mother_name: '',
+      mother_occupation: '',
+      family_income: '',
+      about_family: '',
+      family_type: 'Nuclear',
+      family_status: ' Middle Class',
+      no_of_brothers: '2',
+      married_brothers: '1',
+      no_of_sisters: '5+',
+      married_sisters: '-1',
+    });
+  });
+
+  test('married choices go up to the total, keeping the current value', () => {
+    expect(marriedChoices('2', '1')).toEqual(['0', '1', '2']);
+    expect(marriedChoices('0', '')).toEqual(['0']);
+    expect(marriedChoices('5+', '-1')).toHaveLength(22);
+    expect(marriedChoices('', '')).toHaveLength(21);
+  });
+
+  test('a lower total lowers the married count', () => {
+    expect(
+      withSiblingTotal(original, 'no_of_brothers', '0').married_brothers,
+    ).toBe('0');
+    expect(
+      withSiblingTotal(original, 'no_of_brothers', '3').married_brothers,
+    ).toBe('1');
+    expect(
+      withSiblingTotal(original, 'no_of_sisters', '1').married_sisters,
+    ).toBe('-1');
+  });
+
+  test('checks only changed pairs', () => {
+    expect(validateFamily(original, original)).toEqual({});
+    expect(
+      validateFamily({ ...original, married_brothers: '3' }, original),
+    ).toEqual({
+      married_brothers: 'Cannot be more than the number of brothers.',
+    });
+    expect(
+      validateFamily({ ...original, no_of_sisters: '2' }, original),
+    ).toEqual({});
+  });
+
+  test('sends only the changes, counts as numbers, empty as null', () => {
+    expect(familyPayload(original, original)).toEqual({});
+    expect(
+      familyPayload(
+        {
+          ...original,
+          family_status: 'Rich',
+          father_name: ' Ram',
+          mother_name: ' Sita ',
+          no_of_sisters: '2',
+          married_sisters: '',
+        },
+        original,
+      ),
+    ).toEqual({
+      family_status: 'Rich',
+      mother_name: 'Sita',
+      no_of_sisters: 2,
+      married_sisters: null,
+    });
+  });
+});
+
+describe('lifestyle form', () => {
+  const original = lifestyleForm({
+    about_me: ' Hello ',
+    diet: 'Veg & Non Veg ',
+    is_drinking: 'No',
+    is_smoking: null,
+  });
+
+  test('reads text trimmed and choices as stored', () => {
+    expect(original).toEqual({
+      about_me: 'Hello',
+      any_disability: '',
+      diet: 'Veg & Non Veg ',
+      is_drinking: 'No',
+      is_smoking: '',
+    });
+  });
+
+  test('sends only the changes, empty as null', () => {
+    expect(lifestylePayload(original, original)).toEqual({});
+    expect(
+      lifestylePayload(
+        { ...original, about_me: '', diet: 'Veg', is_smoking: 'No' },
+        original,
+      ),
+    ).toEqual({ about_me: null, diet: 'Veg', is_smoking: 'No' });
+  });
+});
+
+describe('partner preferences form', () => {
+  const options = {
+    marital_statuses: ['Never Married', 'Widow', 'Divorcee', 'Any'],
+    religions: ['Hindu', 'Sikh'],
+    castes: [
+      { name: 'Rajput', religion: 'Hindu' },
+      { name: 'Brahmin', religion: 'Hindu' },
+      { name: 'Jat Sikh', religion: 'Sikh' },
+    ],
+    mother_tongues: ['Hindi', ' Himachali/Pahari'],
+    educations: ['M.A.', 'B.A.'],
+    employed_in: ['Private', 'Govt Job'],
+    heights: [
+      { value: '5', label: '5 ft' },
+      { value: '5.2', label: '5 ft 2 in' },
+      { value: '5.10', label: '5 ft 10 in' },
+    ],
+    annual_incomes: ['1 Lakh', '2 Lakh', '5 Lakh'],
+  };
+  const partnerMember = {
+    looking_for: 'Widow,Divorcee',
+    partner_religion: 'hindu, Sikh',
+    partner_cast: 'Rajput,Old Caste',
+    partner_mothertongue: 'Hindi, Himachali/Pahari',
+    partner_education: 'Select Option',
+    partner_occupation: null,
+    partner_age_from: '18.0',
+    partner_age_to: '0',
+    partner_height_from: '5.0',
+    partner_height_to: '5.10',
+    partner_annual_income_from: '1 lakh',
+    partner_annual_income_to: '1.0',
+    is_partner_manglik: 'Any',
+    horoscope_needed: '0',
+    partner_country: 'India',
+    about_my_partner: ' Kind ',
+  };
+  const original = partnerForm(partnerMember, options);
+
+  test('pickedValues matches list values and keeps others', () => {
+    expect(pickedValues('hindu, Sikh ,', ['Hindu', 'Sikh'])).toEqual([
+      'Hindu',
+      'Sikh',
+    ]);
+    expect(pickedValues('Select Option', ['Hindu'])).toEqual([]);
+    expect(pickedValues('X,X', [])).toEqual(['X']);
+  });
+
+  test('withAny and multiChoices', () => {
+    expect(withAny(['Hindu'])).toEqual(['Any', 'Hindu']);
+    expect(withAny(['any', 'Hindu'])).toEqual(['any', 'Hindu']);
+    expect(multiChoices(['A', 'B'], ['B', 'C'])).toEqual(['A', 'B', 'C']);
+  });
+
+  test('castes follow the picked religions', () => {
+    expect(partnerCasteChoices(options.castes, ['Sikh'])).toEqual([
+      'Any',
+      'Jat Sikh',
+    ]);
+    expect(partnerCasteChoices(options.castes, ['Any'])).toHaveLength(4);
+    expect(partnerCasteChoices(options.castes, [])).toHaveLength(4);
+  });
+
+  test('partner heights in any stored form match the list', () => {
+    expect(partnerHeightValue('5.0', options.heights)).toBe('5');
+    expect(partnerHeightValue('5 ft 2 in', options.heights)).toBe('5.2');
+    expect(partnerHeightValue('0', options.heights)).toBe('');
+    expect(partnerHeightValue('6.3', options.heights)).toBe('6.3');
+  });
+
+  test('reads the profile, matching stored values to the lists', () => {
+    expect(original).toMatchObject({
+      looking_for: ['Widow', 'Divorcee'],
+      partner_religion: ['Hindu', 'Sikh'],
+      partner_cast: ['Rajput', 'Old Caste'],
+      partner_mothertongue: ['Hindi', ' Himachali/Pahari'],
+      partner_education: [],
+      partner_occupation: [],
+      partner_age_from: '18',
+      partner_age_to: '',
+      partner_height_from: '5',
+      partner_height_to: '5.10',
+      partner_annual_income_from: '1 Lakh',
+      partner_annual_income_to: '1.0',
+      is_partner_manglik: 'Any',
+      horoscope_needed: '0',
+      partner_country: 'India',
+      partner_state: '',
+      about_my_partner: 'Kind',
+    });
+  });
+
+  test('a new country clears the state and city', () => {
+    expect(
+      withPartnerCountry(
+        {
+          partner_country: 'India',
+          partner_state: 'Punjab',
+          partner_city: 'X',
+        },
+        'Canada',
+      ),
+    ).toEqual({
+      partner_country: 'Canada',
+      partner_state: '',
+      partner_city: '',
+    });
+  });
+
+  test('checks the order of changed ranges only', () => {
+    expect(validatePartner(original, original, options)).toEqual({});
+    expect(
+      validatePartner(
+        {
+          ...original,
+          partner_age_from: '30',
+          partner_age_to: '25',
+          partner_height_from: '5.10',
+          partner_height_to: '5.2',
+          partner_annual_income_from: '5 Lakh',
+          partner_annual_income_to: '2 Lakh',
+        },
+        original,
+        options,
+      ),
+    ).toEqual({
+      partner_age_to: 'Must not be below the minimum age.',
+      partner_height_to: 'Must not be below the minimum height.',
+      partner_annual_income_to: 'Must not be below the minimum income.',
+    });
+    expect(
+      validatePartner(
+        { ...original, partner_height_from: '5.2' },
+        original,
+        options,
+      ),
+    ).toEqual({});
+  });
+
+  test('sends only the changes; ranges as pairs, lists joined', () => {
+    expect(partnerPayload(original, original)).toEqual({});
+    expect(
+      partnerPayload(
+        {
+          ...original,
+          partner_religion: ['Hindu'],
+          partner_cast: [],
+          partner_age_to: '30',
+          horoscope_needed: 'Yes',
+          about_my_partner: 'Kind ',
+        },
+        original,
+      ),
+    ).toEqual({
+      partner_religion: 'Hindu',
+      partner_cast: null,
+      partner_age_from: 18,
+      partner_age_to: 30,
+      horoscope_needed: 'Yes',
+    });
+    expect(
+      partnerPayload({ ...original, partner_height_to: '5.2' }, original),
+    ).toEqual({ partner_height_from: '5', partner_height_to: '5.2' });
   });
 });

@@ -38,10 +38,24 @@ export function normalizeOptions(options = []) {
   );
 }
 
+// Multiple mode: the values toggled by `value` in `values`. Picking
+// `exclusive` (e.g. 'Any') clears the rest, and picking another clears it.
+export function toggleValue(values, value, exclusive) {
+  if (values.includes(value)) {
+    return values.filter(v => v !== value);
+  }
+  if (value === exclusive) {
+    return [value];
+  }
+  return [...values.filter(v => v !== exclusive), value];
+}
+
 // Dropdown that opens as a bottom sheet: the screen dims, and a panel slides
 // up holding the options (search box above SEARCH_THRESHOLD options). It is
 // only as tall as the list needs, up to 70% of the screen. Closes on a pick,
 // a tap on the dimmed area, the X, Back, or dragging the handle down.
+// With `multiple` (see AppMultiSelect), value is an array, options toggle
+// as checkboxes and the sheet stays open until Done (or the ways above).
 export default function AppSelect({
   label,
   value,
@@ -51,11 +65,18 @@ export default function AppSelect({
   error,
   disabled = false,
   style,
+  multiple = false,
+  exclusive,
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const items = useMemo(() => normalizeOptions(options), [options]);
-  const selected = items.find(item => item.value === value);
+  const picked = multiple ? value || [] : [value];
+  const isPicked = item => picked.includes(item.value);
+  const shown = items
+    .filter(isPicked)
+    .map(item => item.label)
+    .join(', ');
   const { height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
@@ -148,10 +169,10 @@ export default function AppSelect({
         ]}
       >
         <Text
-          style={[styles.value, !selected && styles.placeholder]}
-          numberOfLines={1}
+          style={[styles.value, !shown && styles.placeholder]}
+          numberOfLines={multiple ? 2 : 1}
         >
-          {selected ? selected.label : placeholder}
+          {shown || placeholder}
         </Text>
         <ChevronDown color={colors.textSecondary} size={20} />
       </Pressable>
@@ -205,10 +226,14 @@ export default function AppSelect({
                 <Pressable
                   onPress={close}
                   accessibilityRole="button"
-                  accessibilityLabel="Close"
+                  accessibilityLabel={multiple ? 'Done' : 'Close'}
                   hitSlop={12}
                 >
-                  <X color={colors.text} size={24} />
+                  {multiple ? (
+                    <Text style={styles.done}>Done</Text>
+                  ) : (
+                    <X color={colors.text} size={24} />
+                  )}
                 </Pressable>
               </View>
             </View>
@@ -232,12 +257,20 @@ export default function AppSelect({
               initialNumToRender={20}
               ListEmptyComponent={<Text style={styles.empty}>No matches</Text>}
               renderItem={({ item }) => {
-                const isSelected = item.value === value;
+                const isSelected = isPicked(item);
                 return (
                   <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isSelected }}
+                    accessibilityRole={multiple ? 'checkbox' : 'button'}
+                    accessibilityState={
+                      multiple
+                        ? { checked: isSelected }
+                        : { selected: isSelected }
+                    }
                     onPress={() => {
+                      if (multiple) {
+                        onChange(toggleValue(picked, item.value, exclusive));
+                        return;
+                      }
                       onChange(item.value);
                       close();
                     }}
@@ -318,6 +351,7 @@ const styles = StyleSheet.create({
   // Grows with its options, shrinks (and scrolls) when space runs out.
   list: { flexGrow: 0, flexShrink: 1 },
   title: { ...typography.heading, color: colors.heading, flex: 1 },
+  done: { ...typography.label, color: colors.primary },
   search: {
     ...typography.body,
     margin: spacing.lg,

@@ -16,6 +16,10 @@ import EditBasicScreen from '../screens/profile/edit/EditBasicScreen';
 import EditPersonalScreen from '../screens/profile/edit/EditPersonalScreen';
 import EditReligionScreen from '../screens/profile/edit/EditReligionScreen';
 import EditEducationCareerScreen from '../screens/profile/edit/EditEducationCareerScreen';
+import EditLocationScreen from '../screens/profile/edit/EditLocationScreen';
+import EditFamilyScreen from '../screens/profile/edit/EditFamilyScreen';
+import EditLifestyleScreen from '../screens/profile/edit/EditLifestyleScreen';
+import EditPartnerPreferencesScreen from '../screens/profile/edit/EditPartnerPreferencesScreen';
 import EditProfileScreen from '../screens/profile/edit/EditProfileScreen';
 import SignUpScreen from '../screens/auth/signup/SignUpScreen';
 import WalletScreen from '../screens/wallet/WalletScreen';
@@ -141,6 +145,26 @@ function AppStack({ user }) {
             <Stack.Screen
               name="EditEducationCareer"
               component={EditEducationCareerScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="EditLocation"
+              component={EditLocationScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="EditFamily"
+              component={EditFamilyScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="EditLifestyle"
+              component={EditLifestyleScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="EditPartnerPreferences"
+              component={EditPartnerPreferencesScreen}
               options={plainHeader}
             />
           </>

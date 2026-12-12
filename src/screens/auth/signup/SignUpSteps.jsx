@@ -1,12 +1,5 @@
 import React, { useMemo } from 'react';
-import {
-  ActivityIndicator,
-  Linking,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Lock, Mail, Phone, User } from 'lucide-react-native';
 
 import { getCities, getStates } from '../../../api/optionsApi';
@@ -16,6 +9,7 @@ import AppDateInput from '../../../components/AppDateInput';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
 import FieldError from '../../../components/FieldError';
+import PlaceField from '../../../components/PlaceField';
 import usePlaces from '../../../hooks/usePlaces';
 import { brand, colors, spacing, typography } from '../../../theme';
 import {
@@ -154,40 +148,6 @@ export function AccountStep({ form, set, errors, options }) {
         </Pressable>
       </AppCheckbox>
     </>
-  );
-}
-
-// When the API has no list for a place (usePlaces), PlaceField falls back
-// to typing the name.
-function PlaceField({ label, value, list, loading, onSelect, onType, error }) {
-  if (loading) {
-    return (
-      <View style={styles.placeLoading}>
-        <Text style={styles.label}>{label}</Text>
-        <ActivityIndicator color={colors.primary} />
-      </View>
-    );
-  }
-  if (list && list.length > 0) {
-    return (
-      <AppSelect
-        label={label}
-        value={value}
-        options={list.map(p => p.name)}
-        onChange={onSelect}
-        error={error}
-      />
-    );
-  }
-  return (
-    <AppTextInput
-      label={label}
-      placeholder={`Enter ${label.toLowerCase()}`}
-      value={value}
-      onChangeText={onType}
-      autoCapitalize="words"
-      error={error}
-    />
   );
 }
 
@@ -386,5 +346,4 @@ const styles = StyleSheet.create({
   linkText: { color: colors.primary },
   // Message under a row of fields (Time of birth), which have no own message.
   rowError: { marginTop: -spacing.xs, marginBottom: spacing.md },
-  placeLoading: { marginBottom: spacing.lg },
 });

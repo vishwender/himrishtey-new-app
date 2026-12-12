@@ -4,18 +4,30 @@ import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { getCurrentMember } from '../src/api/authApi';
-import { getRegistrationOptions } from '../src/api/optionsApi';
+import {
+  getCities,
+  getRegistrationOptions,
+  getStates,
+} from '../src/api/optionsApi';
 import {
   updateBasicProfile,
   updatePersonalProfile,
   updateReligionProfile,
   updateEducationCareerProfile,
+  updateLocationProfile,
+  updateFamilyProfile,
+  updateLifestyleProfile,
+  updatePartnerPreferencesProfile,
 } from '../src/api/profileApi';
 import EditBasicScreen from '../src/screens/profile/edit/EditBasicScreen';
 import EditPersonalScreen from '../src/screens/profile/edit/EditPersonalScreen';
 import EditProfileScreen from '../src/screens/profile/edit/EditProfileScreen';
 import EditReligionScreen from '../src/screens/profile/edit/EditReligionScreen';
 import EditEducationCareerScreen from '../src/screens/profile/edit/EditEducationCareerScreen';
+import EditLocationScreen from '../src/screens/profile/edit/EditLocationScreen';
+import EditFamilyScreen from '../src/screens/profile/edit/EditFamilyScreen';
+import EditLifestyleScreen from '../src/screens/profile/edit/EditLifestyleScreen';
+import EditPartnerPreferencesScreen from '../src/screens/profile/edit/EditPartnerPreferencesScreen';
 
 jest.mock('../src/api/authApi', () => ({ getCurrentMember: jest.fn() }));
 jest.mock('../src/api/profileApi', () => ({
@@ -23,9 +35,15 @@ jest.mock('../src/api/profileApi', () => ({
   updatePersonalProfile: jest.fn(),
   updateReligionProfile: jest.fn(),
   updateEducationCareerProfile: jest.fn(),
+  updateLocationProfile: jest.fn(),
+  updateFamilyProfile: jest.fn(),
+  updateLifestyleProfile: jest.fn(),
+  updatePartnerPreferencesProfile: jest.fn(),
 }));
 jest.mock('../src/api/optionsApi', () => ({
   getRegistrationOptions: jest.fn(),
+  getStates: jest.fn(),
+  getCities: jest.fn(),
 }));
 
 const mockUser = { id: 1, profile_id: 'HR1', profile_completed: 40 };
@@ -77,6 +95,42 @@ beforeEach(() => {
     employed_in: ['Private', 'Government'],
     occupations: ['Teacher', 'Engineer'],
     annual_incomes: ['2-4 Lakh', '4-6 Lakh'],
+    countries: [
+      { id: 101, name: 'India' },
+      { id: 38, name: 'Canada' },
+    ],
+  });
+  getStates.mockImplementation(async id =>
+    id === 101
+      ? [
+          { id: 13, name: 'Himachal Pradesh' },
+          { id: 28, name: 'Punjab' },
+        ]
+      : [{ id: 66, name: 'Ontario' }],
+  );
+  getCities.mockImplementation(async id =>
+    id === 13
+      ? [
+          { id: 1, name: 'Kangra' },
+          { id: 2, name: 'Hamirpur' },
+        ]
+      : [],
+  );
+  updatePartnerPreferencesProfile.mockResolvedValue({
+    message: 'Partner preferences updated successfully.',
+    member: fresh,
+  });
+  updateLifestyleProfile.mockResolvedValue({
+    message: 'Lifestyle details updated successfully.',
+    member: fresh,
+  });
+  updateFamilyProfile.mockResolvedValue({
+    message: 'Family details updated successfully.',
+    member: fresh,
+  });
+  updateLocationProfile.mockResolvedValue({
+    message: 'Location details updated successfully.',
+    member: fresh,
   });
   updateEducationCareerProfile.mockResolvedValue({
     message: 'Education and career details updated successfully.',
@@ -125,7 +179,7 @@ async function render(Component) {
 }
 
 describe('EditProfile hub', () => {
-  test('shows completion and opens built forms; the rest are Coming soon', async () => {
+  test('shows completion and opens every form', async () => {
     const screen = await render(EditProfileScreen);
     expect(screen.texts()).toContain('78%');
     expect(screen.texts()).toContain(
@@ -146,7 +200,7 @@ describe('EditProfile hub', () => {
         n.props.accessibilityHint === 'Coming soon' &&
         typeof n.props.accessibilityLabel === 'string',
     );
-    expect(new Set(soon.map(n => n.props.accessibilityLabel)).size).toBe(4);
+    expect(soon).toHaveLength(0);
   });
 });
 
@@ -508,6 +562,387 @@ describe('EditEducationCareer', () => {
     await act(async () => screen.input('Designation').props.onChangeText('X'));
     await save(screen);
     expect(screen.texts()).toContain('The designation is too long.');
+    expect(screen.texts()).not.toContain('Invalid.');
+  });
+});
+
+describe('EditLocation', () => {
+  const location = {
+    ...fresh,
+    country_living_in: 'India',
+    state_living_in: 'Himachal Pradesh',
+    city_living_in: 'Kangra',
+    address_living_in: 'Ward 4',
+    native_place: 'Palampur',
+  };
+  const select = (root, label) =>
+    root.find(
+      n =>
+        n.props.label === label &&
+        typeof n.props.onChange === 'function' &&
+        n.props.options,
+    );
+  const save = screen =>
+    screen.press(
+      screen.root.find(
+        n => n.props.title === 'Save Changes' && n.props.onPress,
+      ),
+    );
+
+  beforeEach(() => getCurrentMember.mockResolvedValue(location));
+
+  test("loads the stored places with their country's states and cities", async () => {
+    const screen = await render(EditLocationScreen);
+    expect(getStates).toHaveBeenCalledWith(101);
+    expect(getCities).toHaveBeenCalledWith(13);
+    expect(select(screen.root, 'Country').props.value).toBe('India');
+    expect(select(screen.root, 'State').props.options).toEqual([
+      'Himachal Pradesh',
+      'Punjab',
+    ]);
+    expect(select(screen.root, 'City').props.value).toBe('Kangra');
+    expect(screen.input('Native Place').props.value).toBe('Palampur');
+  });
+
+  test('with nothing changed it says so', async () => {
+    const screen = await render(EditLocationScreen);
+    await save(screen);
+    expect(updateLocationProfile).not.toHaveBeenCalled();
+    expect(Alert.alert).toHaveBeenLastCalledWith(
+      'No changes',
+      'You have not changed any details.',
+    );
+  });
+
+  test('a new state clears the city, typed when the API has none', async () => {
+    const screen = await render(EditLocationScreen);
+    await act(async () =>
+      select(screen.root, 'State').props.onChange('Punjab'),
+    );
+    expect(getCities).toHaveBeenLastCalledWith(28);
+    expect(screen.input('City').props.value).toBe('');
+    await act(async () =>
+      screen.input('City').props.onChangeText(' Ludhiana '),
+    );
+    await save(screen);
+    expect(updateLocationProfile).toHaveBeenCalledWith({
+      state_living_in: 'Punjab',
+      city_living_in: 'Ludhiana',
+    });
+    expect(Alert.alert).toHaveBeenLastCalledWith(
+      'Profile updated',
+      'Location details updated successfully.',
+      expect.any(Array),
+    );
+  });
+
+  test('a new country clears the state and city', async () => {
+    const screen = await render(EditLocationScreen);
+    await act(async () =>
+      select(screen.root, 'Country').props.onChange('Canada'),
+    );
+    expect(getStates).toHaveBeenLastCalledWith(38);
+    expect(select(screen.root, 'State').props.value).toBe('');
+    expect(screen.root.findAll(n => n.props.label === 'City')).toHaveLength(0);
+  });
+
+  test('API field errors go under the field', async () => {
+    updateLocationProfile.mockRejectedValueOnce({
+      message: 'Invalid.',
+      fieldErrors: { native_place: ['The native place is too long.'] },
+    });
+    const screen = await render(EditLocationScreen);
+    await act(async () => screen.input('Native Place').props.onChangeText('X'));
+    await save(screen);
+    expect(screen.texts()).toContain('The native place is too long.');
+    expect(screen.texts()).not.toContain('Invalid.');
+  });
+});
+
+describe('EditFamily', () => {
+  const family = {
+    ...fresh,
+    family_type: 'Nuclear',
+    family_status: 'Upper middle class',
+    father_name: 'Ram',
+    no_of_brothers: '2',
+    married_brothers: '1',
+    no_of_sisters: '5+',
+    married_sisters: '',
+  };
+  const select = (root, label) =>
+    root.find(
+      n =>
+        n.props.label === label &&
+        typeof n.props.onChange === 'function' &&
+        n.props.options,
+    );
+  const save = screen =>
+    screen.press(
+      screen.root.find(
+        n => n.props.title === 'Save Changes' && n.props.onPress,
+      ),
+    );
+
+  beforeEach(() => getCurrentMember.mockResolvedValue(family));
+
+  test('loads the details, keeping stored values not offered', async () => {
+    const screen = await render(EditFamilyScreen);
+    expect(select(screen.root, 'Family Type').props.value).toBe('Nuclear');
+    expect(select(screen.root, 'Family Status').props.options).toContain(
+      'Upper middle class',
+    );
+    expect(select(screen.root, 'Number of Sisters').props.value).toBe('5+');
+    expect(select(screen.root, 'Married Brothers').props.options).toEqual([
+      '0',
+      '1',
+      '2',
+    ]);
+    expect(screen.input("Father's Name").props.value).toBe('Ram');
+  });
+
+  test('with nothing changed it says so', async () => {
+    const screen = await render(EditFamilyScreen);
+    await save(screen);
+    expect(updateFamilyProfile).not.toHaveBeenCalled();
+    expect(Alert.alert).toHaveBeenLastCalledWith(
+      'No changes',
+      'You have not changed any details.',
+    );
+  });
+
+  test('no brothers locks married at 0; only changes are sent', async () => {
+    const screen = await render(EditFamilyScreen);
+    await act(async () =>
+      select(screen.root, 'Number of Brothers').props.onChange('0'),
+    );
+    const married = select(screen.root, 'Married Brothers');
+    expect(married.props.value).toBe('0');
+    expect(married.props.disabled).toBe(true);
+    await act(async () =>
+      select(screen.root, 'Family Status').props.onChange('Rich'),
+    );
+    await act(async () =>
+      screen.input("Mother's Name").props.onChangeText(' Sita '),
+    );
+    await save(screen);
+    expect(updateFamilyProfile).toHaveBeenCalledWith({
+      family_status: 'Rich',
+      mother_name: 'Sita',
+      no_of_brothers: 0,
+      married_brothers: 0,
+    });
+    expect(Alert.alert).toHaveBeenLastCalledWith(
+      'Profile updated',
+      'Family details updated successfully.',
+      expect.any(Array),
+    );
+  });
+
+  test('API field errors go under the field', async () => {
+    updateFamilyProfile.mockRejectedValueOnce({
+      message: 'Invalid.',
+      fieldErrors: { father_name: ['The father name is too long.'] },
+    });
+    const screen = await render(EditFamilyScreen);
+    await act(async () =>
+      screen.input("Father's Name").props.onChangeText('X'),
+    );
+    await save(screen);
+    expect(screen.texts()).toContain('The father name is too long.');
+    expect(screen.texts()).not.toContain('Invalid.');
+  });
+});
+
+describe('EditLifestyle', () => {
+  const lifestyle = {
+    ...fresh,
+    about_me: 'I like hiking.',
+    diet: 'Pure Veg',
+    is_drinking: 'No',
+    is_smoking: '',
+  };
+  const chips = (root, label) =>
+    root.find(
+      n =>
+        n.props.label === label &&
+        typeof n.props.onChange === 'function' &&
+        n.props.options,
+    );
+  const save = screen =>
+    screen.press(
+      screen.root.find(
+        n => n.props.title === 'Save Changes' && n.props.onPress,
+      ),
+    );
+
+  beforeEach(() => getCurrentMember.mockResolvedValue(lifestyle));
+
+  test('loads the details, keeping a stored diet not offered', async () => {
+    const screen = await render(EditLifestyleScreen);
+    expect(screen.input('About Me').props.value).toBe('I like hiking.');
+    expect(chips(screen.root, 'Diet').props.options).toEqual([
+      'Veg',
+      'Non Veg',
+      'Veg & Non-Veg',
+      'Pure Veg',
+    ]);
+    expect(chips(screen.root, 'Do You Drink?').props.value).toBe('No');
+  });
+
+  test('with nothing changed it says so', async () => {
+    const screen = await render(EditLifestyleScreen);
+    await save(screen);
+    expect(updateLifestyleProfile).not.toHaveBeenCalled();
+    expect(Alert.alert).toHaveBeenLastCalledWith(
+      'No changes',
+      'You have not changed any details.',
+    );
+  });
+
+  test('sends only the changes', async () => {
+    const screen = await render(EditLifestyleScreen);
+    await act(async () => chips(screen.root, 'Diet').props.onChange('Veg'));
+    await act(async () =>
+      chips(screen.root, 'Do You Smoke?').props.onChange('No'),
+    );
+    await act(async () =>
+      screen.input('About Me').props.onChangeText(' I like music. '),
+    );
+    await save(screen);
+    expect(updateLifestyleProfile).toHaveBeenCalledWith({
+      about_me: 'I like music.',
+      diet: 'Veg',
+      is_smoking: 'No',
+    });
+    expect(Alert.alert).toHaveBeenLastCalledWith(
+      'Profile updated',
+      'Lifestyle details updated successfully.',
+      expect.any(Array),
+    );
+  });
+
+  test('API field errors go under the field', async () => {
+    updateLifestyleProfile.mockRejectedValueOnce({
+      message: 'Invalid.',
+      fieldErrors: { about_me: ['The about me is too long.'] },
+    });
+    const screen = await render(EditLifestyleScreen);
+    await act(async () => screen.input('About Me').props.onChangeText('X'));
+    await save(screen);
+    expect(screen.texts()).toContain('The about me is too long.');
+    expect(screen.texts()).not.toContain('Invalid.');
+  });
+});
+
+describe('EditPartnerPreferences', () => {
+  const partner = {
+    ...fresh,
+    looking_for: 'Never Married',
+    partner_religion: 'Hindu',
+    partner_cast: 'Rajput,Old Caste',
+    partner_age_from: '25',
+    partner_age_to: '30',
+    partner_height_from: '5.7',
+    partner_height_to: '0',
+    partner_occupation: 'Private',
+    is_partner_manglik: 'No',
+    partner_country: 'India',
+    partner_state: 'Himachal Pradesh',
+  };
+  const field = (root, label) =>
+    root.find(
+      n =>
+        n.props.label === label &&
+        typeof n.props.onChange === 'function' &&
+        n.props.options,
+    );
+  const ranged = (root, placeholder) =>
+    root.findAll(
+      n =>
+        n.props.placeholder === placeholder &&
+        typeof n.props.onChange === 'function' &&
+        n.props.options,
+    );
+  const save = screen =>
+    screen.press(
+      screen.root.find(
+        n => n.props.title === 'Save Changes' && n.props.onPress,
+      ),
+    );
+
+  beforeEach(() => getCurrentMember.mockResolvedValue(partner));
+
+  test('loads the preferences as picks, keeping values not offered', async () => {
+    const screen = await render(EditPartnerPreferencesScreen);
+    expect(field(screen.root, 'Looking For').props.value).toEqual([
+      'Never Married',
+    ]);
+    const caste = field(screen.root, 'Caste');
+    expect(caste.props.value).toEqual(['Rajput', 'Old Caste']);
+    expect(caste.props.options).toEqual(['Any', 'Rajput', 'Old Caste']);
+    expect(field(screen.root, 'Occupation').props.options).toEqual([
+      'Any',
+      'Private',
+      'Government',
+    ]);
+    const [ageFrom, heightFrom] = ranged(screen.root, 'From');
+    expect(ageFrom.props.value).toBe('25');
+    expect(heightFrom.props.value).toBe('5.7');
+    expect(getStates).toHaveBeenCalledWith(101);
+    expect(field(screen.root, 'State').props.value).toBe('Himachal Pradesh');
+  });
+
+  test('with nothing changed it says so', async () => {
+    const screen = await render(EditPartnerPreferencesScreen);
+    await save(screen);
+    expect(updatePartnerPreferencesProfile).not.toHaveBeenCalled();
+    expect(Alert.alert).toHaveBeenLastCalledWith(
+      'No changes',
+      'You have not changed any details.',
+    );
+  });
+
+  test('a reversed range is caught before saving', async () => {
+    const screen = await render(EditPartnerPreferencesScreen);
+    await act(async () => ranged(screen.root, 'To')[0].props.onChange('20'));
+    await save(screen);
+    expect(updatePartnerPreferencesProfile).not.toHaveBeenCalled();
+    expect(screen.texts()).toContain('Must not be below the minimum age.');
+  });
+
+  test('sends only the changes', async () => {
+    const screen = await render(EditPartnerPreferencesScreen);
+    await act(async () =>
+      field(screen.root, 'Religion').props.onChange(['Hindu', 'Sikh']),
+    );
+    await act(async () => field(screen.root, 'Manglik').props.onChange('Any'));
+    await act(async () => ranged(screen.root, 'To')[0].props.onChange('35'));
+    await save(screen);
+    expect(updatePartnerPreferencesProfile).toHaveBeenCalledWith({
+      partner_religion: 'Hindu,Sikh',
+      is_partner_manglik: 'Any',
+      partner_age_from: 25,
+      partner_age_to: 35,
+    });
+    expect(Alert.alert).toHaveBeenLastCalledWith(
+      'Profile updated',
+      'Partner preferences updated successfully.',
+      expect.any(Array),
+    );
+  });
+
+  test('API field errors go under the field', async () => {
+    updatePartnerPreferencesProfile.mockRejectedValueOnce({
+      message: 'Invalid.',
+      fieldErrors: {
+        partner_height_to: ['The partner height to must be greater.'],
+      },
+    });
+    const screen = await render(EditPartnerPreferencesScreen);
+    await act(async () => ranged(screen.root, 'To')[1].props.onChange('5.8'));
+    await save(screen);
+    expect(screen.texts()).toContain('The partner height to must be greater.');
     expect(screen.texts()).not.toContain('Invalid.');
   });
 });
