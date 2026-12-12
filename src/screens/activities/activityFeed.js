@@ -84,7 +84,8 @@ export function countValue(value) {
 // [getActivityStats, getReceivedInterests, getSentInterests, getShortlistCount].
 // A failed call leaves its counts null and sets `failed`.
 export function activityCounts([stats, received, sent, shortlist]) {
-  const value = result => (result?.status === 'fulfilled' ? result.value : null);
+  const value = result =>
+    result?.status === 'fulfilled' ? result.value : null;
   const length = result => {
     const list = value(result);
     return Array.isArray(list) ? list.length : null;

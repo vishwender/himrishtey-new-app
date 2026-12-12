@@ -31,7 +31,9 @@ export default function CategoryTabs({ tabs, selected, onSelect }) {
           >
             {Icon ? <Icon size={24} color={color} /> : null}
             <Text style={[styles.label, { color }]}>{tab.short}</Text>
-            <View style={[styles.underline, active && styles.activeUnderline]} />
+            <View
+              style={[styles.underline, active && styles.activeUnderline]}
+            />
           </Pressable>
         );
       })}

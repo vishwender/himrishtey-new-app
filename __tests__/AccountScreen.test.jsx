@@ -89,7 +89,7 @@ test('shows the refreshed profile card and relationship manager', async () => {
   const text = screen.texts();
 
   expect(getCurrentMember).toHaveBeenCalledTimes(1);
-  expect(text).toContain('My Account');
+  expect(text).toContain('Manage your matrimonial profile.');
   expect(text).toContain('Fresh Name');
   expect(text).toContain('HR1');
   expect(text).toContain('Shimla, Himachal Pradesh');

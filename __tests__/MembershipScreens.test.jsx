@@ -224,7 +224,7 @@ describe('MembershipPlansScreen', () => {
     await screen.press('Premium');
     await screen.press('Buy Gold 90');
     expect(Alert.alert).toHaveBeenCalledWith(
-      'Buy Membership',
+      'Buy membership',
       'You selected Gold 90. Buying a membership is not available in the app yet.',
     );
   });
@@ -289,7 +289,7 @@ describe('MembershipPlansScreen', () => {
 
       await screen.press('Request a Callback');
       expect(Alert.alert).toHaveBeenLastCalledWith(
-        'Request a Callback',
+        'Request a callback',
         'Would you like the HimRishtey team to contact you about membership plans?',
         expect.any(Array),
       );
@@ -298,7 +298,7 @@ describe('MembershipPlansScreen', () => {
       await answerAlert('Request Callback');
       expect(requestCallback).toHaveBeenCalledTimes(1);
       expect(Alert.alert).toHaveBeenLastCalledWith(
-        'Request Sent',
+        'Request sent',
         'Your callback request has been sent successfully.',
       );
     });
@@ -323,7 +323,7 @@ describe('MembershipPlansScreen', () => {
       await screen.press('Request a Callback');
       await answerAlert('Request Callback');
       expect(Alert.alert).toHaveBeenLastCalledWith(
-        'Unable to Request Callback',
+        'Unable to request callback',
         'A callback request was already sent recently. You can request another callback in 7 minutes.',
       );
     });
@@ -337,7 +337,7 @@ describe('MembershipPlansScreen', () => {
       await screen.press('Request a Callback');
       await answerAlert('Request Callback');
       expect(Alert.alert).toHaveBeenLastCalledWith(
-        'Unable to Request Callback',
+        'Unable to request callback',
         'Unable to send the callback request. Please try again.',
       );
     });

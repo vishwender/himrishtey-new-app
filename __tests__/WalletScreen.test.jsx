@@ -182,7 +182,7 @@ test('Buy says buying offers is not available yet', async () => {
   const screen = await render();
   await screen.press('Buy');
   expect(Alert.alert).toHaveBeenCalledWith(
-    'Buy Wallet Offer',
+    'Buy wallet offer',
     'You selected Gold Recharge. Buying wallet offers is not available in the app yet.',
   );
 });

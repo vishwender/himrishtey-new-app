@@ -37,7 +37,13 @@ export const INITIAL_FILTERS = {
 };
 
 // Filters Quick search sends (the API accepts only these there).
-const QUICK_FIELDS = ['age_from', 'age_to', 'religion', 'cast', 'marital_status'];
+const QUICK_FIELDS = [
+  'age_from',
+  'age_to',
+  'religion',
+  'cast',
+  'marital_status',
+];
 // Advanced also sends these. country_id/state_id are never sent.
 const ADVANCED_FIELDS = [
   ...QUICK_FIELDS,
@@ -58,8 +64,10 @@ const ADVANCED_FIELDS = [
 
 export const YES_NO = ['Yes', 'No'];
 
-// Puts an "Any" choice (value '') before a list of strings or {value, label}.
-export function withAny(options = []) {
+// Puts an "Any" choice (value '': no filter, not sent) before a list of
+// strings or {value, label}. Not Edit Profile's withAny, which adds the
+// stored value 'Any'.
+export function withNoFilter(options = []) {
   return [{ value: '', label: 'Any' }, ...options];
 }
 
@@ -96,7 +104,11 @@ export function validateSearch(mode, filters) {
   if (mode === 'quick' && Object.keys(params).length === 0) {
     errors.form = 'Choose at least one filter.';
   }
-  if (params.age_from && params.age_to && Number(params.age_from) > Number(params.age_to)) {
+  if (
+    params.age_from &&
+    params.age_to &&
+    Number(params.age_from) > Number(params.age_to)
+  ) {
     errors.age_to = 'Must be at least the minimum age.';
   }
   if (

@@ -218,8 +218,10 @@ export default function LoginScreen({ navigation }) {
       footer={<BorderBand />}
     >
       <BrandLogo style={[logoSize, styles.logo]} />
-      <Text style={styles.title}>Welcome back</Text>
-      <Text style={styles.subtitle}>Log in to continue</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        Welcome back
+      </Text>
+      <Text style={styles.subtitle}>Log in to continue.</Text>
       <Ornament style={styles.ornament} />
 
       <View style={styles.modes}>

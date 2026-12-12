@@ -191,7 +191,7 @@ export default function WalletScreen() {
               title="Buy"
               onPress={() =>
                 Alert.alert(
-                  'Buy Wallet Offer',
+                  'Buy wallet offer',
                   `You selected ${view.title}. Buying wallet offers is not available in the app yet.`,
                 )
               }

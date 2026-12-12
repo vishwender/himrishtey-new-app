@@ -102,9 +102,22 @@ export function AuthProvider({ children }) {
     return member;
   }, []);
 
+  // Takes the updated profile a save returned (the profile forms get the
+  // same full `member` as getCurrentMember), so the header, the Discover
+  // subtitle and others show the change without another request. Ignored
+  // unless it is the signed-in member's.
+  const updateUser = useCallback(member => {
+    if (!member || member.id === undefined || member.id === null) {
+      return;
+    }
+    setUser(current =>
+      current && String(current.id) === String(member.id) ? member : current,
+    );
+  }, []);
+
   const value = useMemo(
-    () => ({ user, loading, signIn, signOut, refreshUser }),
-    [user, loading, signIn, signOut, refreshUser],
+    () => ({ user, loading, signIn, signOut, refreshUser, updateUser }),
+    [user, loading, signIn, signOut, refreshUser, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

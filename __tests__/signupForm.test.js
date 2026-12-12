@@ -6,9 +6,21 @@ import {
   dobParts,
   dobValue,
   initialForm,
+  ownMaritalStatuses,
   stepPayload,
   validateStep,
 } from '../src/screens/auth/signup/signupForm';
+
+test("a member's own marital status list leaves out Any", () => {
+  expect(
+    ownMaritalStatuses(['Never Married', ' any ', 'Widow', 'Any']),
+  ).toEqual(['Never Married', 'Widow']);
+  expect(
+    ownMaritalStatuses([{ value: 'Any', label: 'Any' }, { value: 'Widow' }]),
+  ).toEqual([{ value: 'Widow' }]);
+  expect(ownMaritalStatuses(undefined)).toEqual([]);
+  expect(ownMaritalStatuses(null)).toEqual([]);
+});
 
 const today = new Date(2026, 11, 11); // 11 Dec 2026
 

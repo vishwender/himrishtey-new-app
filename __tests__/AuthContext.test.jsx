@@ -48,3 +48,26 @@ test('signIn keeps the summary when the profile request fails', async () => {
 
   expect(auth().user).toEqual(summary);
 });
+
+test("updateUser takes a saved profile, only the signed-in member's", async () => {
+  getCurrentMember.mockResolvedValue(summary);
+  const auth = await renderAuth();
+  await ReactTestRenderer.act(() => auth().signIn('token', summary));
+
+  const saved = { ...summary, city_living_in: 'Palampur' };
+  ReactTestRenderer.act(() => auth().updateUser(saved));
+  expect(auth().user).toEqual(saved);
+
+  // Another member's profile, or none, changes nothing.
+  ReactTestRenderer.act(() => auth().updateUser({ id: 2, full_name: 'Other' }));
+  ReactTestRenderer.act(() => auth().updateUser(null));
+  expect(auth().user).toEqual(saved);
+});
+
+test('updateUser does nothing when signed out', async () => {
+  const auth = await renderAuth();
+  // The stored session from the tests above is restored first.
+  await ReactTestRenderer.act(() => auth().signOut());
+  ReactTestRenderer.act(() => auth().updateUser(summary));
+  expect(auth().user).toBeNull();
+});

@@ -99,7 +99,9 @@ export default function EditProfileScreen() {
           />
         }
       >
-        <Text style={styles.title}>Edit My Profile</Text>
+        <Text style={styles.title} accessibilityRole="header">
+          Edit My Profile
+        </Text>
         <Text style={styles.muted}>
           Keep your matrimonial profile complete and up to date.
         </Text>

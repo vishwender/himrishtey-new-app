@@ -58,7 +58,10 @@ export default function ActivityProfileCard({
           </Text>
           <View style={styles.tags}>
             {member?.profile_id ? (
-              <ProfileIdBadge profileId={member.profile_id} style={styles.tag} />
+              <ProfileIdBadge
+                profileId={member.profile_id}
+                style={styles.tag}
+              />
             ) : null}
             {isVerifiedMember(member) ? <VerifiedBadge /> : null}
           </View>
@@ -75,7 +78,9 @@ export default function ActivityProfileCard({
             </View>
           ) : null}
         </View>
-        {canOpen ? <ChevronRight size={20} color={colors.textSecondary} /> : null}
+        {canOpen ? (
+          <ChevronRight size={20} color={colors.textSecondary} />
+        ) : null}
       </Pressable>
       {children}
     </View>

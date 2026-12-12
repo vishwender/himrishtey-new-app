@@ -123,7 +123,9 @@ export function NotificationProvider({ children }) {
 
   const markRead = useCallback(id => {
     setState(previous =>
-      previous.read.includes(id) ? previous : { ...previous, read: [...previous.read, id] },
+      previous.read.includes(id)
+        ? previous
+        : { ...previous, read: [...previous.read, id] },
     );
   }, []);
 
@@ -151,7 +153,9 @@ export function NotificationProvider({ children }) {
   }, [memberId, state, member, refresh, markRead]);
 
   return (
-    <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>
+    <NotificationContext.Provider value={value}>
+      {children}
+    </NotificationContext.Provider>
   );
 }
 

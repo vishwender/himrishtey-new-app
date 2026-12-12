@@ -27,7 +27,7 @@ test('profileLocation joins city, state and country without repeats', () => {
 test('profileSections keeps only sections and rows with data', () => {
   const sections = profileSections(
     {
-      height: "5' 6\"",
+      height: '5\' 6"',
       religion: 'Hindu',
       cast: ' ',
       education: 'B.Tech',
@@ -45,15 +45,25 @@ test('profileSections keeps only sections and rows with data', () => {
   ]);
   expect(sections[0].rows).toEqual([
     { label: 'Age', value: '28 years' },
-    { label: 'Height', value: "5' 6\"" },
+    { label: 'Height', value: '5\' 6"' },
   ]);
   expect(sections[1].rows).toEqual([{ label: 'Religion', value: 'Hindu' }]);
-  expect(sections[2].rows).toEqual([{ label: 'Date of Birth', value: '1998-04-02' }]);
+  expect(sections[2].rows).toEqual([
+    { label: 'Date of Birth', value: '1998-04-02' },
+  ]);
 });
 
 test('profileSections shows descriptions and alternative field names', () => {
-  const sections = profileSections({ about_me: 'Hello', diet: '', eating_habits: 'Veg' });
-  expect(sections[0]).toEqual({ title: 'About Me', description: 'Hello', rows: [] });
+  const sections = profileSections({
+    about_me: 'Hello',
+    diet: '',
+    eating_habits: 'Veg',
+  });
+  expect(sections[0]).toEqual({
+    title: 'About Me',
+    description: 'Hello',
+    rows: [],
+  });
   expect(sections[1]).toEqual({
     title: 'Lifestyle',
     description: '',
@@ -62,13 +72,21 @@ test('profileSections shows descriptions and alternative field names', () => {
 });
 
 test('interestButton follows the interest status', () => {
-  expect(interestButton(null)).toEqual({ label: 'Send Interest', action: 'send' });
-  expect(interestButton({ sent: false })).toEqual({ label: 'Send Interest', action: 'send' });
+  expect(interestButton(null)).toEqual({
+    label: 'Send Interest',
+    action: 'send',
+  });
+  expect(interestButton({ sent: false })).toEqual({
+    label: 'Send Interest',
+    action: 'send',
+  });
   expect(interestButton({ sent: true, interest: { status: 0 } })).toEqual({
     label: 'Cancel Interest',
     action: 'cancel',
   });
-  expect(interestButton({ sent: true, interest: { status: '1' } }).label).toBe('Accepted');
+  expect(interestButton({ sent: true, interest: { status: '1' } }).label).toBe(
+    'Accepted',
+  );
   expect(interestButton({ sent: true, interest: { status: '2' } }).label).toBe(
     'Interest Rejected',
   );
@@ -82,13 +100,20 @@ test('shareMessage names the member, brand and profile ID', () => {
 });
 
 test('validateReport checks every field', () => {
-  expect(validateReport({ name: '', email: 'x', reason: '', details: ' ' })).toEqual({
+  expect(
+    validateReport({ name: '', email: 'x', reason: '', details: ' ' }),
+  ).toEqual({
     name: 'Enter your name.',
     email: 'Enter a valid email address.',
     reason: 'Choose a reason.',
     details: 'Tell us what happened.',
   });
   expect(
-    validateReport({ name: 'A', email: 'a@b.co', reason: 'Other', details: 'x' }),
+    validateReport({
+      name: 'A',
+      email: 'a@b.co',
+      reason: 'Other',
+      details: 'x',
+    }),
   ).toEqual({});
 });

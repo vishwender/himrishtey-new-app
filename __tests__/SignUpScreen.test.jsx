@@ -351,7 +351,7 @@ test('offers a retry when options fail to load', async () => {
   });
   const s = await renderScreen();
   expect(s.texts()).toContain('Unable to reach the server.');
-  await s.press('Try again');
+  await s.press('Retry');
   expect(s.texts()).toContain('Create your account');
 });
 

@@ -12,12 +12,17 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { Heart } from 'lucide-react-native';
 
-import { addShortlist, getDiscoverProfiles, sendInterest } from '../../api/discoverApi';
+import {
+  addShortlist,
+  getDiscoverProfiles,
+  sendInterest,
+} from '../../api/discoverApi';
 import AppButton from '../../components/AppButton';
 import AppHeader from '../../components/AppHeader';
 import Screen from '../../components/Screen';
 import CategoryTabs from '../../components/home/CategoryTabs';
 import MemberCard from '../../components/home/MemberCard';
+import { useAuth } from '../../context/AuthContext';
 import { subscribeMemberActed } from '../../services/memberEvents';
 import { colors, spacing, typography } from '../../theme';
 import {
@@ -27,6 +32,7 @@ import {
   createTabState,
   memberKey,
   mergeProfiles,
+  nearbySubtitle,
   visibleProfiles,
 } from './discoverFeed';
 
@@ -42,6 +48,7 @@ const CARD_GAP = spacing.lg;
 // MemberProfile.
 export default function HomeScreen() {
   const navigation = useNavigation();
+  const { user } = useAuth();
   const [selectedTab, setSelectedTab] = useState(TABS[0].id);
   const [tabStates, setTabStates] = useState(createInitialTabStates);
   const [busyMember, setBusyMember] = useState(null);
@@ -61,7 +68,10 @@ export default function HomeScreen() {
 
   const updateTab = useCallback((tabId, updater) => {
     const current = tabStatesRef.current;
-    const next = { ...current, [tabId]: updater(current[tabId] || createTabState()) };
+    const next = {
+      ...current,
+      [tabId]: updater(current[tabId] || createTabState()),
+    };
     tabStatesRef.current = next;
     setTabStates(next);
   }, []);
@@ -250,7 +260,7 @@ export default function HomeScreen() {
         </Text>
         {state.error ? (
           <AppButton
-            title="Try again"
+            title="Retry"
             onPress={() => loadProfiles(selectedTab, 'refresh')}
             style={styles.emptyButton}
           />
@@ -281,17 +291,24 @@ export default function HomeScreen() {
           style={styles.footer}
           accessibilityRole="button"
           onPress={() =>
-            loadProfiles(selectedTab, state.errorMode === 'more' ? 'more' : 'refresh')
+            loadProfiles(
+              selectedTab,
+              state.errorMode === 'more' ? 'more' : 'refresh',
+            )
           }
         >
-          <Text style={styles.retry}>Unable to load profiles. Tap to retry</Text>
+          <Text style={styles.retry}>
+            Unable to load profiles. Tap to retry
+          </Text>
         </Pressable>
       );
     }
     if (state.loaded && !state.nextCursor) {
       return (
         <View style={styles.footer}>
-          <Text style={styles.muted}>You've viewed all available profiles.</Text>
+          <Text style={styles.muted}>
+            You've viewed all available profiles.
+          </Text>
         </View>
       );
     }
@@ -305,8 +322,22 @@ export default function HomeScreen() {
       edges={['left', 'right']}
       header={<AppHeader variant="banner" />}
     >
-      <CategoryTabs tabs={TABS} selected={selectedTab} onSelect={setSelectedTab} />
-      <Text style={styles.sectionTitle}>{tab.title}</Text>
+      <CategoryTabs
+        tabs={TABS}
+        selected={selectedTab}
+        onSelect={setSelectedTab}
+      />
+      <View style={styles.sectionHeader}>
+        <View style={styles.titleRow}>
+          <View style={styles.accent} />
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            {tab.title}
+          </Text>
+        </View>
+        <Text style={styles.subtitle} numberOfLines={1}>
+          {tab.id === 'nearby' ? nearbySubtitle(user) : tab.subtitle}
+        </Text>
+      </View>
       <FlatList
         key={selectedTab}
         style={styles.list}
@@ -357,11 +388,25 @@ export default function HomeScreen() {
 // Layout only: the visual design is still to come.
 const styles = StyleSheet.create({
   screen: { padding: 0 },
-  sectionTitle: {
-    ...typography.heading,
-    color: colors.heading,
+  // The tab's heading: a crimson accent, the title and how the list is made.
+  sectionHeader: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.md,
+    gap: spacing.xs,
+  },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  accent: {
+    width: 4,
+    height: 20,
+    borderRadius: 2,
+    backgroundColor: colors.primary,
+  },
+  sectionTitle: { ...typography.heading, color: colors.heading, flexShrink: 1 },
+  subtitle: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    // Lines up with the title, past the accent and its gap.
+    marginLeft: 4 + spacing.sm,
   },
   list: { flex: 1 },
   listContent: {
@@ -375,9 +420,21 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xxl * 2,
     paddingHorizontal: spacing.xl,
   },
-  emptyTitle: { ...typography.heading, color: colors.heading, textAlign: 'center' },
+  emptyTitle: {
+    ...typography.heading,
+    color: colors.heading,
+    textAlign: 'center',
+  },
   emptyButton: { marginTop: spacing.md, alignSelf: 'stretch' },
-  muted: { ...typography.caption, color: colors.textSecondary, textAlign: 'center' },
-  footer: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl },
+  muted: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    textAlign: 'center',
+  },
+  footer: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.xl,
+  },
   retry: { ...typography.label, color: colors.primary },
 });

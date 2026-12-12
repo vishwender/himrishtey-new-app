@@ -16,9 +16,7 @@ function render(element) {
 }
 
 const eyeButton = (r, label) =>
-  r.root.find(
-    n => n.props.accessibilityLabel === label && n.props.onPress,
-  );
+  r.root.find(n => n.props.accessibilityLabel === label && n.props.onPress);
 
 test('a password starts hidden and the eye button toggles it', () => {
   const r = render(<AppTextInput label="Password" secureTextEntry />);

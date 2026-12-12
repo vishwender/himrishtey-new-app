@@ -27,7 +27,14 @@ test('activityCounts combines stats, interest lists and the shortlist count', ()
       ok(5),
     ]),
   ).toEqual({
-    counts: { viewers: 7, contacts: 2, likes: 4, received: 3, sent: 1, shortlisted: 5 },
+    counts: {
+      viewers: 7,
+      contacts: 2,
+      likes: 4,
+      received: 3,
+      sent: 1,
+      shortlisted: 5,
+    },
     failed: false,
   });
 });
@@ -55,8 +62,14 @@ test('interest helpers filter, label and describe', () => {
   expect(statusLabel('2')).toBe('Rejected');
   expect(statusLabel('9')).toBe('Unknown');
   expect(interestDescription({ status: '0' }, 'sent')).toBe('Interest sent');
-  expect(interestDescription({ status: '0' }, 'received')).toBe('Interest received');
-  expect(interestDescription({ status: '1' }, 'sent')).toBe('Interest accepted');
-  expect(interestDate({ received_at: '2026-12-01 10:00:00' })).toBe('2026-12-01');
+  expect(interestDescription({ status: '0' }, 'received')).toBe(
+    'Interest received',
+  );
+  expect(interestDescription({ status: '1' }, 'sent')).toBe(
+    'Interest accepted',
+  );
+  expect(interestDate({ received_at: '2026-12-01 10:00:00' })).toBe(
+    '2026-12-01',
+  );
   expect(interestDate({})).toBe('');
 });

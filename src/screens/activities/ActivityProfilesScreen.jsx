@@ -29,7 +29,11 @@ const ICONS = {
 // discover/profiles. Reloads when shown; "Load more" fetches the next page.
 export default function ActivityProfilesScreen({ route }) {
   const section = route?.params?.section;
-  const info = SECTIONS[section] || { title: 'Profiles', description: '', empty: 'No profiles found.' };
+  const info = SECTIONS[section] || {
+    title: 'Profiles',
+    description: '',
+    empty: 'No profiles found.',
+  };
   const navigation = useNavigation();
   const [profiles, setProfiles] = useState([]);
   const [cursor, setCursor] = useState(null);
@@ -52,7 +56,9 @@ export default function ActivityProfilesScreen({ route }) {
         if (id !== sequence.current) {
           return;
         }
-        setProfiles(previous => mergeProfiles(next ? previous : [], result.profiles));
+        setProfiles(previous =>
+          mergeProfiles(next ? previous : [], result.profiles),
+        );
         setCursor(result.nextCursor);
       } catch (err) {
         if (id === sequence.current) {
@@ -111,19 +117,25 @@ export default function ActivityProfilesScreen({ route }) {
         }
         ListHeaderComponent={
           <>
-            <Text style={styles.title}>{info.title}</Text>
+            <Text style={styles.title} accessibilityRole="header">
+              {info.title}
+            </Text>
             {error ? <Text style={styles.error}>{error}</Text> : null}
           </>
         }
         ListEmptyComponent={
-          !loading && !error ? <Text style={styles.empty}>{info.empty}</Text> : null
+          !loading && !error ? (
+            <Text style={styles.empty}>{info.empty}</Text>
+          ) : null
         }
         renderItem={({ item }) => (
           <ActivityProfileCard
             member={item}
             icon={ICONS[section]}
             description={info.description}
-            onOpenProfile={profileId => navigation.navigate('MemberProfile', { profileId })}
+            onOpenProfile={profileId =>
+              navigation.navigate('MemberProfile', { profileId })
+            }
           />
         )}
         ListFooterComponent={footer}
@@ -136,7 +148,11 @@ export default function ActivityProfilesScreen({ route }) {
 const styles = StyleSheet.create({
   screen: { padding: 0 },
   content: { padding: spacing.lg },
-  title: { ...typography.title, color: colors.heading, marginBottom: spacing.lg },
+  title: {
+    ...typography.title,
+    color: colors.heading,
+    marginBottom: spacing.lg,
+  },
   error: { ...typography.body, color: colors.error, marginBottom: spacing.md },
   empty: {
     ...typography.body,

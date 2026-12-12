@@ -5,9 +5,30 @@ import {
   memberAge,
   memberLocation,
   mergeProfiles,
+  nearbySubtitle,
   planLabel,
+  TABS,
   visibleProfiles,
 } from '../src/screens/home/discoverFeed';
+
+test('every tab has a heading; Near Me names the member city', () => {
+  expect(TABS.map(tab => tab.title)).toEqual([
+    'Matches for You',
+    'Recently Joined',
+    'Verified Profiles',
+    'Near You',
+  ]);
+  TABS.filter(tab => tab.id !== 'nearby').forEach(tab =>
+    expect(tab.subtitle).toBeTruthy(),
+  );
+  expect(nearbySubtitle({ city_living_in: ' Palampur ' })).toBe(
+    'Members living in Palampur',
+  );
+  expect(nearbySubtitle({ city_living_in: '' })).toBe(
+    'Members living in your city',
+  );
+  expect(nearbySubtitle(null)).toBe('Members living in your city');
+});
 import { memberPhotoUrl } from '../src/config/images';
 
 test('mergeProfiles appends and drops duplicates and members without an id', () => {
@@ -38,6 +59,14 @@ test('memberAge prefers age and otherwise uses the birth date', () => {
     '25',
   );
   expect(memberAge({ birth_date_time: '2000-12-12' }, today)).toBe('26');
+  // Every stored time form: only the date part counts.
+  expect(memberAge({ birth_date_time: '2000-04-04 10:30 AM' }, today)).toBe(
+    '26',
+  );
+  expect(memberAge({ birth_date_time: '2000-12-13T22:30:00' }, today)).toBe(
+    '25',
+  );
+  expect(memberAge({ birth_date_time: '2015-01-01' }, today)).toBeNull();
   expect(memberAge({ birth_date_time: 'nope' }, today)).toBeNull();
   expect(memberAge({}, today)).toBeNull();
 });

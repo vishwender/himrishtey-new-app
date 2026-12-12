@@ -22,8 +22,15 @@ import { colors, radius, spacing, typography } from '../../theme';
 // reminder marks it read, closes the panel and opens its `route` (low
 // balance → Wallet, membership expiry → Membership).
 export default function NotificationsPanel({ visible, onClose, top = 0 }) {
-  const { items, unreadCount, loading, errors, refresh, markRead, markAllRead } =
-    useNotifications();
+  const {
+    items,
+    unreadCount,
+    loading,
+    errors,
+    refresh,
+    markRead,
+    markAllRead,
+  } = useNotifications();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
@@ -42,10 +49,18 @@ export default function NotificationsPanel({ visible, onClose, top = 0 }) {
     }
   }, [visible, refresh]);
 
-  const panelTop = Math.max(insets.top, Math.min(top, height - insets.bottom - 160));
+  const panelTop = Math.max(
+    insets.top,
+    Math.min(top, height - insets.bottom - 160),
+  );
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
       <View style={styles.overlay}>
         <Pressable
           style={StyleSheet.absoluteFill}
@@ -58,7 +73,10 @@ export default function NotificationsPanel({ visible, onClose, top = 0 }) {
             styles.panel,
             {
               marginTop: panelTop,
-              maxHeight: Math.max(160, height - panelTop - insets.bottom - spacing.md),
+              maxHeight: Math.max(
+                160,
+                height - panelTop - insets.bottom - spacing.md,
+              ),
             },
           ]}
           accessibilityViewIsModal
@@ -131,7 +149,9 @@ export default function NotificationsPanel({ visible, onClose, top = 0 }) {
                   onPress={() => open(item)}
                   style={[styles.card, !item.read && styles.cardUnread]}
                   accessibilityRole="button"
-                  accessibilityLabel={`${item.read ? '' : 'New. '}${item.title}. ${item.message}`}
+                  accessibilityLabel={`${item.read ? '' : 'New. '}${
+                    item.title
+                  }. ${item.message}`}
                 >
                   <View style={styles.cardHeading}>
                     <Text style={styles.cardTitle}>{item.title}</Text>
@@ -141,7 +161,9 @@ export default function NotificationsPanel({ visible, onClose, top = 0 }) {
                 </Pressable>
               ))}
               {!loading && !errors.length && !items.length ? (
-                <Text style={styles.empty}>You have no reminders right now.</Text>
+                <Text style={styles.empty}>
+                  You have no reminders right now.
+                </Text>
               ) : null}
             </ScrollView>
           ) : null}
@@ -172,7 +194,12 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   title: { ...typography.heading, color: colors.heading, flex: 1 },
-  close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  close: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   content: { padding: spacing.lg, gap: spacing.md, flexGrow: 1 },
   link: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   linkText: { ...typography.label, color: colors.primary },
@@ -191,5 +218,9 @@ const styles = StyleSheet.create({
   cardTitle: { ...typography.label, color: colors.heading, flex: 1 },
   new: { ...typography.caption, color: colors.primary },
   message: { ...typography.body, color: colors.text },
-  empty: { ...typography.body, color: colors.textSecondary, textAlign: 'center' },
+  empty: {
+    ...typography.body,
+    color: colors.textSecondary,
+    textAlign: 'center',
+  },
 });

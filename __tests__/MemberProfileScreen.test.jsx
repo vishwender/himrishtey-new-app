@@ -66,7 +66,7 @@ let events;
 let unsubscribe;
 beforeEach(() => {
   jest.clearAllMocks();
-  jest.spyOn(Alert, 'alert').mockImplementation(() => { });
+  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   getMemberProfile.mockResolvedValue(member);
   getInterestStatus.mockResolvedValue({ sent: false, interest: null });
   getShortlistStatus.mockResolvedValue(false);
@@ -135,14 +135,14 @@ test('loads the profile by ID and shows summary and sections with data', async (
   expect(text).toContain('Contact Details');
 });
 
-test('shows the load error with Try again', async () => {
+test('shows the load error with Retry', async () => {
   getMemberProfile
     .mockRejectedValueOnce({ message: 'Profile not found.' })
     .mockResolvedValueOnce(member);
   const screen = await renderScreen();
 
   expect(screen.texts()).toContain('Profile not found.');
-  await screen.press('Try again');
+  await screen.press('Retry');
   expect(screen.texts()).toContain('Personal Details');
 });
 

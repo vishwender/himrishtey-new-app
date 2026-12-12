@@ -187,7 +187,9 @@ export default function ForgotPasswordScreen({ navigation }) {
 
       {step === 'mobile' ? (
         <>
-          <Text style={styles.title}>Forgot password?</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            Forgot password?
+          </Text>
           <Text style={styles.subtitle}>
             Enter the mobile number registered with your profile. We will send
             you an OTP to reset your password.
@@ -213,7 +215,9 @@ export default function ForgotPasswordScreen({ navigation }) {
 
       {step === 'otp' ? (
         <>
-          <Text style={styles.title}>Enter OTP</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            Enter OTP
+          </Text>
           <Text style={styles.subtitle}>
             We sent a 4-digit code to {maskedMobile}. It is valid for 5 minutes.
           </Text>
@@ -259,7 +263,9 @@ export default function ForgotPasswordScreen({ navigation }) {
 
       {step === 'password' ? (
         <>
-          <Text style={styles.title}>Set a new password</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            Set a new password
+          </Text>
           <Text style={styles.subtitle}>
             Use at least {MIN_PASSWORD_LENGTH} characters. You will be logged
             out of all devices.
@@ -297,7 +303,9 @@ export default function ForgotPasswordScreen({ navigation }) {
 
       {step === 'done' ? (
         <View style={styles.done}>
-          <Text style={styles.title}>Password changed</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            Password changed
+          </Text>
           <Text style={styles.subtitle}>{doneMessage}</Text>
           <AppButton
             title="Back to log in"

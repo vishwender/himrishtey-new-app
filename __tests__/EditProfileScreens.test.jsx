@@ -47,8 +47,9 @@ jest.mock('../src/api/optionsApi', () => ({
 }));
 
 const mockUser = { id: 1, profile_id: 'HR1', profile_completed: 40 };
+const mockUpdateUser = jest.fn();
 jest.mock('../src/context/AuthContext', () => ({
-  useAuth: () => ({ user: mockUser }),
+  useAuth: () => ({ user: mockUser, updateUser: mockUpdateUser }),
 }));
 
 const mockNavigate = jest.fn();
@@ -83,7 +84,7 @@ beforeEach(() => {
       { value: '5.7', label: '5 ft 7 in' },
       { value: '5.8', label: '5 ft 8 in' },
     ],
-    marital_statuses: ['Never Married', 'Divorced', 'Widowed'],
+    marital_statuses: ['Never Married', 'Divorced', 'Widowed', 'Any'],
     religions: ['Hindu', 'Sikh'],
     castes: [
       { name: 'Rajput', religion: 'Hindu' },
@@ -341,6 +342,7 @@ describe('EditPersonal', () => {
       ),
     );
     expect(updatePersonalProfile).not.toHaveBeenCalled();
+    expect(mockUpdateUser).not.toHaveBeenCalled();
     expect(Alert.alert).toHaveBeenLastCalledWith(
       'No changes',
       'You have not changed any details.',
@@ -349,6 +351,12 @@ describe('EditPersonal', () => {
 
   test('Never Married sets children to 0 and sends only the changes', async () => {
     const screen = await render(EditPersonalScreen);
+    // "Any" is for partner preferences, not a member's own status.
+    expect(select(screen.root, 'Marital Status').props.options).toEqual([
+      'Never Married',
+      'Divorced',
+      'Widowed',
+    ]);
     await act(async () =>
       select(screen.root, 'Marital Status').props.onChange('Never Married'),
     );
@@ -546,6 +554,8 @@ describe('EditEducationCareer', () => {
       annual_income: '4-6 Lakh',
       about_my_career: 'Teaching.',
     });
+    // The session takes the saved profile (header, Discover).
+    expect(mockUpdateUser).toHaveBeenCalledWith(fresh);
     expect(Alert.alert).toHaveBeenLastCalledWith(
       'Profile updated',
       'Education and career details updated successfully.',

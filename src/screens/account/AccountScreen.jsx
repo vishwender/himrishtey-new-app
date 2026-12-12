@@ -144,8 +144,7 @@ export default function AccountScreen() {
           />
         }
       >
-        <Text style={styles.title}>My Account</Text>
-        <Text style={styles.muted}>Manage your matrimonial profile</Text>
+        <Text style={styles.muted}>Manage your matrimonial profile.</Text>
 
         <View style={styles.card}>
           <View style={styles.profileRow}>
@@ -289,7 +288,6 @@ const styles = StyleSheet.create({
   screen: { padding: 0 },
   content: { padding: spacing.lg, paddingBottom: spacing.xl },
   fill: { flex: 1 },
-  title: { ...typography.title, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,

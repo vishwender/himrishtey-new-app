@@ -228,6 +228,18 @@ export function stepPayload(step, form) {
   }
 }
 
+// The marital statuses a member can have: the admin list without its
+// "Any", which is there for partner preferences. Used by sign-up, Edit
+// Personal and Search.
+export function ownMaritalStatuses(list = []) {
+  return (list || []).filter(
+    item =>
+      String(typeof item === 'object' && item ? item.value : item)
+        .trim()
+        .toLowerCase() !== 'any',
+  );
+}
+
 // Castes for the chosen religion; all castes if none are linked to it.
 export function castesFor(castes = [], religion) {
   const names = list => [...new Set(list.map(c => c.name))];

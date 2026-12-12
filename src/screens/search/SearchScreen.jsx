@@ -15,7 +15,11 @@ import { Hash, Search, SlidersHorizontal } from 'lucide-react-native';
 
 import { addShortlist, sendInterest } from '../../api/discoverApi';
 import { getMemberProfile } from '../../api/memberApi';
-import { getCities, getRegistrationOptions, getStates } from '../../api/optionsApi';
+import {
+  getCities,
+  getRegistrationOptions,
+  getStates,
+} from '../../api/optionsApi';
 import { advancedSearch, quickSearch } from '../../api/searchApi';
 import AppButton from '../../components/AppButton';
 import AppHeader from '../../components/AppHeader';
@@ -26,6 +30,7 @@ import MemberCard from '../../components/home/MemberCard';
 import usePlaces from '../../hooks/usePlaces';
 import { notifyMemberActed } from '../../services/memberEvents';
 import { colors, radius, spacing, typography } from '../../theme';
+import { ownMaritalStatuses } from '../auth/signup/signupForm';
 import { memberKey, mergeProfiles } from '../home/discoverFeed';
 import {
   INITIAL_FILTERS,
@@ -36,11 +41,15 @@ import {
   searchParams,
   validateProfileId,
   validateSearch,
-  withAny,
+  withNoFilter,
 } from './searchForm';
 
-const MODE_ICONS = { quick: Search, advanced: SlidersHorizontal, profile: Hash };
-const AGES = withAny(ageOptions());
+const MODE_ICONS = {
+  quick: Search,
+  advanced: SlidersHorizontal,
+  profile: Hash,
+};
+const AGES = withNoFilter(ageOptions());
 
 // Search tab: Quick, Advanced and Profile ID modes. Quick and Advanced show
 // their filters (lists from options/registration, "Any" = not sent) with
@@ -71,8 +80,14 @@ export default function SearchScreen() {
   const actionBusyRef = useRef(false);
   const alive = useRef(true);
 
-  const states = usePlaces(getStates, mode === 'advanced' ? filters.country_id : null);
-  const cities = usePlaces(getCities, mode === 'advanced' ? filters.state_id : null);
+  const states = usePlaces(
+    getStates,
+    mode === 'advanced' ? filters.country_id : null,
+  );
+  const cities = usePlaces(
+    getCities,
+    mode === 'advanced' ? filters.state_id : null,
+  );
 
   useEffect(() => {
     alive.current = true;
@@ -102,7 +117,9 @@ export default function SearchScreen() {
 
   const set = useCallback((field, value) => {
     setFilters(previous => ({ ...previous, [field]: value }));
-    setErrors(previous => (previous[field] ? { ...previous, [field]: undefined } : previous));
+    setErrors(previous =>
+      previous[field] ? { ...previous, [field]: undefined } : previous,
+    );
     setFormError('');
   }, []);
 
@@ -168,7 +185,10 @@ export default function SearchScreen() {
       }
       setResults(previous => ({
         ...result,
-        members: mergeProfiles(page === 1 ? [] : previous?.members || [], result.members),
+        members: mergeProfiles(
+          page === 1 ? [] : previous?.members || [],
+          result.members,
+        ),
       }));
     } catch (err) {
       if (!alive.current || request !== requestRef.current) {
@@ -178,12 +198,16 @@ export default function SearchScreen() {
         setMoreError(err?.message || 'Unable to load more profiles.');
       } else {
         const fields = err?.fieldErrors || {};
-        const firstOf = key => (fields[key] ? [].concat(fields[key])[0] : undefined);
-        setErrors({ age_to: firstOf('age_to'), height_to: firstOf('height_to') });
+        const firstOf = key =>
+          fields[key] ? [].concat(fields[key])[0] : undefined;
+        setErrors({
+          age_to: firstOf('age_to'),
+          height_to: firstOf('height_to'),
+        });
         setFormError(
           firstOf('search') ||
-          (firstOf('age_to') || firstOf('height_to') ? '' : err?.message) ||
-          'Search failed. Please try again.',
+            (firstOf('age_to') || firstOf('height_to') ? '' : err?.message) ||
+            'Search failed. Please try again.',
         );
       }
     } finally {
@@ -240,7 +264,13 @@ export default function SearchScreen() {
 
   const loadMore = () => {
     const search = lastSearchRef.current;
-    if (!search || !results || pageBusyRef.current || moreError || results.page >= results.lastPage) {
+    if (
+      !search ||
+      !results ||
+      pageBusyRef.current ||
+      moreError ||
+      results.page >= results.lastPage
+    ) {
       return;
     }
     runPage(search, results.page + 1, 'more');
@@ -329,7 +359,7 @@ export default function SearchScreen() {
       return optionsError ? (
         <View style={styles.center}>
           <Text style={styles.error}>{optionsError}</Text>
-          <AppButton title="Try again" variant="secondary" onPress={loadOptions} />
+          <AppButton title="Retry" variant="secondary" onPress={loadOptions} />
         </View>
       ) : (
         <ActivityIndicator style={styles.loader} color={colors.primary} />
@@ -352,7 +382,7 @@ export default function SearchScreen() {
             label="Height"
             from={filters.height_from}
             to={filters.height_to}
-            options={withAny(options.heights)}
+            options={withNoFilter(options.heights)}
             onFrom={v => set('height_from', v)}
             onTo={v => set('height_to', v)}
             error={errors.height_to}
@@ -361,19 +391,19 @@ export default function SearchScreen() {
         <AppSelect
           label="Religion"
           value={filters.religion}
-          options={withAny(options.religions)}
+          options={withNoFilter(options.religions)}
           onChange={chooseReligion}
         />
         <AppSelect
           label="Caste"
           value={filters.cast}
-          options={withAny(casteOptions(options.castes, filters.religion))}
+          options={withNoFilter(casteOptions(options.castes, filters.religion))}
           onChange={v => set('cast', v)}
         />
         <AppSelect
           label="Marital status"
           value={filters.marital_status}
-          options={withAny(options.marital_statuses)}
+          options={withNoFilter(ownMaritalStatuses(options.marital_statuses))}
           onChange={v => set('marital_status', v)}
         />
         {advanced ? (
@@ -382,27 +412,27 @@ export default function SearchScreen() {
             <AppSelect
               label="Mother tongue"
               value={filters.mother_tongue}
-              options={withAny(options.mother_tongues)}
+              options={withNoFilter(options.mother_tongues)}
               onChange={v => set('mother_tongue', v)}
             />
             <AppSelect
               label="Manglik"
               value={filters.manglik}
-              options={withAny(options.manglik)}
+              options={withNoFilter(options.manglik)}
               onChange={v => set('manglik', v)}
             />
             <Text style={styles.section}>Location</Text>
             <AppSelect
               label="Country"
               value={filters.country_living_in}
-              options={withAny(options.countries.map(c => c.name))}
+              options={withNoFilter(options.countries.map(c => c.name))}
               onChange={chooseCountry}
             />
             {filters.country_id && (states.loading || states.places?.length) ? (
               <AppSelect
                 label="State"
                 value={filters.state_living_in}
-                options={withAny((states.places || []).map(s => s.name))}
+                options={withNoFilter((states.places || []).map(s => s.name))}
                 onChange={chooseState}
                 disabled={states.loading}
                 placeholder={states.loading ? 'Loading...' : 'Select'}
@@ -412,7 +442,7 @@ export default function SearchScreen() {
               <AppSelect
                 label="City"
                 value={filters.city_living_in}
-                options={withAny((cities.places || []).map(c => c.name))}
+                options={withNoFilter((cities.places || []).map(c => c.name))}
                 onChange={v => set('city_living_in', v)}
                 disabled={cities.loading}
                 placeholder={cities.loading ? 'Loading...' : 'Select'}
@@ -422,38 +452,38 @@ export default function SearchScreen() {
             <AppSelect
               label="Education"
               value={filters.education}
-              options={withAny(options.educations)}
+              options={withNoFilter(options.educations)}
               onChange={v => set('education', v)}
             />
             <AppSelect
               label="Occupation"
               value={filters.occupation}
-              options={withAny(options.occupations)}
+              options={withNoFilter(options.occupations)}
               onChange={v => set('occupation', v)}
             />
             <AppSelect
               label="Employed in"
               value={filters.employed_in}
-              options={withAny(options.employed_in)}
+              options={withNoFilter(options.employed_in)}
               onChange={v => set('employed_in', v)}
             />
             <AppSelect
               label="Annual income"
               value={filters.annual_income}
-              options={withAny(options.annual_incomes)}
+              options={withNoFilter(options.annual_incomes)}
               onChange={v => set('annual_income', v)}
             />
             <Text style={styles.section}>Lifestyle</Text>
             <AppSelect
               label="Smoking"
               value={filters.is_smoking}
-              options={withAny(YES_NO)}
+              options={withNoFilter(YES_NO)}
               onChange={v => set('is_smoking', v)}
             />
             <AppSelect
               label="Drinking"
               value={filters.is_drinking}
-              options={withAny(YES_NO)}
+              options={withNoFilter(YES_NO)}
               onChange={v => set('is_drinking', v)}
             />
           </>
@@ -487,7 +517,11 @@ export default function SearchScreen() {
         </View>
       ) : null}
       {showResults && loading ? (
-        <ActivityIndicator style={styles.loader} size="large" color={colors.primary} />
+        <ActivityIndicator
+          style={styles.loader}
+          size="large"
+          color={colors.primary}
+        />
       ) : null}
     </View>
   );
@@ -506,7 +540,9 @@ export default function SearchScreen() {
             runPage(lastSearchRef.current, results.page + 1, 'more');
           }}
         >
-          <Text style={styles.retry}>Unable to load more profiles. Tap to retry</Text>
+          <Text style={styles.retry}>
+            Unable to load more profiles. Tap to retry
+          </Text>
         </Pressable>
       );
     }
@@ -560,7 +596,9 @@ export default function SearchScreen() {
           results && !loading ? (
             <View style={styles.center}>
               <Text style={styles.resultsTitle}>No matching profiles</Text>
-              <Text style={styles.muted}>Try changing your search filters.</Text>
+              <Text style={styles.muted}>
+                Try changing your search filters.
+              </Text>
             </View>
           ) : null
         }
@@ -655,6 +693,10 @@ const styles = StyleSheet.create({
   muted: { ...typography.body, color: colors.textSecondary },
   error: { ...typography.body, color: colors.error, marginBottom: spacing.md },
   retry: { ...typography.label, color: colors.primary },
-  center: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl },
+  center: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.xl,
+  },
   loader: { marginVertical: spacing.xl },
 });

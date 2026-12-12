@@ -269,7 +269,7 @@ export default function MemberProfileScreen({ route }) {
     return (
       <Screen edges={['left', 'right', 'bottom']} style={styles.center}>
         <Text style={styles.error}>{error || 'Profile unavailable.'}</Text>
-        <AppButton title="Try again" onPress={() => setAttempt(n => n + 1)} />
+        <AppButton title="Retry" onPress={() => setAttempt(n => n + 1)} />
       </Screen>
     );
   }

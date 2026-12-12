@@ -5,16 +5,16 @@ import {
   searchParams,
   validateProfileId,
   validateSearch,
-  withAny,
+  withNoFilter,
 } from '../src/screens/search/searchForm';
 
 const filters = extra => ({ ...INITIAL_FILTERS, ...extra });
 
-test('ageOptions runs from 18 to 70 and withAny puts Any first', () => {
+test('ageOptions runs from 18 to 70 and withNoFilter puts Any first', () => {
   const ages = ageOptions();
   expect(ages[0]).toBe('18');
   expect(ages.at(-1)).toBe('70');
-  expect(withAny(['a'])).toEqual([{ value: '', label: 'Any' }, 'a']);
+  expect(withNoFilter(['a'])).toEqual([{ value: '', label: 'Any' }, 'a']);
 });
 
 test('casteOptions narrows to the religion, or lists all castes', () => {
@@ -36,7 +36,10 @@ test('searchParams sends only the mode’s fields and skips Any', () => {
     country_id: 101,
     education: ' B.Tech',
   });
-  expect(searchParams('quick', values)).toEqual({ age_from: '25', religion: 'Hindu' });
+  expect(searchParams('quick', values)).toEqual({
+    age_from: '25',
+    religion: 'Hindu',
+  });
   expect(searchParams('advanced', values)).toEqual({
     age_from: '25',
     religion: 'Hindu',
@@ -47,17 +50,27 @@ test('searchParams sends only the mode’s fields and skips Any', () => {
 });
 
 test('validateSearch needs a Quick filter and ordered ranges', () => {
-  expect(validateSearch('quick', filters())).toEqual({ form: 'Choose at least one filter.' });
+  expect(validateSearch('quick', filters())).toEqual({
+    form: 'Choose at least one filter.',
+  });
   expect(validateSearch('advanced', filters())).toEqual({});
-  expect(validateSearch('quick', filters({ age_from: '30', age_to: '25' }))).toEqual({
+  expect(
+    validateSearch('quick', filters({ age_from: '30', age_to: '25' })),
+  ).toEqual({
     age_to: 'Must be at least the minimum age.',
   });
   expect(
-    validateSearch('advanced', filters({ height_from: '5.8', height_to: '5.2' })),
+    validateSearch(
+      'advanced',
+      filters({ height_from: '5.8', height_to: '5.2' }),
+    ),
   ).toEqual({ height_to: 'Must be at least the minimum height.' });
   // Quick ignores height.
   expect(
-    validateSearch('quick', filters({ religion: 'Hindu', height_from: '6', height_to: '5' })),
+    validateSearch(
+      'quick',
+      filters({ religion: 'Hindu', height_from: '6', height_to: '5' }),
+    ),
   ).toEqual({});
 });
 

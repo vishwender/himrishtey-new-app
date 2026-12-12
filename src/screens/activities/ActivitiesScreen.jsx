@@ -9,7 +9,14 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Bookmark, Eye, Heart, Inbox, LockOpen, Send } from 'lucide-react-native';
+import {
+  Bookmark,
+  Eye,
+  Heart,
+  Inbox,
+  LockOpen,
+  Send,
+} from 'lucide-react-native';
 
 import {
   getActivityStats,
@@ -136,7 +143,11 @@ const styles = StyleSheet.create({
   screen: { padding: 0 },
   content: { padding: spacing.lg },
   errorBox: { marginBottom: spacing.md },
-  retry: { ...typography.label, color: colors.primary, paddingVertical: spacing.sm },
+  retry: {
+    ...typography.label,
+    color: colors.primary,
+    paddingVertical: spacing.sm,
+  },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

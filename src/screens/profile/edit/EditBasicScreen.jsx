@@ -32,7 +32,7 @@ import {
 // PUT profile/basic (basicPayload: email and mobile only when changed),
 // shows the API's message and goes back. Errors about a field go under it.
 export default function EditBasicScreen() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const navigation = useNavigation();
   const [original, setOriginal] = useState(null);
   const [form, setForm] = useState(null);
@@ -92,6 +92,8 @@ export default function EditBasicScreen() {
     setSaving(true);
     try {
       const result = await updateBasicProfile(basicPayload(form, original));
+      // Even if this screen has closed: the save happened.
+      updateUser(result.member);
       if (!mounted.current) {
         return;
       }
@@ -143,7 +145,9 @@ export default function EditBasicScreen() {
 
   return (
     <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
-      <Text style={styles.title}>Basic Details</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        Basic Details
+      </Text>
       <Text style={styles.muted}>
         Keep your basic profile information up to date.
       </Text>

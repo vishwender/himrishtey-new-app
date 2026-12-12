@@ -60,7 +60,7 @@ import {
 // (partnerPayload) to PUT profile/partner-preferences, shows the API's
 // message and goes back.
 export default function EditPartnerPreferencesScreen() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const navigation = useNavigation();
   const [original, setOriginal] = useState(null);
   const [form, setForm] = useState(null);
@@ -140,6 +140,8 @@ export default function EditPartnerPreferencesScreen() {
     setSaving(true);
     try {
       const result = await updatePartnerPreferencesProfile(payload);
+      // Even if this screen has closed: the save happened.
+      updateUser(result.member);
       if (!mounted.current) {
         return;
       }
@@ -242,7 +244,9 @@ export default function EditPartnerPreferencesScreen() {
 
   return (
     <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
-      <Text style={styles.title}>Partner Preferences</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        Partner Preferences
+      </Text>
       <Text style={styles.muted}>What you are looking for in a partner.</Text>
 
       <Text style={styles.group} accessibilityRole="header">

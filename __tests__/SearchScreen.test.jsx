@@ -278,13 +278,13 @@ test('Profile ID checks the profile exists, then opens it', async () => {
   });
 });
 
-test('shows Try again when the filter lists fail to load', async () => {
+test('shows Retry when the filter lists fail to load', async () => {
   getRegistrationOptions
     .mockRejectedValueOnce({ message: 'Unable to reach the server.' })
     .mockResolvedValueOnce(OPTIONS);
   const screen = await renderScreen();
 
   expect(screen.texts()).toContain('Unable to reach the server.');
-  await screen.press('button', 'Try again');
+  await screen.press('button', 'Retry');
   expect(screen.select('Religion')).toBeTruthy();
 });

@@ -160,7 +160,7 @@ export default function MembershipPlansScreen() {
       const result = await requestCallback();
       if (alive.current) {
         Alert.alert(
-          'Request Sent',
+          'Request sent',
           result?.message ||
             'Your callback request has been sent successfully.',
         );
@@ -172,7 +172,7 @@ export default function MembershipPlansScreen() {
             ? callbackWaitMessage(err?.original?.response?.data?.retry_after)
             : '';
         Alert.alert(
-          'Unable to Request Callback',
+          'Unable to request callback',
           [
             err?.message ||
               'Unable to send the callback request. Please try again.',
@@ -195,7 +195,7 @@ export default function MembershipPlansScreen() {
       return;
     }
     Alert.alert(
-      'Request a Callback',
+      'Request a callback',
       `Would you like the ${brand.name} team to contact you about membership plans?`,
       [
         { text: 'Cancel', style: 'cancel' },
@@ -206,7 +206,7 @@ export default function MembershipPlansScreen() {
 
   const buy = view =>
     Alert.alert(
-      'Buy Membership',
+      'Buy membership',
       `You selected ${view.name}. Buying a membership is not available in the app yet.`,
     );
 

@@ -1,6 +1,5 @@
 // Pure helpers for MyProfileScreen (the signed-in member's own profile).
 // No React here, so they are unit-tested directly.
-import { memberAge } from '../home/discoverFeed';
 import { display, profileLocation } from './memberProfile';
 
 export { profileLocation };
@@ -63,18 +62,6 @@ export function birthParts(value) {
   const text = display(value);
   const [date = '', ...rest] = text.split(/[ T]/);
   return { date, time: rest.join(' ').trim() };
-}
-
-// Age from the date part of `birth_date_time` alone: the time after it is
-// stored in forms Date cannot read ("10:30 AM"), which made memberAge give up.
-export function profileAge(member, today = new Date()) {
-  return memberAge(
-    {
-      age: member?.age,
-      birth_date_time: birthParts(member?.birth_date_time).date,
-    },
-    today,
-  );
 }
 
 // Height, Education and Profession pills for the summary card, when set.

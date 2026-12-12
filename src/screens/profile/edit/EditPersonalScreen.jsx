@@ -29,7 +29,7 @@ import FieldError from '../../../components/FieldError';
 import Screen from '../../../components/Screen';
 import { useAuth } from '../../../context/AuthContext';
 import { colors, radius, spacing, typography } from '../../../theme';
-import { dobLimits } from '../../auth/signup/signupForm';
+import { dobLimits, ownMaritalStatuses } from '../../auth/signup/signupForm';
 import {
   BLOOD_GROUPS,
   HOURS,
@@ -54,7 +54,7 @@ import {
 // (personalPayload) to PUT profile/personal, shows the API's message and
 // goes back; with no changes it says so.
 export default function EditPersonalScreen() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const navigation = useNavigation();
   const [original, setOriginal] = useState(null);
   const [form, setForm] = useState(null);
@@ -135,6 +135,8 @@ export default function EditPersonalScreen() {
     setSaving(true);
     try {
       const result = await updatePersonalProfile(payload);
+      // Even if this screen has closed: the save happened.
+      updateUser(result.member);
       if (!mounted.current) {
         return;
       }
@@ -188,7 +190,9 @@ export default function EditPersonalScreen() {
 
   return (
     <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
-      <Text style={styles.title}>Personal Details</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        Personal Details
+      </Text>
       <Text style={styles.muted}>
         Birth details, height and marital status.
       </Text>
@@ -261,7 +265,7 @@ export default function EditPersonalScreen() {
         label="Marital Status"
         value={form.marital_status}
         options={withCurrent(
-          options.marital_statuses || [],
+          ownMaritalStatuses(options.marital_statuses),
           original.marital_status,
         )}
         onChange={value => {

@@ -21,15 +21,10 @@ import { memberPhotoUrl } from '../../config/images';
 import { useAuth } from '../../context/AuthContext';
 import { colors, radius, spacing, typography } from '../../theme';
 import { completionPercent } from '../account/accountView';
-import { isVerifiedMember } from '../home/discoverFeed';
+import { isVerifiedMember, memberAge } from '../home/discoverFeed';
 import { display } from './memberProfile';
 import { isEditReady } from './edit/editProfileForm';
-import {
-  myProfileSections,
-  profileAge,
-  profileLocation,
-  summaryStats,
-} from './myProfile';
+import { myProfileSections, profileLocation, summaryStats } from './myProfile';
 
 // My Profile: the signed-in member's own profile, the old app's structure
 // awaiting redesign. Photo (profile ID badge, camera button), summary
@@ -96,7 +91,7 @@ export default function MyProfileScreen() {
     );
   }
 
-  const age = profileAge(member);
+  const age = memberAge(member);
   const location = profileLocation(member);
   const completion = completionPercent(member);
   const stats = summaryStats(member);

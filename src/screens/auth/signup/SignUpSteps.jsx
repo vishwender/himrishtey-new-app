@@ -21,6 +21,7 @@ import {
   dobLimits,
   dobParts,
   dobValue,
+  ownMaritalStatuses,
 } from './signupForm';
 
 // Each step gets: form, set(field, value), errors, options (from the API).
@@ -289,7 +290,7 @@ export function FamilyStep({ form, set, errors, options }) {
       <AppSelect
         label="Marital status"
         value={form.marital_status}
-        options={options.marital_statuses}
+        options={ownMaritalStatuses(options.marital_statuses)}
         onChange={v => set('marital_status', v)}
         error={errors.marital_status}
       />

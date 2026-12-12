@@ -87,7 +87,11 @@ async function renderScreen() {
 test('loads Matches first and shows each card with its match badge', async () => {
   getDiscoverProfiles.mockResolvedValue({
     profiles: [
-      member(1, { match_percentage: 91, city_living_in: 'Shimla', state_living_in: 'HP' }),
+      member(1, {
+        match_percentage: 91,
+        city_living_in: 'Shimla',
+        state_living_in: 'HP',
+      }),
       member(2, { is_shortlisted: true }),
     ],
     nextCursor: null,
@@ -100,7 +104,9 @@ test('loads Matches first and shows each card with its match badge', async () =>
     cursor: null,
   });
   const text = screen.texts();
-  expect(text).toContain('Matches for You');
+  expect(text).toContain(
+    'Matches for You | Ranked by how well they fit your partner preferences',
+  );
   expect(text).toContain('Member 1, 25');
   expect(
     screen.root.findAll(n => n.props.accessibilityLabel === '91% match').length,
@@ -112,24 +118,34 @@ test('loads Matches first and shows each card with its match badge', async () =>
 });
 
 test('switching category loads that section once', async () => {
-  getDiscoverProfiles.mockResolvedValue({ profiles: [member(1)], nextCursor: null });
+  getDiscoverProfiles.mockResolvedValue({
+    profiles: [member(1)],
+    nextCursor: null,
+  });
   const screen = await renderScreen();
 
   await screen.press('tab', 'Recent');
   expect(getDiscoverProfiles).toHaveBeenLastCalledWith(
     expect.objectContaining({ section: 'recently_joined' }),
   );
-  expect(screen.texts()).toContain('Recently Joined');
+  expect(screen.texts()).toContain('Recently Joined | Newest members first');
 
   await screen.press('tab', 'Matches');
   await screen.press('tab', 'Recent');
   expect(getDiscoverProfiles).toHaveBeenCalledTimes(2);
+
+  // The signed-in member here has no city.
+  await screen.press('tab', 'Near Me');
+  expect(screen.texts()).toContain('Near You | Members living in your city');
 });
 
 test('loads the next page after the user scrolls to the end', async () => {
   getDiscoverProfiles
     .mockResolvedValueOnce({ profiles: [member(1)], nextCursor: 'c2' })
-    .mockResolvedValueOnce({ profiles: [member(1), member(2)], nextCursor: null });
+    .mockResolvedValueOnce({
+      profiles: [member(1), member(2)],
+      nextCursor: null,
+    });
   const screen = await renderScreen();
 
   // Reaching the end without scrolling (short list on mount) does nothing.
@@ -148,14 +164,14 @@ test('loads the next page after the user scrolls to the end', async () => {
   expect(text.match(/Member 1,/g)).toHaveLength(1);
 });
 
-test('shows the error with Try again, which reloads', async () => {
+test('shows the error with Retry, which reloads', async () => {
   getDiscoverProfiles
     .mockRejectedValueOnce({ message: 'Unable to reach the server.' })
     .mockResolvedValueOnce({ profiles: [member(3)], nextCursor: null });
   const screen = await renderScreen();
 
   expect(screen.texts()).toContain('Unable to reach the server.');
-  await screen.press('button', 'Try again');
+  await screen.press('button', 'Retry');
   expect(screen.texts()).toContain('Member 3, 25');
 });
 
@@ -171,7 +187,10 @@ test('sending an interest removes the member from every category', async () => {
 
   await screen.press('button', 'Send Interest', 0);
   expect(sendInterest).toHaveBeenCalledWith(1);
-  expect(Alert.alert).toHaveBeenCalledWith('Interest sent', 'Your interest has been sent.');
+  expect(Alert.alert).toHaveBeenCalledWith(
+    'Interest sent',
+    'Your interest has been sent.',
+  );
   expect(screen.texts()).not.toContain('Member 1');
 
   await screen.press('tab', 'Recent');
@@ -180,8 +199,13 @@ test('sending an interest removes the member from every category', async () => {
 });
 
 test('a failed interest keeps the card and shows the server message', async () => {
-  getDiscoverProfiles.mockResolvedValue({ profiles: [member(1)], nextCursor: null });
-  sendInterest.mockRejectedValue({ message: 'Only active members can send interests.' });
+  getDiscoverProfiles.mockResolvedValue({
+    profiles: [member(1)],
+    nextCursor: null,
+  });
+  sendInterest.mockRejectedValue({
+    message: 'Only active members can send interests.',
+  });
   const screen = await renderScreen();
 
   await screen.press('button', 'Send Interest');
@@ -193,7 +217,10 @@ test('a failed interest keeps the card and shows the server message', async () =
 });
 
 test('shortlisting removes the member without a message', async () => {
-  getDiscoverProfiles.mockResolvedValue({ profiles: [member(1)], nextCursor: null });
+  getDiscoverProfiles.mockResolvedValue({
+    profiles: [member(1)],
+    nextCursor: null,
+  });
   addShortlist.mockResolvedValue({ shortlisted: true });
   const screen = await renderScreen();
 
@@ -219,11 +246,16 @@ test('the header has no Search button; the menu shows the plan', async () => {
 });
 
 test('tapping a card opens the member profile', async () => {
-  getDiscoverProfiles.mockResolvedValue({ profiles: [member(1)], nextCursor: null });
+  getDiscoverProfiles.mockResolvedValue({
+    profiles: [member(1)],
+    nextCursor: null,
+  });
   const screen = await renderScreen();
 
   await screen.press('button', 'View profile of Member 1');
-  expect(mockNavigate).toHaveBeenCalledWith('MemberProfile', { profileId: 'HR1' });
+  expect(mockNavigate).toHaveBeenCalledWith('MemberProfile', {
+    profileId: 'HR1',
+  });
 });
 
 test('an action on the profile view removes the card', async () => {

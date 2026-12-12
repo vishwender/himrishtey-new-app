@@ -42,7 +42,9 @@ export async function removeShortlist(memberId) {
 }
 
 export async function getLikeStatus(memberId) {
-  const response = await api.get(`profile-likes/${encodeURIComponent(memberId)}`);
+  const response = await api.get(
+    `profile-likes/${encodeURIComponent(memberId)}`,
+  );
   return response.data.data?.liked === true;
 }
 

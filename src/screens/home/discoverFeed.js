@@ -3,28 +3,40 @@
 
 export const PAGE_SIZE = 10;
 
-// Categories, in tab order. `section` is the API's section name.
+// Categories, in tab order. `section` is the API's section name; `title`
+// and `subtitle` head the feed (the subtitle says how the API picks the
+// list; Near Me's comes from nearbySubtitle, as it names the member's city).
 export const TABS = [
   {
     id: 'matches',
     section: 'matches',
     title: 'Matches for You',
+    subtitle: 'Ranked by how well they fit your partner preferences',
     short: 'Matches',
   },
   {
     id: 'recent',
     section: 'recently_joined',
     title: 'Recently Joined',
+    subtitle: 'Newest members first',
     short: 'Recent',
   },
   {
     id: 'verified',
     section: 'verified',
     title: 'Verified Profiles',
+    subtitle: 'Members whose profiles are verified',
     short: 'Verified',
   },
-  { id: 'nearby', section: 'nearby', title: 'Near Me', short: 'Near Me' },
+  { id: 'nearby', section: 'nearby', title: 'Near You', short: 'Near Me' },
 ];
+
+// Near Me lists members in the member's own city (search/nearby).
+export function nearbySubtitle(user) {
+  const city =
+    typeof user?.city_living_in === 'string' ? user.city_living_in.trim() : '';
+  return city ? `Members living in ${city}` : 'Members living in your city';
+}
 
 export function createTabState() {
   return {
@@ -82,22 +94,23 @@ export function visibleProfiles(profiles, hidden = new Set()) {
   );
 }
 
+// The API's `age` when sent, otherwise worked out from the date part of
+// `birth_date_time` alone: the time after it is stored in several forms
+// ("10:30:00", "10:30 AM") that Date cannot all read.
 export function memberAge(member, today = new Date()) {
   if (member?.age !== null && member?.age !== undefined && member?.age !== '') {
     return String(member.age);
   }
-  if (!member?.birth_date_time) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(
+    String(member?.birth_date_time ?? '').trim(),
+  );
+  if (!match) {
     return null;
   }
-  const date = new Date(String(member.birth_date_time).replace(' ', 'T'));
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-  let age = today.getFullYear() - date.getFullYear();
-  if (
-    today.getMonth() < date.getMonth() ||
-    (today.getMonth() === date.getMonth() && today.getDate() < date.getDate())
-  ) {
+  const [year, month, day] = match.slice(1).map(Number);
+  let age = today.getFullYear() - year;
+  const thisMonth = today.getMonth() + 1;
+  if (thisMonth < month || (thisMonth === month && today.getDate() < day)) {
     age -= 1;
   }
   return age >= 18 && age <= 100 ? String(age) : null;

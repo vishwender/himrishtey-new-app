@@ -3,7 +3,6 @@ import {
   heightLabel,
   myProfileSections,
   partnerHeightLabel,
-  profileAge,
   summaryStats,
 } from '../src/screens/profile/myProfile';
 
@@ -89,13 +88,4 @@ test('myProfileSections keeps all ten sections and drops empty rows', () => {
     { label: 'Annual Income', value: 'Up to 10 Lakh' },
   ]);
   expect(by('contact').rows).toEqual([{ label: 'Email', value: 'a@b.c' }]);
-});
-
-test('profileAge reads the date even when the time is not parseable', () => {
-  const today = new Date(2026, 11, 12);
-  expect(profileAge({ birth_date_time: '2000-04-04 10:30 AM' }, today)).toBe(
-    '26',
-  );
-  expect(profileAge({ age: 31 }, today)).toBe('31');
-  expect(profileAge({}, today)).toBeNull();
 });

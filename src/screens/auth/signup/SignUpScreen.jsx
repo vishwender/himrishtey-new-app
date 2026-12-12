@@ -160,11 +160,7 @@ export default function SignUpScreen({ navigation }) {
         {optionsError ? (
           <>
             <Text style={styles.error}>{optionsError}</Text>
-            <AppButton
-              title="Try again"
-              icon={RefreshCw}
-              onPress={loadOptions}
-            />
+            <AppButton title="Retry" icon={RefreshCw} onPress={loadOptions} />
           </>
         ) : (
           <ActivityIndicator size="large" color={colors.primary} />
@@ -180,7 +176,9 @@ export default function SignUpScreen({ navigation }) {
         style={styles.center}
         footer={<BorderBand />}
       >
-        <Text style={styles.title}>Your profile is ready</Text>
+        <Text style={styles.title} accessibilityRole="header">
+          Your profile is ready
+        </Text>
         <Text style={styles.subtitle}>
           Your profile ID is{' '}
           <Text style={styles.profileId}>{account?.profileId}</Text>. Log in
@@ -221,7 +219,9 @@ export default function SignUpScreen({ navigation }) {
       <Text style={styles.stepLabel}>
         Step {step} of {STEPS.length}
       </Text>
-      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        {title}
+      </Text>
       <Text style={styles.subtitle}>{subtitle}</Text>
 
       {step === PHOTO_STEP ? (

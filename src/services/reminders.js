@@ -11,7 +11,11 @@ export const MEMBERSHIP_WARNING_DAYS = 7;
 // read state survives a recheck (the membership one changes with the date).
 export function buildReminders(wallet, member) {
   const reminders = [];
-  if (wallet && Number.isFinite(wallet.balance) && wallet.balance < LOW_WALLET_BALANCE) {
+  if (
+    wallet &&
+    Number.isFinite(wallet.balance) &&
+    wallet.balance < LOW_WALLET_BALANCE
+  ) {
     reminders.push({
       id: 'low-wallet',
       title: 'Your wallet balance is low',

@@ -44,7 +44,6 @@ import { brand, colors, radius, spacing, typography } from '../theme';
 // Neither has a Search button: the tab bar's Search tab is the one way in.
 //
 // Detail screens use BandHeader (back arrow) instead.
-// Not built yet (no feature in this app): My Profile.
 export default function AppHeader({ variant = 'compact', title }) {
   const navigation = useNavigation();
   const banner = variant === 'banner';

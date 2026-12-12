@@ -94,7 +94,10 @@ export default function InterestsScreen({ route }) {
     }, [load]),
   );
 
-  const shown = useMemo(() => interestsWithStatus(interests, status), [interests, status]);
+  const shown = useMemo(
+    () => interestsWithStatus(interests, status),
+    [interests, status],
+  );
 
   const run = async (item, action) => {
     if (action === 'cancel') {
@@ -105,13 +108,17 @@ export default function InterestsScreen({ route }) {
       notifyMemberActed(item.member?.id ?? item.profile_id, false);
       return;
     }
-    const result = await (action === 'accept' ? acceptInterest : rejectInterest)(item.id);
+    const result = await (action === 'accept'
+      ? acceptInterest
+      : rejectInterest)(item.id);
     const next = String(result?.status ?? '');
     if (next !== (action === 'accept' ? '1' : '2')) {
       throw new Error('The change was not confirmed.');
     }
     setInterests(previous =>
-      previous.map(entry => (entry.id === item.id ? { ...entry, status: next } : entry)),
+      previous.map(entry =>
+        entry.id === item.id ? { ...entry, status: next } : entry,
+      ),
     );
   };
 
@@ -149,13 +156,21 @@ export default function InterestsScreen({ route }) {
     const pending = itemStatus === '0';
     const itemBusy = busyId === item.id;
     const Icon =
-      itemStatus === '1' ? Check : itemStatus === '2' ? X : direction === 'sent' ? Send : Heart;
+      itemStatus === '1'
+        ? Check
+        : itemStatus === '2'
+        ? X
+        : direction === 'sent'
+        ? Send
+        : Heart;
     return (
       <ActivityProfileCard
         member={item.member}
         icon={Icon}
         description={interestDescription(item, direction)}
-        onOpenProfile={profileId => navigation.navigate('MemberProfile', { profileId })}
+        onOpenProfile={profileId =>
+          navigation.navigate('MemberProfile', { profileId })
+        }
       >
         <View style={styles.statusRow}>
           <Text style={styles.status}>{statusLabel(item.status)}</Text>
@@ -192,15 +207,17 @@ export default function InterestsScreen({ route }) {
     );
   };
 
-  const tabTitle = INTEREST_TABS.find(tab => tab.key === status)?.title.toLowerCase();
+  const tabTitle = INTEREST_TABS.find(
+    tab => tab.key === status,
+  )?.title.toLowerCase();
 
   return (
     <Screen edges={['left', 'right', 'bottom']} style={styles.screen}>
       <View style={styles.top}>
-        <Text style={styles.title}>
+        <Text style={styles.title} accessibilityRole="header">
           {direction === 'sent' ? 'Interests Sent' : 'Interests Received'}
         </Text>
-        <Text style={styles.muted}>Manage your connections and requests</Text>
+        <Text style={styles.muted}>Manage your connections and requests.</Text>
       </View>
       <View style={styles.tabs} accessibilityRole="tablist">
         {INTEREST_TABS.map(tab => {
@@ -215,7 +232,9 @@ export default function InterestsScreen({ route }) {
               accessibilityState={{ selected: active }}
             >
               <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                {`${tab.title} (${interestsWithStatus(interests, tab.key).length})`}
+                {`${tab.title} (${
+                  interestsWithStatus(interests, tab.key).length
+                })`}
               </Text>
             </Pressable>
           );
@@ -243,7 +262,10 @@ export default function InterestsScreen({ route }) {
             error ? (
               <View style={styles.errorBox}>
                 <Text style={styles.error}>{error}</Text>
-                <Pressable onPress={() => load(true)} accessibilityRole="button">
+                <Pressable
+                  onPress={() => load(true)}
+                  accessibilityRole="button"
+                >
                   <Text style={styles.retry}>Retry</Text>
                 </Pressable>
               </View>
@@ -252,8 +274,12 @@ export default function InterestsScreen({ route }) {
           ListEmptyComponent={
             !error ? (
               <View style={styles.center}>
-                <Text style={styles.emptyTitle}>{`No ${tabTitle} interests`}</Text>
-                <Text style={styles.muted}>Your interests will appear here.</Text>
+                <Text
+                  style={styles.emptyTitle}
+                >{`No ${tabTitle} interests`}</Text>
+                <Text style={styles.muted}>
+                  Your interests will appear here.
+                </Text>
               </View>
             ) : null
           }
@@ -287,7 +313,11 @@ const styles = StyleSheet.create({
   tabActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   tabText: { ...typography.caption, color: colors.textSecondary },
   tabTextActive: { color: colors.onPrimary },
-  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, flexGrow: 1 },
+  list: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xl,
+    flexGrow: 1,
+  },
   statusRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -296,10 +326,18 @@ const styles = StyleSheet.create({
   status: { ...typography.label, color: colors.primary },
   actions: { flexDirection: 'row', gap: spacing.sm },
   action: { flex: 1 },
-  center: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xxl },
+  center: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.xxl,
+  },
   emptyTitle: { ...typography.heading, color: colors.heading },
   muted: { ...typography.caption, color: colors.textSecondary },
   errorBox: { marginBottom: spacing.md },
   error: { ...typography.body, color: colors.error },
-  retry: { ...typography.label, color: colors.primary, paddingVertical: spacing.sm },
+  retry: {
+    ...typography.label,
+    color: colors.primary,
+    paddingVertical: spacing.sm,
+  },
 });

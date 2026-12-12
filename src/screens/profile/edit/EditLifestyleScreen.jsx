@@ -34,7 +34,7 @@ import {
 // (lifestylePayload) to PUT profile/lifestyle, shows the API's message and
 // goes back.
 export default function EditLifestyleScreen() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const navigation = useNavigation();
   const [original, setOriginal] = useState(null);
   const [form, setForm] = useState(null);
@@ -97,6 +97,8 @@ export default function EditLifestyleScreen() {
     setSaving(true);
     try {
       const result = await updateLifestyleProfile(payload);
+      // Even if this screen has closed: the save happened.
+      updateUser(result.member);
       if (!mounted.current) {
         return;
       }
@@ -148,7 +150,9 @@ export default function EditLifestyleScreen() {
 
   return (
     <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
-      <Text style={styles.title}>Lifestyle & About Me</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        Lifestyle & About Me
+      </Text>
       <Text style={styles.muted}>Your introduction, diet and habits.</Text>
 
       <AppTextInput

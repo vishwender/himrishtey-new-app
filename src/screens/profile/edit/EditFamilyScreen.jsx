@@ -50,7 +50,7 @@ const SIBLING_FIELDS = [
 // changed (familyPayload) to PUT profile/family, shows the API's message
 // and goes back.
 export default function EditFamilyScreen() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const navigation = useNavigation();
   const [original, setOriginal] = useState(null);
   const [form, setForm] = useState(null);
@@ -120,6 +120,8 @@ export default function EditFamilyScreen() {
     setSaving(true);
     try {
       const result = await updateFamilyProfile(payload);
+      // Even if this screen has closed: the save happened.
+      updateUser(result.member);
       if (!mounted.current) {
         return;
       }
@@ -183,7 +185,9 @@ export default function EditFamilyScreen() {
 
   return (
     <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
-      <Text style={styles.title}>Family Details</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        Family Details
+      </Text>
       <Text style={styles.muted}>Your parents and family background.</Text>
 
       <Text style={styles.group} accessibilityRole="header">
