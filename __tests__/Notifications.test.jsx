@@ -150,14 +150,13 @@ test('a profile check that returns no member counts as failed', async () => {
   );
 });
 
-test('the banner header has the logo and a Search button', async () => {
+test('the banner header has the logo but no Search button', async () => {
   const screen = await render();
   expect(
     screen.root.findAll(n => n.props.accessibilityLabel === 'HimRishtey')
       .length,
   ).toBeGreaterThan(0);
-  await screen.press('Search profiles');
-  expect(mockNavigate).toHaveBeenCalledWith('Search');
+  expect(screen.find('Search profiles')).toHaveLength(0);
 });
 
 test('the compact header shows the title, the bell and the photo menu but no Search', async () => {

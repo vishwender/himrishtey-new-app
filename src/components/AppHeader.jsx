@@ -17,7 +17,6 @@ import {
   ChevronDown,
   ChevronRight,
   LogOut,
-  Search,
   Settings,
   User,
   Wallet,
@@ -39,10 +38,10 @@ import { brand, colors, radius, spacing, typography } from '../theme';
 // profile ID, plan with the account status (opens Membership), wallet balance (opens Wallet),
 // Settings (the Account tab) and Log out.
 //
-// - variant="banner" (Discover): logo and a Search button (switches to the
-//   Search tab) over brand.headerBanner.
-// - variant="compact" (other tabs): the screen's title on a plain bar; no
-//   Search button, as the tab bar has one.
+// - variant="banner" (Discover): the logo over brand.headerBanner.
+// - variant="compact" (other tabs): the screen's title on a plain bar.
+//
+// Neither has a Search button: the tab bar's Search tab is the one way in.
 //
 // Detail screens use BandHeader (back arrow) instead.
 // Not built yet (no feature in this app): My Profile.
@@ -163,14 +162,6 @@ export default function AppHeader({ variant = 'compact', title }) {
             accessibilityRole="image"
             accessibilityLabel={brand.name}
           />
-          <Pressable
-            onPress={() => navigation.navigate('Search')}
-            style={styles.iconButton}
-            accessibilityRole="button"
-            accessibilityLabel="Search profiles"
-          >
-            <Search size={24} color={colors.text} />
-          </Pressable>
         </>
       ) : (
         <Text style={styles.title} numberOfLines={1} accessibilityRole="header">

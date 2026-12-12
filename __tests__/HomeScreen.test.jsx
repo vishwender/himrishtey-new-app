@@ -203,12 +203,14 @@ test('shortlisting removes the member without a message', async () => {
   expect(screen.texts()).toContain('No profiles found');
 });
 
-test('header search opens the Search tab and the menu shows the plan', async () => {
+test('the header has no Search button; the menu shows the plan', async () => {
   getDiscoverProfiles.mockResolvedValue({ profiles: [], nextCursor: null });
   const screen = await renderScreen();
 
-  await screen.press('button', 'Search profiles');
-  expect(mockNavigate).toHaveBeenCalledWith('Search');
+  // The tab bar's Search tab is the only way to Search.
+  expect(
+    screen.root.findAll(n => n.props.accessibilityLabel === 'Search profiles'),
+  ).toHaveLength(0);
 
   await screen.press('button', 'Open profile menu');
   expect(screen.texts()).toContain('No plan');
