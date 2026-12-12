@@ -15,10 +15,8 @@ import {
   Camera,
   Crown,
   Eye,
-  Info,
   Lock,
   LogOut,
-  Mail,
   Pencil,
   Trash2,
   User,
@@ -33,7 +31,7 @@ import Screen from '../../components/Screen';
 import AccountRow from '../../components/account/AccountRow';
 import { memberPhotoUrl } from '../../config/images';
 import { useAuth } from '../../context/AuthContext';
-import { brand, colors, radius, spacing, typography } from '../../theme';
+import { colors, radius, spacing, typography } from '../../theme';
 import { memberLocation } from '../home/discoverFeed';
 import {
   ACCOUNT_SECTIONS,
@@ -50,8 +48,6 @@ const ICONS = {
   wallet: Wallet,
   eye: Eye,
   delete: Trash2,
-  info: Info,
-  mail: Mail,
 };
 
 // Account tab ("My Account"): the old app's structure awaiting redesign.
@@ -257,8 +253,6 @@ export default function AccountScreen() {
             </View>
           </View>
         ))}
-
-        <Text style={styles.footer}>{brand.name}</Text>
       </ScrollView>
     </Screen>
   );
@@ -364,10 +358,4 @@ const styles = StyleSheet.create({
   },
   list: { paddingVertical: 0 },
   divided: { borderTopWidth: 1, borderTopColor: colors.border },
-  footer: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    marginTop: spacing.xl,
-  },
 });

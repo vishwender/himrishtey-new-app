@@ -48,6 +48,5 @@ test('only built screens have a route', () => {
     'My Profile',
     'Membership',
     'Account Settings',
-    'More Info and Support',
   ]);
 });

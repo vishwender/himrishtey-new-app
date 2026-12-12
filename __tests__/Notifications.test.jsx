@@ -167,6 +167,10 @@ test('the compact header shows the title, the bell and the photo menu but no Sea
 
   await screen.press('Open profile menu');
   expect(screen.texts()).toContain('Membership plan');
+  await screen.press('Help & Support');
+  expect(mockNavigate).toHaveBeenCalledWith('Help');
+
+  await screen.press('Open profile menu');
   await screen.press('Settings');
   expect(mockNavigate).toHaveBeenCalledWith('Account');
 });

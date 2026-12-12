@@ -167,6 +167,12 @@ test('asks for an identifier before sending an OTP', async () => {
   expect(s.texts()).toContain('Enter your email, mobile number or profile ID.');
 });
 
+test('Need help? opens Help & Support', async () => {
+  const screen = await renderScreen();
+  await screen.press('Need help?');
+  expect(screen.navigation.navigate).toHaveBeenCalledWith('Help');
+});
+
 test('shows the border band at the bottom (the header has the top one)', async () => {
   await renderScreen();
   expect(

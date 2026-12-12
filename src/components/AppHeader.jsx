@@ -16,6 +16,7 @@ import {
   Bell,
   ChevronDown,
   ChevronRight,
+  LifeBuoy,
   LogOut,
   Settings,
   User,
@@ -36,7 +37,7 @@ import { brand, colors, radius, spacing, typography } from '../theme';
 // the notifications bell (unread count; opens NotificationsPanel below the
 // header) and the member's photo, which opens a menu with their name,
 // profile ID, plan with the account status (opens Membership), wallet balance (opens Wallet),
-// Settings (the Account tab) and Log out.
+// Help & Support, Settings (the Account tab) and Log out.
 //
 // - variant="banner" (Discover): the logo over brand.headerBanner.
 // - variant="compact" (other tabs): the screen's title on a plain bar.
@@ -89,6 +90,11 @@ export default function AppHeader({ variant = 'compact', title }) {
   const openWallet = () => {
     setMenuOpen(false);
     navigation.navigate('Wallet');
+  };
+
+  const openHelp = () => {
+    setMenuOpen(false);
+    navigation.navigate('Help');
   };
 
   const openSettings = () => {
@@ -269,6 +275,14 @@ export default function AppHeader({ variant = 'compact', title }) {
               </Text>
             </View>
             <ChevronRight size={18} color={colors.textSecondary} />
+          </Pressable>
+          <Pressable
+            style={styles.row}
+            onPress={openHelp}
+            accessibilityRole="button"
+          >
+            <LifeBuoy size={20} color={colors.text} />
+            <Text style={[styles.value, styles.fill]}>Help & Support</Text>
           </Pressable>
           <Pressable
             style={styles.row}

@@ -123,8 +123,6 @@ test('built screens open; the rest say Coming soon and are disabled', async () =
     'Change Password',
     'Profile Visibility',
     'Delete Account',
-    'About',
-    'Contact',
   ]) {
     const node = screen.root.find(
       n =>

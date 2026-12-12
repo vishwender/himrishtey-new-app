@@ -4,6 +4,8 @@ import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { useAuth } from '../context/AuthContext';
+import HelpScreen from '../screens/account/HelpScreen';
+import InformationScreen from '../screens/account/InformationScreen';
 import ActivityProfilesScreen from '../screens/activities/ActivityProfilesScreen';
 import InterestsScreen from '../screens/activities/InterestsScreen';
 import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
@@ -123,6 +125,16 @@ function AppStack({ user }) {
               options={plainHeader}
             />
             <Stack.Screen
+              name="Help"
+              component={HelpScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="Information"
+              component={InformationScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
               name="EditProfile"
               component={EditProfileScreen}
               options={plainHeader}
@@ -189,6 +201,17 @@ function AppStack({ user }) {
             <Stack.Screen
               name="SignUp"
               component={SignUpScreen}
+              options={plainHeader}
+            />
+            {/* Help is open to everyone: from Login's "Need help?". */}
+            <Stack.Screen
+              name="Help"
+              component={HelpScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="Information"
+              component={InformationScreen}
               options={plainHeader}
             />
           </>

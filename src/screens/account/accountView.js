@@ -108,21 +108,4 @@ export const ACCOUNT_SECTIONS = [
     ],
     logout: true,
   },
-  {
-    title: 'More Info and Support',
-    rows: [
-      {
-        key: 'about',
-        icon: 'info',
-        title: 'About',
-        subtitle: 'About the application, policies and safety standards',
-      },
-      {
-        key: 'contact',
-        icon: 'mail',
-        title: 'Contact',
-        subtitle: 'Our address, phone number and email',
-      },
-    ],
-  },
 ];

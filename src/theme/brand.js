@@ -24,6 +24,14 @@ const brand = {
     support: 'https://himrishtey.com/contact-us',
   },
 
+  // Support contact details, shown on the Contact screen.
+  support: {
+    address:
+      '1st Floor, Manali, Mandi - Pathankot Road\nOpp. Palam Hardware Kalu Ki Hatti\nBag Uparla, Palampur\nHimachal Pradesh 176102',
+    phone: '+91 9459170004',
+    email: 'himrishtey@gmail.com',
+  },
+
   // Brand colours (hex, #rrggbb).
   primary: '#b92c3d', // crimson: buttons, links, active states
   secondary: '#2f2d5c', // deep indigo: headings, dark sections

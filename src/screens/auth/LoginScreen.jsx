@@ -390,6 +390,14 @@ export default function LoginScreen({ navigation }) {
           <Text style={styles.link}>Sign up</Text>
         </Pressable>
       </View>
+      <Pressable
+        onPress={() => navigation.navigate('Help')}
+        accessibilityRole="button"
+        style={styles.help}
+        hitSlop={8}
+      >
+        <Text style={styles.link}>Need help?</Text>
+      </Pressable>
     </Screen>
   );
 }
@@ -460,4 +468,5 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
   },
   signUpText: { ...typography.label, color: colors.textSecondary },
+  help: { alignSelf: 'center', marginTop: spacing.md },
 });
