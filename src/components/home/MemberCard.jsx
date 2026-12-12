@@ -85,7 +85,7 @@ export default function MemberCard({
           </Text>
           {location ? (
             <View style={styles.detail}>
-              <MapPin size={14} color={colors.textSecondary} />
+              <MapPin size={14} color={colors.primary} />
               <Text style={styles.detailText} numberOfLines={2}>
                 {location}
               </Text>
@@ -93,7 +93,7 @@ export default function MemberCard({
           ) : null}
           {education ? (
             <View style={styles.detail}>
-              <GraduationCap size={14} color={colors.textSecondary} />
+              <GraduationCap size={14} color={colors.primary} />
               <Text
                 style={styles.detailText}
                 numberOfLines={2}

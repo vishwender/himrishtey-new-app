@@ -182,8 +182,8 @@ export default function SearchScreen() {
         setErrors({ age_to: firstOf('age_to'), height_to: firstOf('height_to') });
         setFormError(
           firstOf('search') ||
-            (firstOf('age_to') || firstOf('height_to') ? '' : err?.message) ||
-            'Search failed. Please try again.',
+          (firstOf('age_to') || firstOf('height_to') ? '' : err?.message) ||
+          'Search failed. Please try again.',
         );
       }
     } finally {
@@ -316,7 +316,7 @@ export default function SearchScreen() {
             setProfileId(value);
             setErrors({});
           }}
-          placeholder="e.g. HR12345"
+          placeholder="e.g. HIM12345"
           autoCapitalize="characters"
           autoCorrect={false}
           returnKeyType="search"

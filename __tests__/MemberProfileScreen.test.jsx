@@ -66,7 +66,7 @@ let events;
 let unsubscribe;
 beforeEach(() => {
   jest.clearAllMocks();
-  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  jest.spyOn(Alert, 'alert').mockImplementation(() => { });
   getMemberProfile.mockResolvedValue(member);
   getInterestStatus.mockResolvedValue({ sent: false, interest: null });
   getShortlistStatus.mockResolvedValue(false);
@@ -224,7 +224,7 @@ test('like and share', async () => {
   await screen.press('Share profile');
   expect(Share.share).toHaveBeenCalledWith({
     message:
-      'View Asha on HimRishtey. Profile ID: HR7. Search this ID in the app.',
+      'View Asha on HimRishtey. Profile ID: HIM12345. Search this ID in the app.',
   });
 });
 
@@ -243,6 +243,15 @@ test('unlocks contact details at the quoted price', async () => {
     wallet_balance: 40,
   });
   const screen = await renderScreen();
+  // Card title icons (lucide icons are mocked as named Views).
+  const titleIcons = () =>
+    screen.root
+      .findAll(
+        n => typeof n.type === 'string' && n.props.testID === 'section-icon',
+      )
+      .map(n => n.children[0]?.type?.displayName);
+  expect(titleIcons()).toContain('Lock');
+  expect(titleIcons()).not.toContain('Phone');
 
   await screen.press('Unlock contact details');
   expect(getContactQuote).toHaveBeenCalledWith(7);
@@ -253,6 +262,8 @@ test('unlocks contact details at the quoted price', async () => {
   const text = screen.texts();
   expect(text).toContain('9876543210');
   expect(text).toContain('Contact unlocked. 10 coins deducted.');
+  expect(titleIcons()).toContain('Phone');
+  expect(titleIcons()).not.toContain('Lock');
 });
 
 test('a 402 unlock shows the coins needed', async () => {

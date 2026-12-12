@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Crown, Lock, Wallet } from 'lucide-react-native';
 
 import AppButton from '../AppButton';
+import SectionTitle from './SectionTitle';
 import { getContactQuote, unlockContact } from '../../api/memberApi';
 import { colors, radius, spacing, typography } from '../../theme';
 
@@ -23,7 +24,10 @@ function unlockMessage(error) {
   ) {
     return 'Unable to unlock contact details right now. Please try again later. Retrying will not charge twice.';
   }
-  return message || 'The unlock could not be confirmed. Retrying will not charge twice.';
+  return (
+    message ||
+    'The unlock could not be confirmed. Retrying will not charge twice.'
+  );
 }
 
 // Contact details of another member, hidden until unlocked with wallet
@@ -138,10 +142,7 @@ export default function ContactDetails({ memberId }) {
 
   return (
     <View style={styles.card}>
-      <View style={styles.heading}>
-        <Lock size={18} color={colors.primary} />
-        <Text style={styles.title}>Contact Details</Text>
-      </View>
+      <SectionTitle title="Contact Details" icon={result ? undefined : Lock} />
 
       {result ? (
         <>
@@ -149,7 +150,8 @@ export default function ContactDetails({ memberId }) {
             <View key={key} style={styles.row}>
               <Text style={styles.label}>{label}</Text>
               <Text selectable style={styles.value}>
-                {String(result.contact_details[key] || '').trim() || 'Not provided'}
+                {String(result.contact_details[key] || '').trim() ||
+                  'Not provided'}
               </Text>
             </View>
           ))}
@@ -237,7 +239,9 @@ export default function ContactDetails({ memberId }) {
                 </View>
                 <View style={styles.row}>
                   <Text style={styles.label}>Wallet balance</Text>
-                  <Text style={styles.value}>{`${quote.wallet_balance} coins`}</Text>
+                  <Text
+                    style={styles.value}
+                  >{`${quote.wallet_balance} coins`}</Text>
                 </View>
                 <Text style={styles.note}>
                   {quote.already_unlocked
@@ -246,7 +250,9 @@ export default function ContactDetails({ memberId }) {
                 </Text>
                 {!quote.can_afford ? (
                   <>
-                    <Text style={styles.error}>Insufficient wallet balance.</Text>
+                    <Text style={styles.error}>
+                      Insufficient wallet balance.
+                    </Text>
                     <AppButton
                       title="View Wallet"
                       icon={Wallet}
@@ -273,7 +279,11 @@ export default function ContactDetails({ memberId }) {
               />
             ) : null}
             {!quoting && !quote ? (
-              <AppButton title="Retry price" variant="secondary" onPress={loadQuote} />
+              <AppButton
+                title="Retry price"
+                variant="secondary"
+                onPress={loadQuote}
+              />
             ) : null}
             <View style={styles.actions}>
               <AppButton
@@ -308,7 +318,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  heading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { ...typography.heading, color: colors.heading },
   row: {
     flexDirection: 'row',
@@ -317,7 +326,12 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   label: { ...typography.body, color: colors.textSecondary },
-  value: { ...typography.label, color: colors.text, flexShrink: 1, textAlign: 'right' },
+  value: {
+    ...typography.label,
+    color: colors.text,
+    flexShrink: 1,
+    textAlign: 'right',
+  },
   note: { ...typography.caption, color: colors.textSecondary },
   error: { ...typography.caption, color: colors.error },
   overlay: {

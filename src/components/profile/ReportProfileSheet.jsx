@@ -61,7 +61,8 @@ export default function ReportProfileSheet({ profileId, onClose }) {
       setSent(true);
     } catch (error) {
       const fields = error?.fieldErrors || {};
-      const fieldError = key => (fields[key] ? [].concat(fields[key])[0] : undefined);
+      const fieldError = key =>
+        fields[key] ? [].concat(fields[key])[0] : undefined;
       setErrors({
         name: fieldError('name'),
         email: fieldError('email'),
@@ -164,7 +165,11 @@ export default function ReportProfileSheet({ profileId, onClose }) {
                     {formError}
                   </Text>
                 ) : null}
-                <AppButton title="Send report" onPress={submit} loading={sending} />
+                <AppButton
+                  title="Send report"
+                  onPress={submit}
+                  loading={sending}
+                />
               </>
             )}
           </ScrollView>
@@ -195,7 +200,12 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
   },
   title: { ...typography.heading, color: colors.heading, flex: 1 },
-  close: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
+  close: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   content: { gap: spacing.md, padding: spacing.xl, paddingTop: spacing.sm },
   body: { ...typography.body, color: colors.textSecondary },
   error: { ...typography.caption, color: colors.error },

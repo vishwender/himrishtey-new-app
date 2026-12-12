@@ -14,6 +14,7 @@ import { Camera, MapPin, Pencil, User } from 'lucide-react-native';
 import { getCurrentMember } from '../../api/authApi';
 import AppButton from '../../components/AppButton';
 import ProfileIdBadge from '../../components/ProfileIdBadge';
+import SectionTitle from '../../components/profile/SectionTitle';
 import Screen from '../../components/Screen';
 import VerifiedBadge from '../../components/VerifiedBadge';
 import { memberPhotoUrl } from '../../config/images';
@@ -196,9 +197,7 @@ export default function MyProfileScreen() {
         {sections.map(section => (
           <View key={section.key} style={styles.card}>
             <View style={styles.sectionHead}>
-              <Text style={styles.heading} accessibilityRole="header">
-                {section.title}
-              </Text>
+              <SectionTitle title={section.title} />
               <EditButton
                 title={section.title}
                 route={isEditReady(section.edit) ? section.edit : null}

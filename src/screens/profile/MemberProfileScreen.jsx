@@ -38,6 +38,7 @@ import {
 } from '../../api/memberApi';
 import AppButton from '../../components/AppButton';
 import ProfileIdBadge from '../../components/ProfileIdBadge';
+import SectionTitle from '../../components/profile/SectionTitle';
 import Screen from '../../components/Screen';
 import VerifiedBadge from '../../components/VerifiedBadge';
 import ContactDetails from '../../components/profile/ContactDetails';
@@ -404,7 +405,7 @@ export default function MemberProfileScreen({ route }) {
 
         {profileSections(member, age).map(section => (
           <View key={section.title} style={styles.card}>
-            <Text style={styles.sectionTitle}>{section.title}</Text>
+            <SectionTitle title={section.title} />
             {section.description ? (
               <Text style={styles.description}>{section.description}</Text>
             ) : null}
@@ -546,7 +547,6 @@ const styles = StyleSheet.create({
   },
   statValue: { ...typography.label, color: colors.text, textAlign: 'center' },
   statLabel: { ...typography.caption, color: colors.textSecondary },
-  sectionTitle: { ...typography.heading, color: colors.heading },
   description: { ...typography.body, color: colors.text },
   row: {
     flexDirection: 'row',
