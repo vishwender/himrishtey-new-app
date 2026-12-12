@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-React Native CLI app (no Expo), plain JavaScript: `.js` for logic, `.jsx` for components. Android first. It succeeds `../HimrishteyApp` with a new design and a new API. Do not copy colours, assets or layouts from the old app; the visual style follows the himrishtey.com website (crimson/indigo/gold, Inter, website logo).
+React Native CLI app (no Expo), plain JavaScript: `.js` for logic, `.jsx` for components. Android first. Portrait only (`android:screenOrientation="portrait"` on `MainActivity`): the layout is sized from the screen width (Discover's 3:1 banner, `BrandLogo`, `BorderBand`), so in landscape the fixed headers and footers leave no room to scroll. Android 16 (target SDK 36) ignores the lock on large screens (tablets, unfolded foldables), which need their own layout when supported. It succeeds `../HimrishteyApp` with a new design and a new API. Do not copy colours, assets or layouts from the old app; the visual style follows the himrishtey.com website (crimson/indigo/gold, Inter, website logo).
 
 ## Commands
 
