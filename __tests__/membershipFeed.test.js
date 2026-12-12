@@ -2,9 +2,11 @@ import {
   callbackWaitMessage,
   currentMembership,
   membershipDate,
+  planServices,
   planView,
   purchaseLine,
   rupees,
+  termsPoints,
 } from '../src/screens/membership/membershipFeed';
 
 test('formats membership dates and rejects impossible ones', () => {
@@ -107,6 +109,41 @@ test('a plan card shows price, discount and details', () => {
   expect(plain.discount).toBe('');
   expect(plain.regularPrice).toBe('');
   expect(plain.rows.map(([, value]) => value)).toEqual(['—', '—', '—']);
+});
+
+test('services are split on underscores only, tidied and deduplicated', () => {
+  expect(
+    planServices(
+      ' Unlimited Contact view _Profile Up-gradation,Registration & Management_Send Messages & Interests._ _Unlimited profile view_Unlimited Profile View',
+    ),
+  ).toEqual([
+    'Unlimited Contact view',
+    'Profile Up-gradation,Registration & Management',
+    'Send Messages & Interests',
+    'Unlimited profile view',
+  ]);
+  expect(planServices('Profile Display')).toEqual(['Profile Display']);
+  expect(planServices('')).toEqual([]);
+  expect(planServices(null)).toEqual([]);
+  expect(planServices(undefined)).toEqual([]);
+});
+
+test('terms are split into sentences, each with a capital letter', () => {
+  expect(
+    termsPoints(
+      'Filter profiles (Matching, Verified etc.) from search. Fees are charged, It can change.  if you like a profile, pay.\nNo refunds',
+    ),
+  ).toEqual([
+    'Filter profiles (Matching, Verified etc.) from search.',
+    'Fees are charged, It can change.',
+    'If you like a profile, pay.',
+    'No refunds',
+  ]);
+  expect(termsPoints('None')).toEqual([]);
+  expect(termsPoints(' none. ')).toEqual([]);
+  expect(termsPoints('')).toEqual([]);
+  expect(termsPoints(null)).toEqual([]);
+  expect(termsPoints(undefined)).toEqual([]);
 });
 
 test('the callback wait is in whole minutes', () => {

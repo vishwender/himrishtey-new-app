@@ -125,6 +125,43 @@ export function planView(plan) {
   };
 }
 
+// A membership type's services (`plan_guide`), stored as one line with '_'
+// between items: one entry per item, trimmed, without a trailing full stop,
+// empty items and repeats (ignoring case) dropped. Commas are part of the
+// stored items, so the text is split on '_' only.
+export function planServices(guide) {
+  if (typeof guide !== 'string') {
+    return [];
+  }
+  const seen = new Set();
+  return guide
+    .split('_')
+    .map(item => item.trim().replace(/\.+$/, '').trim())
+    .filter(item => {
+      const key = item.toLowerCase();
+      if (!item || seen.has(key)) {
+        return false;
+      }
+      seen.add(key);
+      return true;
+    });
+}
+
+// A membership type's terms (`terms_and_conditions`, one paragraph) as
+// sentences: split after a full stop followed by a space, and at line
+// breaks ('etc.)' stays whole), each starting with a capital letter.
+// 'None' (how Free Membership stores no terms) gives no sentences.
+export function termsPoints(terms) {
+  if (typeof terms !== 'string' || /^\s*none\.?\s*$/i.test(terms)) {
+    return [];
+  }
+  return terms
+    .split(/(?<=\.)\s+|\s*\n\s*/)
+    .map(item => item.trim())
+    .filter(Boolean)
+    .map(item => item.charAt(0).toUpperCase() + item.slice(1));
+}
+
 // The wait after a refused callback request (429 `retry_after`, seconds),
 // in whole minutes, or '' when the API did not say.
 export function callbackWaitMessage(retryAfter) {

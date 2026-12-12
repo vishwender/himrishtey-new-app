@@ -63,16 +63,16 @@ beforeEach(() => {
     {
       id: 1,
       name: 'Premium',
-      plan_guide: 'Best for families',
+      plan_guide: 'Best for families_Personal Relationship Manager.',
       plan_description: 'More contacts',
-      terms_and_conditions: 'No refunds.',
+      terms_and_conditions: 'No refunds. plans may change.',
     },
     {
       id: 2,
       name: 'Basic',
       plan_guide: null,
       plan_description: null,
-      terms_and_conditions: null,
+      terms_and_conditions: 'None',
     },
   ]);
   getMembershipPlans.mockResolvedValue({
@@ -192,21 +192,29 @@ describe('MembershipScreen', () => {
 describe('MembershipPlansScreen', () => {
   test('opening a type loads its plans once and shows them', async () => {
     const screen = await render(<MembershipPlansScreen />);
-    expect(screen.texts()).toContain('Best for families');
+    expect(screen.texts()).toContain('Premium');
+    expect(screen.texts()).not.toContain('Best for families');
     expect(screen.texts()).not.toContain('Gold 90');
 
     await screen.press('Premium');
     expect(getMembershipPlans).toHaveBeenCalledWith(1);
     const text = screen.texts();
-    expect(text).toContain('More contacts');
+    // In order: description, services (each its own Text after a heading),
+    // the plan card, then the terms as sentences.
+    expect(text).toContain(
+      'Premium | More contacts | Services | Best for families | Personal Relationship Manager | Gold 90 |',
+    );
     expect(text).toContain('₹2,000');
     expect(text).toContain('20% OFF');
     expect(text).toContain('Regular price: ₹2,500');
     expect(text).toContain('90 days');
-    expect(text).toContain('Terms & Conditions:\nNo refunds.');
+    expect(text).toContain(
+      'Buy Gold 90 | Terms & Conditions | No refunds. | Plans may change.',
+    );
 
     await screen.press('Premium');
     expect(screen.texts()).not.toContain('₹2,000');
+    expect(screen.texts()).not.toContain('Best for families');
     await screen.press('Premium');
     expect(getMembershipPlans).toHaveBeenCalledTimes(1);
   });
@@ -228,6 +236,10 @@ describe('MembershipPlansScreen', () => {
     const screen = await render(<MembershipPlansScreen />);
     await screen.press('Basic');
     expect(screen.texts()).toContain('Membership not found.');
+    // Basic has no services and its terms are 'None': no empty headings.
+    expect(screen.texts()).not.toContain('Services');
+    expect(screen.texts()).not.toContain('Terms');
+    expect(screen.texts()).not.toContain('None');
 
     await screen.press('Retry Basic plans');
     expect(getMembershipPlans).toHaveBeenCalledTimes(2);

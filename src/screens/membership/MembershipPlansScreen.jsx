@@ -20,12 +20,39 @@ import {
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
 import { brand, colors, radius, spacing, typography } from '../../theme';
-import { callbackWaitMessage, planView } from './membershipFeed';
+import {
+  callbackWaitMessage,
+  planServices,
+  planView,
+  termsPoints,
+} from './membershipFeed';
+
+// A heading and its items, each after a crimson dot; nothing when empty.
+function BulletList({ title, items }) {
+  if (!items.length) {
+    return null;
+  }
+  return (
+    <View accessibilityRole="list">
+      <Text style={styles.listTitle}>{title}</Text>
+      {items.map((item, index) => (
+        <View key={`${index}-${item}`} style={styles.bulletRow}>
+          <View style={styles.bullet} />
+          <Text style={[styles.value, styles.fill]}>{item}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 // "Membership Plans" (signed-in stack; from Your Membership and Contact
 // Details' 403): the membership types as an accordion. Opening a type loads
 // its plans once (kept until pull to refresh, which clears them and reloads
 // the types); one type is open at a time. Version refs drop late results.
+//
+// A closed type shows only its name; an open one shows its description,
+// its services (`plan_guide`, split by planServices) as bullets, its plans
+// and its terms (split into sentences by termsPoints) as bullets.
 //
 // Payments are not built (no Razorpay yet): Buy says buying a membership is
 // not available in the app.
@@ -232,6 +259,7 @@ export default function MembershipPlansScreen() {
           const open = openId === membership.id;
           const typePlans = plans[membership.id];
           const Chevron = open ? ChevronUp : ChevronDown;
+          const services = planServices(membership.plan_guide);
           return (
             <View key={String(membership.id)} style={styles.card}>
               <Pressable
@@ -241,22 +269,20 @@ export default function MembershipPlansScreen() {
                 accessibilityState={{ expanded: open }}
                 accessibilityLabel={membership.name}
               >
-                <View style={styles.fill}>
-                  <Text style={styles.typeName}>{membership.name}</Text>
-                  {membership.plan_guide ? (
-                    <Text style={styles.caption}>{membership.plan_guide}</Text>
-                  ) : null}
-                </View>
+                <Text style={[styles.typeName, styles.fill]}>
+                  {membership.name}
+                </Text>
                 <Chevron size={24} color={colors.primary} />
               </Pressable>
 
               {open ? (
                 <View style={styles.expanded}>
                   {membership.plan_description ? (
-                    <Text style={styles.caption}>
-                      {membership.plan_description}
+                    <Text style={styles.description}>
+                      {membership.plan_description.trim()}
                     </Text>
                   ) : null}
+                  <BulletList title="Services" items={services} />
                   {plansLoading === membership.id ? (
                     <ActivityIndicator
                       color={colors.primary}
@@ -313,11 +339,10 @@ export default function MembershipPlansScreen() {
                       </View>
                     );
                   })}
-                  {membership.terms_and_conditions ? (
-                    <Text style={styles.caption}>
-                      {`Terms & Conditions:\n${membership.terms_and_conditions}`}
-                    </Text>
-                  ) : null}
+                  <BulletList
+                    title="Terms & Conditions"
+                    items={termsPoints(membership.terms_and_conditions)}
+                  />
                 </View>
               ) : null}
             </View>
@@ -384,6 +409,26 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   typeName: { ...typography.heading, color: colors.text },
+  description: { ...typography.body, color: colors.text },
+  listTitle: {
+    ...typography.button,
+    color: colors.text,
+    marginBottom: spacing.sm,
+  },
+  bulletRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  // Centred on the first line of the item's text (typography.label: 20 high).
+  bullet: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginTop: 7,
+    backgroundColor: colors.primary,
+  },
   expanded: {
     gap: spacing.md,
     padding: spacing.md,
