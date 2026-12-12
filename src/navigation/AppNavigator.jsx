@@ -4,9 +4,21 @@ import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { useAuth } from '../context/AuthContext';
+import ActivityProfilesScreen from '../screens/activities/ActivityProfilesScreen';
+import InterestsScreen from '../screens/activities/InterestsScreen';
 import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
+import MemberProfileScreen from '../screens/profile/MemberProfileScreen';
+import MembershipPlansScreen from '../screens/membership/MembershipPlansScreen';
+import MembershipScreen from '../screens/membership/MembershipScreen';
+import MyProfileScreen from '../screens/profile/MyProfileScreen';
+import EditBasicScreen from '../screens/profile/edit/EditBasicScreen';
+import EditPersonalScreen from '../screens/profile/edit/EditPersonalScreen';
+import EditReligionScreen from '../screens/profile/edit/EditReligionScreen';
+import EditEducationCareerScreen from '../screens/profile/edit/EditEducationCareerScreen';
+import EditProfileScreen from '../screens/profile/edit/EditProfileScreen';
 import SignUpScreen from '../screens/auth/signup/SignUpScreen';
+import WalletScreen from '../screens/wallet/WalletScreen';
 import WelcomeScreen from '../screens/auth/WelcomeScreen';
 import BandHeader from '../components/BandHeader';
 import LoadingOverlay from '../components/LoadingOverlay';
@@ -33,8 +45,8 @@ const navigationTheme = {
   },
 };
 
-// Header for screens opened from Welcome: the back arrow below the status
-// bar (see BandHeader).
+// Header for detail screens (from Welcome, and MemberProfile): the back
+// arrow below the status bar (see BandHeader).
 const renderBandHeader = props => <BandHeader {...props} />;
 const plainHeader = { header: renderBandHeader };
 
@@ -64,12 +76,74 @@ function AppStack({ user }) {
         }}
       >
         {user ? (
-          // Signed-in stack: add detail screens (MemberProfile, Edit*, etc.) here.
-          <Stack.Screen
-            name="Main"
-            component={MainTabs}
-            options={{ headerShown: false, animation: 'fade' }}
-          />
+          // Signed-in stack: add detail screens (Edit*, etc.) here.
+          <>
+            <Stack.Screen
+              name="Main"
+              component={MainTabs}
+              options={{ headerShown: false, animation: 'fade' }}
+            />
+            <Stack.Screen
+              name="MemberProfile"
+              component={MemberProfileScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="ActivityProfiles"
+              component={ActivityProfilesScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="ActivityInterests"
+              component={InterestsScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="Wallet"
+              component={WalletScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="Membership"
+              component={MembershipScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="MembershipPlans"
+              component={MembershipPlansScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="MyProfile"
+              component={MyProfileScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="EditProfile"
+              component={EditProfileScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="EditBasic"
+              component={EditBasicScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="EditPersonal"
+              component={EditPersonalScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="EditReligion"
+              component={EditReligionScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="EditEducationCareer"
+              component={EditEducationCareerScreen}
+              options={plainHeader}
+            />
+          </>
         ) : (
           // Signed-out stack, starting at Welcome (Log in / Register).
           <>

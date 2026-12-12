@@ -1,0 +1,305 @@
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { Check, Heart, Send, X } from 'lucide-react-native';
+
+import {
+  acceptInterest,
+  getReceivedInterests,
+  getSentInterests,
+  rejectInterest,
+} from '../../api/activityApi';
+import { cancelInterest } from '../../api/memberApi';
+import AppButton from '../../components/AppButton';
+import Screen from '../../components/Screen';
+import ActivityProfileCard from '../../components/activity/ActivityProfileCard';
+import { notifyMemberActed } from '../../services/memberEvents';
+import { colors, radius, spacing, typography } from '../../theme';
+import {
+  INTEREST_TABS,
+  interestDate,
+  interestDescription,
+  interestsWithStatus,
+  statusLabel,
+} from './activityFeed';
+
+const ACTIONS = {
+  accept: { title: 'Accept interest', verb: 'accept', style: 'default' },
+  reject: { title: 'Reject interest', verb: 'reject', style: 'destructive' },
+  cancel: { title: 'Cancel interest', verb: 'cancel', style: 'destructive' },
+};
+
+// Interests Sent or Received (route.params.direction), with Pending,
+// Accepted and Rejected tabs over the whole list. Pending received
+// interests can be accepted or rejected; pending sent ones cancelled
+// (which tells the Discover feed). Each action is confirmed first. The
+// list reloads whenever the screen is shown.
+export default function InterestsScreen({ route }) {
+  const direction = route?.params?.direction === 'sent' ? 'sent' : 'received';
+  const navigation = useNavigation();
+  const [status, setStatus] = useState('0');
+  const [interests, setInterests] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState('');
+  const [busyId, setBusyId] = useState(null);
+  const request = useRef(0);
+  const busy = useRef(false);
+
+  const load = useCallback(
+    async (refresh = false) => {
+      const id = ++request.current;
+      if (refresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
+      }
+      setError('');
+      try {
+        const list = await (direction === 'sent'
+          ? getSentInterests()
+          : getReceivedInterests());
+        if (id === request.current) {
+          setInterests(list);
+        }
+      } catch (err) {
+        if (id === request.current) {
+          setError(err?.message || 'Unable to load interests.');
+        }
+      } finally {
+        if (id === request.current) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    },
+    [direction],
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+      return () => {
+        request.current += 1;
+      };
+    }, [load]),
+  );
+
+  const shown = useMemo(() => interestsWithStatus(interests, status), [interests, status]);
+
+  const run = async (item, action) => {
+    if (action === 'cancel') {
+      if (!(await cancelInterest(item.id))) {
+        throw new Error('The cancellation was not confirmed.');
+      }
+      setInterests(previous => previous.filter(entry => entry.id !== item.id));
+      notifyMemberActed(item.member?.id ?? item.profile_id, false);
+      return;
+    }
+    const result = await (action === 'accept' ? acceptInterest : rejectInterest)(item.id);
+    const next = String(result?.status ?? '');
+    if (next !== (action === 'accept' ? '1' : '2')) {
+      throw new Error('The change was not confirmed.');
+    }
+    setInterests(previous =>
+      previous.map(entry => (entry.id === item.id ? { ...entry, status: next } : entry)),
+    );
+  };
+
+  const confirm = (item, action) => {
+    if (busy.current) {
+      return;
+    }
+    const { title, verb, style } = ACTIONS[action];
+    Alert.alert(title, `Are you sure you want to ${verb} this interest?`, [
+      { text: 'No', style: 'cancel' },
+      {
+        text: 'Yes',
+        style,
+        onPress: async () => {
+          if (busy.current) {
+            return;
+          }
+          busy.current = true;
+          setBusyId(item.id);
+          try {
+            await run(item, action);
+          } catch (err) {
+            Alert.alert('Action failed', err?.message || 'Please try again.');
+          } finally {
+            busy.current = false;
+            setBusyId(null);
+          }
+        },
+      },
+    ]);
+  };
+
+  const renderItem = ({ item }) => {
+    const itemStatus = String(item.status);
+    const pending = itemStatus === '0';
+    const itemBusy = busyId === item.id;
+    const Icon =
+      itemStatus === '1' ? Check : itemStatus === '2' ? X : direction === 'sent' ? Send : Heart;
+    return (
+      <ActivityProfileCard
+        member={item.member}
+        icon={Icon}
+        description={interestDescription(item, direction)}
+        onOpenProfile={profileId => navigation.navigate('MemberProfile', { profileId })}
+      >
+        <View style={styles.statusRow}>
+          <Text style={styles.status}>{statusLabel(item.status)}</Text>
+          <Text style={styles.muted}>{interestDate(item)}</Text>
+        </View>
+        {pending && direction === 'received' ? (
+          <View style={styles.actions}>
+            <AppButton
+              title="Accept"
+              onPress={() => confirm(item, 'accept')}
+              disabled={busyId !== null}
+              loading={itemBusy}
+              style={styles.action}
+            />
+            <AppButton
+              title="Reject"
+              variant="secondary"
+              onPress={() => confirm(item, 'reject')}
+              disabled={busyId !== null}
+              style={styles.action}
+            />
+          </View>
+        ) : null}
+        {pending && direction === 'sent' ? (
+          <AppButton
+            title="Cancel interest"
+            variant="secondary"
+            onPress={() => confirm(item, 'cancel')}
+            disabled={busyId !== null}
+            loading={itemBusy}
+          />
+        ) : null}
+      </ActivityProfileCard>
+    );
+  };
+
+  const tabTitle = INTEREST_TABS.find(tab => tab.key === status)?.title.toLowerCase();
+
+  return (
+    <Screen edges={['left', 'right', 'bottom']} style={styles.screen}>
+      <View style={styles.top}>
+        <Text style={styles.title}>
+          {direction === 'sent' ? 'Interests Sent' : 'Interests Received'}
+        </Text>
+        <Text style={styles.muted}>Manage your connections and requests</Text>
+      </View>
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {INTEREST_TABS.map(tab => {
+          const active = tab.key === status;
+          return (
+            <Pressable
+              key={tab.key}
+              onPress={() => setStatus(tab.key)}
+              style={[styles.tab, active && styles.tabActive]}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.title}
+              accessibilityState={{ selected: active }}
+            >
+              <Text style={[styles.tabText, active && styles.tabTextActive]}>
+                {`${tab.title} (${interestsWithStatus(interests, tab.key).length})`}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.muted}>Loading interests...</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={shown}
+          keyExtractor={item => String(item.id)}
+          renderItem={renderItem}
+          contentContainerStyle={styles.list}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => load(true)}
+              colors={[colors.primary]}
+            />
+          }
+          ListHeaderComponent={
+            error ? (
+              <View style={styles.errorBox}>
+                <Text style={styles.error}>{error}</Text>
+                <Pressable onPress={() => load(true)} accessibilityRole="button">
+                  <Text style={styles.retry}>Retry</Text>
+                </Pressable>
+              </View>
+            ) : null
+          }
+          ListEmptyComponent={
+            !error ? (
+              <View style={styles.center}>
+                <Text style={styles.emptyTitle}>{`No ${tabTitle} interests`}</Text>
+                <Text style={styles.muted}>Your interests will appear here.</Text>
+              </View>
+            ) : null
+          }
+        />
+      )}
+    </Screen>
+  );
+}
+
+// Layout only: the visual design is still to come.
+const styles = StyleSheet.create({
+  screen: { padding: 0 },
+  top: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
+  title: { ...typography.title, color: colors.heading },
+  tabs: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  tab: {
+    flex: 1,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  tabActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  tabText: { ...typography.caption, color: colors.textSecondary },
+  tabTextActive: { color: colors.onPrimary },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, flexGrow: 1 },
+  statusRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  status: { ...typography.label, color: colors.primary },
+  actions: { flexDirection: 'row', gap: spacing.sm },
+  action: { flex: 1 },
+  center: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xxl },
+  emptyTitle: { ...typography.heading, color: colors.heading },
+  muted: { ...typography.caption, color: colors.textSecondary },
+  errorBox: { marginBottom: spacing.md },
+  error: { ...typography.body, color: colors.error },
+  retry: { ...typography.label, color: colors.primary, paddingVertical: spacing.sm },
+});

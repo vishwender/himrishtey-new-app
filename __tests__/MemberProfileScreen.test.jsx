@@ -1,0 +1,359 @@
+import React from 'react';
+import { Alert, Share } from 'react-native';
+import ReactTestRenderer from 'react-test-renderer';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { addShortlist, sendInterest } from '../src/api/discoverApi';
+import {
+  cancelInterest,
+  getContactQuote,
+  getInterestStatus,
+  getLikeStatus,
+  getMemberProfile,
+  getShortlistStatus,
+  removeShortlist,
+  reportProfile,
+  setLiked,
+  unlockContact,
+} from '../src/api/memberApi';
+import { subscribeMemberActed } from '../src/services/memberEvents';
+import MemberProfileScreen from '../src/screens/profile/MemberProfileScreen';
+
+jest.mock('../src/api/discoverApi', () => ({
+  sendInterest: jest.fn(),
+  addShortlist: jest.fn(),
+}));
+jest.mock('../src/api/memberApi', () => ({
+  getMemberProfile: jest.fn(),
+  getInterestStatus: jest.fn(),
+  cancelInterest: jest.fn(),
+  getShortlistStatus: jest.fn(),
+  removeShortlist: jest.fn(),
+  getLikeStatus: jest.fn(),
+  setLiked: jest.fn(),
+  getContactQuote: jest.fn(),
+  unlockContact: jest.fn(),
+  reportProfile: jest.fn(),
+}));
+const mockNavigate = jest.fn();
+jest.mock('@react-navigation/native', () => ({
+  useNavigation: () => ({ navigate: mockNavigate }),
+}));
+jest.mock('../src/context/AuthContext', () => ({
+  useAuth: () => ({
+    user: { full_name: 'Me', email: 'me@example.com', profile_id: 'HR1' },
+  }),
+}));
+
+const { act } = ReactTestRenderer;
+
+const member = {
+  id: 7,
+  profile_id: 'HR7',
+  full_name: 'Asha',
+  member_type: 'Verified',
+  birth_date_time: '1998-04-02 10:30:00',
+  height: '5\' 4"',
+  religion: 'Hindu',
+  education: 'MBA',
+  occupation: 'Engineer',
+  city_living_in: 'Shimla',
+  state_living_in: 'Himachal Pradesh',
+};
+
+let mounted;
+let events;
+let unsubscribe;
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  getMemberProfile.mockResolvedValue(member);
+  getInterestStatus.mockResolvedValue({ sent: false, interest: null });
+  getShortlistStatus.mockResolvedValue(false);
+  getLikeStatus.mockResolvedValue(false);
+  events = [];
+  unsubscribe = subscribeMemberActed(event => events.push(event));
+});
+afterEach(() => {
+  unsubscribe();
+  act(() => mounted?.unmount());
+  mounted = null;
+});
+
+async function renderScreen(profileId = 'HR7') {
+  let renderer;
+  await act(async () => {
+    renderer = ReactTestRenderer.create(
+      <SafeAreaProvider>
+        <MemberProfileScreen route={{ params: { profileId } }} />
+      </SafeAreaProvider>,
+    );
+  });
+  mounted = renderer;
+  const root = renderer.root;
+  const texts = () =>
+    root
+      .findAll(n => n.type === 'Text')
+      .map(n => [].concat(n.props.children).join(''))
+      .join(' | ');
+  const find = label =>
+    root.find(
+      n =>
+        n.props.accessibilityRole === 'button' &&
+        typeof n.props.onPress === 'function' &&
+        (n.props.accessibilityLabel === label ||
+          n.findAll(t => t.type === 'Text' && t.props.children === label)
+            .length > 0),
+    );
+  const press = async label => {
+    await act(async () => find(label).props.onPress());
+  };
+  // Presses a button of the last Alert.alert call.
+  const answerAlert = async text => {
+    const buttons = Alert.alert.mock.calls.at(-1)[2];
+    await act(async () => buttons.find(b => b.text === text).onPress());
+  };
+  return { root, texts, find, press, answerAlert };
+}
+
+test('loads the profile by ID and shows summary and sections with data', async () => {
+  const screen = await renderScreen();
+
+  expect(getMemberProfile).toHaveBeenCalledWith('HR7');
+  expect(getInterestStatus).toHaveBeenCalledWith(7);
+  expect(getShortlistStatus).toHaveBeenCalledWith(7);
+  const text = screen.texts();
+  expect(
+    screen.root.findAll(n => n.props.accessibilityLabel === 'Verified profile')
+      .length,
+  ).toBeGreaterThan(0);
+  expect(text).toContain('HR7');
+  expect(text).toContain('Shimla, Himachal Pradesh');
+  expect(text).toContain('Personal Details');
+  expect(text).toContain('Religion & Community');
+  expect(text).not.toContain('Family Details');
+  expect(text).toContain('Contact Details');
+});
+
+test('shows the load error with Try again', async () => {
+  getMemberProfile
+    .mockRejectedValueOnce({ message: 'Profile not found.' })
+    .mockResolvedValueOnce(member);
+  const screen = await renderScreen();
+
+  expect(screen.texts()).toContain('Profile not found.');
+  await screen.press('Try again');
+  expect(screen.texts()).toContain('Personal Details');
+});
+
+test('sends an interest, then offers to cancel it', async () => {
+  sendInterest.mockResolvedValue({ id: 55, status: '0', sent: true });
+  cancelInterest.mockResolvedValue(true);
+  const screen = await renderScreen();
+
+  await screen.press('Send Interest');
+  expect(sendInterest).toHaveBeenCalledWith(7);
+  expect(events).toEqual([{ memberId: '7', acted: true }]);
+  expect(screen.texts()).toContain('Cancel Interest');
+
+  await screen.press('Cancel Interest');
+  await screen.answerAlert('Cancel interest');
+  expect(cancelInterest).toHaveBeenCalledWith(55);
+  expect(events.at(-1)).toEqual({ memberId: '7', acted: false });
+  expect(screen.texts()).toContain('Send Interest');
+});
+
+test('an accepted interest disables the button', async () => {
+  getInterestStatus.mockResolvedValue({
+    sent: true,
+    interest: { id: 3, status: '1' },
+  });
+  const screen = await renderScreen();
+
+  expect(screen.find('Accepted').props.accessibilityState.disabled).toBe(true);
+});
+
+test('a failed interest asks to recheck the status first', async () => {
+  sendInterest.mockRejectedValue({
+    message: 'Only active members can send interests.',
+  });
+  const screen = await renderScreen();
+
+  await screen.press('Send Interest');
+  expect(Alert.alert).toHaveBeenCalledWith(
+    'Unable to send interest',
+    'Only active members can send interests.',
+  );
+  expect(screen.find('Send Interest').props.accessibilityState.disabled).toBe(
+    true,
+  );
+
+  getInterestStatus.mockResolvedValue({ sent: false, interest: null });
+  await screen.press('Retry interest status');
+  expect(screen.find('Send Interest').props.accessibilityState.disabled).toBe(
+    false,
+  );
+});
+
+test('shortlist toggles on and off', async () => {
+  addShortlist.mockResolvedValue({ shortlisted: true });
+  removeShortlist.mockResolvedValue(false);
+  const screen = await renderScreen();
+
+  await screen.press('Shortlist');
+  expect(addShortlist).toHaveBeenCalledWith(7);
+  expect(screen.texts()).toContain('Shortlisted');
+
+  await screen.press('Shortlisted');
+  expect(removeShortlist).toHaveBeenCalledWith(7);
+  expect(events).toEqual([
+    { memberId: '7', acted: true },
+    { memberId: '7', acted: false },
+  ]);
+});
+
+test('like and share', async () => {
+  setLiked.mockResolvedValue(true);
+  jest.spyOn(Share, 'share').mockResolvedValue({});
+  const screen = await renderScreen();
+
+  await screen.press('Like profile');
+  expect(setLiked).toHaveBeenCalledWith(7, true);
+  expect(screen.find('Unlike profile')).toBeTruthy();
+
+  await screen.press('Share profile');
+  expect(Share.share).toHaveBeenCalledWith({
+    message:
+      'View Asha on HimRishtey. Profile ID: HR7. Search this ID in the app.',
+  });
+});
+
+test('unlocks contact details at the quoted price', async () => {
+  getContactQuote.mockResolvedValue({
+    price: 10,
+    wallet_balance: 50,
+    already_unlocked: false,
+    can_afford: true,
+    profile: { id: 7, full_name: 'Asha' },
+  });
+  unlockContact.mockResolvedValue({
+    contact_details: { mobile_number: '9876543210', email: 'asha@example.com' },
+    already_unlocked: false,
+    coins_deducted: 10,
+    wallet_balance: 40,
+  });
+  const screen = await renderScreen();
+
+  await screen.press('Unlock contact details');
+  expect(getContactQuote).toHaveBeenCalledWith(7);
+  expect(screen.texts()).toContain('10 coins');
+
+  await screen.press('Unlock');
+  expect(unlockContact).toHaveBeenCalledWith(7, 10);
+  const text = screen.texts();
+  expect(text).toContain('9876543210');
+  expect(text).toContain('Contact unlocked. 10 coins deducted.');
+});
+
+test('a 402 unlock shows the coins needed', async () => {
+  getContactQuote.mockResolvedValue({
+    price: 10,
+    wallet_balance: 50,
+    already_unlocked: false,
+    can_afford: true,
+  });
+  unlockContact.mockRejectedValue({
+    status: 402,
+    message: 'Insufficient wallet balance.',
+    original: {
+      response: { data: { data: { required_coins: 10, wallet_balance: 4 } } },
+    },
+  });
+  const screen = await renderScreen();
+
+  await screen.press('Unlock contact details');
+  await screen.press('Unlock');
+  const text = screen.texts();
+  expect(text).toContain('Insufficient wallet balance.');
+  expect(text).toContain('Required: 10 coins. Wallet balance: 4 coins.');
+  expect(text).toContain('Retry unlock');
+
+  await screen.press('View Wallet');
+  expect(mockNavigate).toHaveBeenCalledWith('Wallet');
+});
+
+test('a 403 unlock offers View Membership Plans', async () => {
+  getContactQuote.mockResolvedValue({
+    price: 10,
+    wallet_balance: 50,
+    already_unlocked: false,
+    can_afford: true,
+  });
+  unlockContact.mockRejectedValue({
+    status: 403,
+    message: 'An active membership is required.',
+  });
+  const screen = await renderScreen();
+
+  await screen.press('Unlock contact details');
+  await screen.press('Unlock');
+  expect(screen.texts()).toContain('An active membership is required.');
+  await screen.press('View Membership Plans');
+  expect(mockNavigate).toHaveBeenCalledWith('MembershipPlans');
+});
+
+test('a quote the wallet cannot cover offers View Wallet', async () => {
+  getContactQuote.mockResolvedValue({
+    price: 10,
+    wallet_balance: 4,
+    already_unlocked: false,
+    can_afford: false,
+  });
+  const screen = await renderScreen();
+
+  await screen.press('Unlock contact details');
+  expect(screen.texts()).toContain('Insufficient wallet balance.');
+  await screen.press('View Wallet');
+  expect(mockNavigate).toHaveBeenCalledWith('Wallet');
+  expect(unlockContact).not.toHaveBeenCalled();
+  expect(screen.texts()).not.toContain('Unlock Profile');
+});
+
+test('report form checks fields, then sends to support', async () => {
+  reportProfile.mockResolvedValue('Thank you.');
+  const screen = await renderScreen();
+
+  await screen.press('Report profile');
+  await screen.press('Send report');
+  expect(reportProfile).not.toHaveBeenCalled();
+  expect(screen.texts()).toContain('Choose a reason.');
+
+  await act(async () =>
+    screen.root
+      .find(
+        n =>
+          n.props.accessibilityRole === 'radio' &&
+          n.props.accessibilityLabel === 'Other',
+      )
+      .props.onPress(),
+  );
+  await act(async () =>
+    screen.root
+      .find(
+        n =>
+          n.type === 'TextInput' &&
+          n.props.accessibilityLabel === 'Report details',
+      )
+      .props.onChangeText('Fake photos'),
+  );
+  await screen.press('Send report');
+  expect(reportProfile).toHaveBeenCalledWith({
+    name: 'Me',
+    email: 'me@example.com',
+    reason: 'Other',
+    details: 'Fake photos',
+    reporterProfileId: 'HR1',
+    profileId: 'HR7',
+  });
+  expect(screen.texts()).toContain('Report received');
+});

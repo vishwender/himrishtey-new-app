@@ -1,0 +1,102 @@
+import {
+  accountStatus,
+  isVerifiedMember,
+  matchPercent,
+  memberAge,
+  memberLocation,
+  mergeProfiles,
+  planLabel,
+  visibleProfiles,
+} from '../src/screens/home/discoverFeed';
+import { memberPhotoUrl } from '../src/config/images';
+
+test('mergeProfiles appends and drops duplicates and members without an id', () => {
+  expect(
+    mergeProfiles([{ id: 1 }, { id: 2 }], [{ id: 2 }, { id: 3 }, {}]).map(
+      m => m.id,
+    ),
+  ).toEqual([1, 2, 3]);
+});
+
+test('visibleProfiles hides shortlisted, interacted and hidden members', () => {
+  const profiles = [
+    { id: 1, is_shortlisted: false, interest_status: null },
+    { id: 2, is_shortlisted: true, interest_status: null },
+    { id: 3, is_shortlisted: false, interest_status: '0' },
+    { id: 4 },
+    { id: 5 },
+  ];
+  expect(visibleProfiles(profiles, new Set(['5'])).map(m => m.id)).toEqual([
+    1, 4,
+  ]);
+});
+
+test('memberAge prefers age and otherwise uses the birth date', () => {
+  const today = new Date(2026, 11, 12);
+  expect(memberAge({ age: 29 }, today)).toBe('29');
+  expect(memberAge({ birth_date_time: '2000-12-13 10:00:00' }, today)).toBe(
+    '25',
+  );
+  expect(memberAge({ birth_date_time: '2000-12-12' }, today)).toBe('26');
+  expect(memberAge({ birth_date_time: 'nope' }, today)).toBeNull();
+  expect(memberAge({}, today)).toBeNull();
+});
+
+test('memberLocation joins city and state without repeats', () => {
+  expect(
+    memberLocation({ city_living_in: 'Shimla', state_living_in: 'HP' }),
+  ).toBe('Shimla, HP');
+  expect(
+    memberLocation({ city_living_in: 'Delhi', state_living_in: 'Delhi' }),
+  ).toBe('Delhi');
+  expect(memberLocation({ state_living_in: ' HP ' })).toBe('HP');
+  expect(memberLocation({})).toBe('');
+});
+
+test('isVerifiedMember reads member_type or a verified flag', () => {
+  expect(isVerifiedMember({ member_type: 'Verified' })).toBe(true);
+  expect(isVerifiedMember({ is_verified: 'yes' })).toBe(true);
+  expect(isVerifiedMember({ member_type: 'Free' })).toBe(false);
+});
+
+test('matchPercent shows 50–100% on the Matches tab only', () => {
+  expect(matchPercent({ match_percentage: 86.6 }, 'matches')).toBe(87);
+  expect(matchPercent({ match_percentage: 50 }, 'matches')).toBe(50);
+  expect(matchPercent({ match_percentage: 49 }, 'matches')).toBeNull();
+  expect(matchPercent({ match_percentage: '' }, 'matches')).toBeNull();
+  expect(matchPercent({ match_percentage: 90 }, 'recent')).toBeNull();
+});
+
+test('planLabel and accountStatus describe the signed-in member', () => {
+  expect(planLabel({ plan_name: ' Gold ' })).toBe('Gold');
+  expect(planLabel({ plan_id: '0' })).toBe('No plan');
+  expect(planLabel({})).toBe('Plan unavailable');
+  expect(accountStatus({ active: true })).toEqual({
+    text: 'Account active',
+    tone: 'success',
+  });
+  expect(accountStatus({ active: false })).toEqual({
+    text: 'Account inactive',
+    tone: 'error',
+  });
+  expect(accountStatus(null)).toEqual({
+    text: 'Checking account…',
+    tone: 'muted',
+  });
+  expect(accountStatus('failed')).toEqual({
+    text: 'Account status unavailable',
+    tone: 'muted',
+  });
+});
+
+test('memberPhotoUrl builds website photo URLs and rejects paths', () => {
+  expect(memberPhotoUrl('a b.jpg')).toBe(
+    'https://production.ddev.site:8443/photos/photo/a%20b.jpg',
+  );
+  expect(memberPhotoUrl('https://cdn.example/x.jpg')).toBe(
+    'https://cdn.example/x.jpg',
+  );
+  expect(memberPhotoUrl('../x.jpg')).toBeNull();
+  expect(memberPhotoUrl('  ')).toBeNull();
+  expect(memberPhotoUrl(null)).toBeNull();
+});

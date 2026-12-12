@@ -1,0 +1,96 @@
+import React from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { ChevronRight } from 'lucide-react-native';
+
+import { colors, radius, spacing, typography } from '../../theme';
+
+// One row of the Account tab's link lists: icon, title, subtitle and a
+// chevron. Without onPress the row is not built yet: it shows "Coming soon"
+// and is announced as disabled. `danger` colours the title (Log out);
+// `loading` swaps the chevron for a spinner.
+export default function AccountRow({
+  icon: Icon,
+  title,
+  subtitle,
+  onPress,
+  danger = false,
+  loading = false,
+}) {
+  const available = typeof onPress === 'function';
+  const tone = danger ? colors.error : colors.primary;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!available || loading}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityHint={available ? subtitle : 'Coming soon'}
+      accessibilityState={{ disabled: !available || loading, busy: loading }}
+    >
+      <View style={styles.icon}>
+        {Icon ? (
+          <Icon size={22} color={available ? tone : colors.textSecondary} />
+        ) : null}
+      </View>
+      <View style={styles.fill}>
+        <Text
+          style={[
+            styles.title,
+            danger && styles.danger,
+            !available && styles.muted,
+          ]}
+        >
+          {title}
+        </Text>
+        {available ? (
+          subtitle ? (
+            <Text style={styles.subtitle}>{subtitle}</Text>
+          ) : null
+        ) : (
+          <Text style={styles.subtitle}>Coming soon</Text>
+        )}
+      </View>
+      {loading ? (
+        <ActivityIndicator color={colors.primary} />
+      ) : available ? (
+        <ChevronRight size={20} color={colors.textSecondary} />
+      ) : null}
+    </Pressable>
+  );
+}
+
+// Layout only: the visual design is still to come.
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 64,
+    paddingVertical: spacing.md,
+  },
+  pressed: { opacity: 0.7 },
+  icon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primarySoft,
+  },
+  fill: { flex: 1 },
+  title: { ...typography.label, color: colors.heading },
+  danger: { color: colors.error },
+  muted: { color: colors.textSecondary },
+  subtitle: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    marginTop: spacing.xs,
+  },
+});

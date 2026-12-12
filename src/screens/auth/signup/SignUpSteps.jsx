@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -16,6 +16,7 @@ import AppDateInput from '../../../components/AppDateInput';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
 import FieldError from '../../../components/FieldError';
+import usePlaces from '../../../hooks/usePlaces';
 import { brand, colors, spacing, typography } from '../../../theme';
 import {
   HOURS,
@@ -156,33 +157,8 @@ export function AccountStep({ form, set, errors, options }) {
   );
 }
 
-// Loads states for the country and cities for the state. When the API has
-// no list for a place, falls back to typing the name.
-function usePlaces(loader, parentId) {
-  const [places, setPlaces] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    if (!parentId) {
-      setPlaces(null);
-      return undefined;
-    }
-    let active = true;
-    setLoading(true);
-    setFailed(false);
-    loader(parentId)
-      .then(list => active && setPlaces(list))
-      .catch(() => active && (setPlaces([]), setFailed(true)))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, [loader, parentId]);
-
-  return { places, loading, failed };
-}
-
+// When the API has no list for a place (usePlaces), PlaceField falls back
+// to typing the name.
 function PlaceField({ label, value, list, loading, onSelect, onType, error }) {
   if (loading) {
     return (

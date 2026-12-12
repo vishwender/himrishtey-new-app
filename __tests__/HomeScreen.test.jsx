@@ -1,0 +1,237 @@
+import React from 'react';
+import { Alert, FlatList } from 'react-native';
+import ReactTestRenderer from 'react-test-renderer';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import {
+  addShortlist,
+  getDiscoverProfiles,
+  sendInterest,
+} from '../src/api/discoverApi';
+import HomeScreen from '../src/screens/home/HomeScreen';
+import { notifyMemberActed } from '../src/services/memberEvents';
+
+jest.mock('../src/api/discoverApi', () => ({
+  getDiscoverProfiles: jest.fn(),
+  sendInterest: jest.fn(),
+  addShortlist: jest.fn(),
+}));
+
+const mockNavigate = jest.fn();
+jest.mock('@react-navigation/native', () => ({
+  useNavigation: () => ({ navigate: mockNavigate }),
+}));
+
+const mockSignOut = jest.fn();
+jest.mock('../src/context/AuthContext', () => ({
+  useAuth: () => ({
+    user: { full_name: 'Me', profile_id: 'HR1', plan_id: '0' },
+    signOut: mockSignOut,
+  }),
+}));
+
+const { act } = ReactTestRenderer;
+
+const member = (id, extra = {}) => ({
+  id,
+  profile_id: `HR${id}`,
+  full_name: `Member ${id}`,
+  age: 25,
+  is_shortlisted: false,
+  interest_status: null,
+  ...extra,
+});
+
+let mounted;
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+});
+afterEach(() => {
+  act(() => mounted?.unmount());
+  mounted = null;
+});
+
+async function renderScreen() {
+  let renderer;
+  await act(async () => {
+    renderer = ReactTestRenderer.create(
+      <SafeAreaProvider>
+        <HomeScreen />
+      </SafeAreaProvider>,
+    );
+  });
+  mounted = renderer;
+  const root = renderer.root;
+  const texts = () =>
+    root
+      .findAll(n => n.type === 'Text')
+      .map(n => [].concat(n.props.children).join(''))
+      .join(' | ');
+  const pressables = (role, label) =>
+    root.findAll(
+      n =>
+        n.props.accessibilityRole === role &&
+        typeof n.props.onPress === 'function' &&
+        (n.props.accessibilityLabel === label ||
+          n.findAll(t => t.type === 'Text' && t.props.children === label)
+            .length > 0),
+    );
+  const press = async (role, label, index = 0) => {
+    await act(async () => pressables(role, label)[index].props.onPress());
+  };
+  const list = () => root.findByType(FlatList);
+  return { root, texts, pressables, press, list };
+}
+
+test('loads Matches first and shows each card with its match badge', async () => {
+  getDiscoverProfiles.mockResolvedValue({
+    profiles: [
+      member(1, { match_percentage: 91, city_living_in: 'Shimla', state_living_in: 'HP' }),
+      member(2, { is_shortlisted: true }),
+    ],
+    nextCursor: null,
+  });
+  const screen = await renderScreen();
+
+  expect(getDiscoverProfiles).toHaveBeenCalledWith({
+    section: 'matches',
+    perPage: 10,
+    cursor: null,
+  });
+  const text = screen.texts();
+  expect(text).toContain('Matches for You');
+  expect(text).toContain('Member 1, 25');
+  expect(
+    screen.root.findAll(n => n.props.accessibilityLabel === '91% match').length,
+  ).toBeGreaterThan(0);
+  expect(text).toContain('Shimla, HP');
+  // Already shortlisted members are not shown.
+  expect(text).not.toContain('Member 2');
+  expect(text).toContain("You've viewed all available profiles.");
+});
+
+test('switching category loads that section once', async () => {
+  getDiscoverProfiles.mockResolvedValue({ profiles: [member(1)], nextCursor: null });
+  const screen = await renderScreen();
+
+  await screen.press('tab', 'Recent');
+  expect(getDiscoverProfiles).toHaveBeenLastCalledWith(
+    expect.objectContaining({ section: 'recently_joined' }),
+  );
+  expect(screen.texts()).toContain('Recently Joined');
+
+  await screen.press('tab', 'Matches');
+  await screen.press('tab', 'Recent');
+  expect(getDiscoverProfiles).toHaveBeenCalledTimes(2);
+});
+
+test('loads the next page after the user scrolls to the end', async () => {
+  getDiscoverProfiles
+    .mockResolvedValueOnce({ profiles: [member(1)], nextCursor: 'c2' })
+    .mockResolvedValueOnce({ profiles: [member(1), member(2)], nextCursor: null });
+  const screen = await renderScreen();
+
+  // Reaching the end without scrolling (short list on mount) does nothing.
+  await act(async () => screen.list().props.onEndReached());
+  expect(getDiscoverProfiles).toHaveBeenCalledTimes(1);
+
+  await act(async () => {
+    screen.list().props.onScrollBeginDrag();
+    screen.list().props.onEndReached();
+  });
+  expect(getDiscoverProfiles).toHaveBeenLastCalledWith(
+    expect.objectContaining({ section: 'matches', cursor: 'c2' }),
+  );
+  const text = screen.texts();
+  expect(text).toContain('Member 2');
+  expect(text.match(/Member 1,/g)).toHaveLength(1);
+});
+
+test('shows the error with Try again, which reloads', async () => {
+  getDiscoverProfiles
+    .mockRejectedValueOnce({ message: 'Unable to reach the server.' })
+    .mockResolvedValueOnce({ profiles: [member(3)], nextCursor: null });
+  const screen = await renderScreen();
+
+  expect(screen.texts()).toContain('Unable to reach the server.');
+  await screen.press('button', 'Try again');
+  expect(screen.texts()).toContain('Member 3, 25');
+});
+
+test('sending an interest removes the member from every category', async () => {
+  getDiscoverProfiles.mockResolvedValue({
+    profiles: [member(1), member(2)],
+    nextCursor: null,
+  });
+  sendInterest.mockResolvedValue({ id: 9, status: '0', sent: true });
+  const screen = await renderScreen();
+  await screen.press('tab', 'Recent');
+  await screen.press('tab', 'Matches');
+
+  await screen.press('button', 'Send Interest', 0);
+  expect(sendInterest).toHaveBeenCalledWith(1);
+  expect(Alert.alert).toHaveBeenCalledWith('Interest sent', 'Your interest has been sent.');
+  expect(screen.texts()).not.toContain('Member 1');
+
+  await screen.press('tab', 'Recent');
+  expect(screen.texts()).not.toContain('Member 1');
+  expect(screen.texts()).toContain('Member 2');
+});
+
+test('a failed interest keeps the card and shows the server message', async () => {
+  getDiscoverProfiles.mockResolvedValue({ profiles: [member(1)], nextCursor: null });
+  sendInterest.mockRejectedValue({ message: 'Only active members can send interests.' });
+  const screen = await renderScreen();
+
+  await screen.press('button', 'Send Interest');
+  expect(Alert.alert).toHaveBeenCalledWith(
+    'Unable to send interest',
+    'Only active members can send interests.',
+  );
+  expect(screen.texts()).toContain('Member 1, 25');
+});
+
+test('shortlisting removes the member without a message', async () => {
+  getDiscoverProfiles.mockResolvedValue({ profiles: [member(1)], nextCursor: null });
+  addShortlist.mockResolvedValue({ shortlisted: true });
+  const screen = await renderScreen();
+
+  await screen.press('button', 'Shortlist');
+  expect(addShortlist).toHaveBeenCalledWith(1);
+  expect(Alert.alert).not.toHaveBeenCalled();
+  expect(screen.texts()).toContain('No profiles found');
+});
+
+test('header search opens the Search tab and the menu shows the plan', async () => {
+  getDiscoverProfiles.mockResolvedValue({ profiles: [], nextCursor: null });
+  const screen = await renderScreen();
+
+  await screen.press('button', 'Search profiles');
+  expect(mockNavigate).toHaveBeenCalledWith('Search');
+
+  await screen.press('button', 'Open profile menu');
+  expect(screen.texts()).toContain('No plan');
+  await screen.press('button', 'Settings');
+  expect(mockNavigate).toHaveBeenCalledWith('Account');
+});
+
+test('tapping a card opens the member profile', async () => {
+  getDiscoverProfiles.mockResolvedValue({ profiles: [member(1)], nextCursor: null });
+  const screen = await renderScreen();
+
+  await screen.press('button', 'View profile of Member 1');
+  expect(mockNavigate).toHaveBeenCalledWith('MemberProfile', { profileId: 'HR1' });
+});
+
+test('an action on the profile view removes the card', async () => {
+  getDiscoverProfiles.mockResolvedValue({
+    profiles: [member(1), member(2)],
+    nextCursor: null,
+  });
+  const screen = await renderScreen();
+
+  await act(async () => notifyMemberActed(1, true));
+  expect(screen.texts()).not.toContain('Member 1');
+  expect(screen.texts()).toContain('Member 2');
+});

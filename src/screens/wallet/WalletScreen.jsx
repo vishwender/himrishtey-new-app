@@ -1,0 +1,403 @@
+import React, { useCallback, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Modal,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { ArrowDownLeft, ArrowUpRight, Gift, Plus } from 'lucide-react-native';
+
+import {
+  getWallet,
+  getWalletOffers,
+  getWalletTransactions,
+} from '../../api/walletApi';
+import AppButton from '../../components/AppButton';
+import AppChipGroup from '../../components/AppChipGroup';
+import AppTextInput from '../../components/AppTextInput';
+import Screen from '../../components/Screen';
+import { useAuth } from '../../context/AuthContext';
+import { walletBalance } from '../../services/reminders';
+import { colors, radius, spacing, typography } from '../../theme';
+import {
+  ADD_AMOUNTS,
+  formatMoney,
+  offerView,
+  transactionView,
+} from './walletFeed';
+
+const SECTIONS = ['balance', 'offers', 'transactions'];
+const MESSAGES = {
+  balance: 'Unable to load your wallet balance.',
+  offers: 'Unable to load wallet offers.',
+  transactions: 'Unable to load wallet transactions.',
+};
+const PAYMENTS_OFF = 'Adding money is not available in the app yet.';
+
+// "My Wallet" (signed-in stack, opened from the header's photo menu, the
+// low-balance reminder and ContactDetails): balance with Add Money, wallet
+// offers, and the transaction list. The three calls load on every focus and
+// on pull to refresh, each on its own: a failed one shows its own message
+// and Retry, and keeps what it loaded last. A version ref drops late results.
+//
+// Payments are not built (no Razorpay yet): Add Money opens the amount
+// sheet with its button disabled, and an offer's Buy says it is not
+// available, as in the old app.
+export default function WalletScreen() {
+  const { user } = useAuth();
+  const [balance, setBalance] = useState(null);
+  const [offers, setOffers] = useState([]);
+  const [transactions, setTransactions] = useState([]);
+  const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const version = useRef(0);
+  const memberId = user?.id;
+
+  const load = useCallback(async () => {
+    const current = ++version.current;
+    setLoading(true);
+    const results = await Promise.allSettled([
+      getWallet(),
+      getWalletOffers(),
+      getWalletTransactions(),
+    ]);
+    if (current !== version.current) {
+      return;
+    }
+    const [walletResult, offersResult, transactionsResult] = results;
+    const wallet =
+      walletResult.status === 'fulfilled'
+        ? walletBalance(walletResult.value, memberId)
+        : null;
+    const list = transactionsResult.value?.transactions;
+    const failed = {
+      balance: !wallet,
+      offers: offersResult.status !== 'fulfilled',
+      transactions:
+        transactionsResult.status !== 'fulfilled' || !Array.isArray(list),
+    };
+    if (!failed.balance) {
+      setBalance(wallet.balance);
+    }
+    if (!failed.offers) {
+      setOffers(offersResult.value);
+    }
+    if (!failed.transactions) {
+      setTransactions(list);
+    }
+    setErrors(
+      Object.fromEntries(
+        SECTIONS.filter(section => failed[section]).map(section => [
+          section,
+          MESSAGES[section],
+        ]),
+      ),
+    );
+    setLoading(false);
+    setLoaded(true);
+  }, [memberId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+      return () => {
+        version.current += 1;
+      };
+    }, [load]),
+  );
+
+  if (!loaded) {
+    return (
+      <Screen edges={['left', 'right', 'bottom']} style={styles.center}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={styles.muted}>Loading wallet...</Text>
+      </Screen>
+    );
+  }
+
+  const retry = section =>
+    errors[section] ? (
+      <View style={styles.errorRow} accessibilityLiveRegion="polite">
+        <Text style={styles.error}>{errors[section]}</Text>
+        <Pressable
+          onPress={load}
+          disabled={loading}
+          style={styles.retry}
+          accessibilityRole="button"
+          accessibilityLabel={`Retry: ${errors[section]}`}
+        >
+          <Text style={styles.link}>Retry</Text>
+        </Pressable>
+      </View>
+    ) : null;
+
+  const header = (
+    <>
+      <Text style={styles.title} accessibilityRole="header">
+        My Wallet
+      </Text>
+      <Text style={styles.muted}>
+        Your wallet balance and transaction history.
+      </Text>
+
+      <View style={styles.balanceCard}>
+        <Text style={styles.balanceLabel}>Available Balance</Text>
+        <Text style={styles.balance}>{formatMoney(balance)}</Text>
+        <Text style={styles.balanceLabel}>INR</Text>
+        <AppButton
+          title="Add Money"
+          icon={Plus}
+          variant="secondary"
+          onPress={() => setAddOpen(true)}
+          style={styles.addButton}
+        />
+      </View>
+      {retry('balance')}
+
+      <Text style={styles.sectionTitle}>Wallet Offers</Text>
+      {retry('offers')}
+      {!errors.offers && !offers.length ? (
+        <Text style={styles.muted}>No wallet offers available right now.</Text>
+      ) : null}
+      {offers.map((offer, index) => {
+        const view = offerView(offer, index);
+        return (
+          <View key={view.key} style={styles.card}>
+            <View style={styles.offerTop}>
+              <Gift size={24} color={colors.accent} />
+              <View style={styles.fill}>
+                <Text style={styles.cardTitle}>{view.title}</Text>
+                {view.description ? (
+                  <Text style={styles.muted}>{view.description}</Text>
+                ) : null}
+              </View>
+            </View>
+            <View style={styles.divider} />
+            {view.rows.map(([label, value]) => (
+              <View key={label} style={styles.offerRow}>
+                <Text style={styles.muted}>{label}</Text>
+                <Text style={styles.value}>{value}</Text>
+              </View>
+            ))}
+            <AppButton
+              title="Buy"
+              onPress={() =>
+                Alert.alert(
+                  'Buy Wallet Offer',
+                  `You selected ${view.title}. Buying wallet offers is not available in the app yet.`,
+                )
+              }
+              style={styles.buyButton}
+            />
+          </View>
+        );
+      })}
+
+      <View style={styles.sectionHeader}>
+        <Text style={[styles.sectionTitle, styles.fill]}>
+          Wallet Transactions
+        </Text>
+        <Text style={styles.muted}>{`${transactions.length} Entries`}</Text>
+      </View>
+      {retry('transactions')}
+    </>
+  );
+
+  return (
+    <Screen edges={['left', 'right', 'bottom']} style={styles.screen}>
+      <FlatList
+        data={transactions}
+        keyExtractor={(item, index) => transactionView(item, index).key}
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={loading}
+            onRefresh={load}
+            colors={[colors.primary]}
+          />
+        }
+        ListHeaderComponent={header}
+        ListEmptyComponent={
+          !errors.transactions ? (
+            <Text style={[styles.muted, styles.empty]}>
+              No wallet transactions found.
+            </Text>
+          ) : null
+        }
+        renderItem={({ item, index }) => (
+          <TransactionRow view={transactionView(item, index)} />
+        )}
+      />
+      <AddMoneySheet visible={addOpen} onClose={() => setAddOpen(false)} />
+    </Screen>
+  );
+}
+
+function TransactionRow({ view }) {
+  const Icon = view.credit ? ArrowDownLeft : ArrowUpRight;
+  const tone = view.credit ? colors.success : colors.error;
+  return (
+    <View style={styles.transaction}>
+      <View style={styles.transactionIcon}>
+        <Icon size={20} color={tone} />
+      </View>
+      <View style={styles.fill}>
+        <Text style={styles.cardTitle}>{view.title}</Text>
+        <Text style={styles.caption}>{view.date}</Text>
+        {view.addedBy ? (
+          <Text style={styles.caption}>{view.addedBy}</Text>
+        ) : null}
+      </View>
+      <View style={styles.transactionAmount}>
+        <Text style={[styles.value, { color: tone }]}>{view.amount}</Text>
+        <Text style={styles.caption}>{view.balance}</Text>
+      </View>
+    </View>
+  );
+}
+
+// The old app's Add Money sheet: amount field and quick amounts. Paying is
+// not built yet, so the button stays disabled with a note.
+function AddMoneySheet({ visible, onClose }) {
+  const [amount, setAmount] = useState('');
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+      onShow={() => setAmount('')}
+    >
+      <View style={styles.overlay}>
+        <View style={styles.dialog} accessibilityViewIsModal>
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            Add Money
+          </Text>
+          <AppTextInput
+            label="Enter amount"
+            placeholder="Enter amount"
+            keyboardType="decimal-pad"
+            value={amount}
+            onChangeText={setAmount}
+          />
+          <AppChipGroup
+            value={amount}
+            onChange={setAmount}
+            options={ADD_AMOUNTS.map(value => ({
+              value: String(value),
+              label: formatMoney(value).replace('.00', ''),
+            }))}
+          />
+          <Text style={styles.muted}>{PAYMENTS_OFF}</Text>
+          <AppButton title="Add Money" disabled onPress={() => {}} />
+          <AppButton title="Close" variant="secondary" onPress={onClose} />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+// Layout only: the visual design is still to come.
+const styles = StyleSheet.create({
+  screen: { padding: 0 },
+  center: { alignItems: 'center', justifyContent: 'center', gap: spacing.md },
+  content: { padding: spacing.lg, paddingBottom: spacing.xl },
+  fill: { flex: 1 },
+  title: { ...typography.title, color: colors.heading },
+  muted: { ...typography.body, color: colors.textSecondary },
+  caption: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    marginTop: spacing.xs,
+  },
+  value: { ...typography.label, color: colors.text },
+  link: { ...typography.label, color: colors.primary },
+  error: { ...typography.body, color: colors.error, flex: 1 },
+  errorRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  retry: { minHeight: 44, justifyContent: 'center' },
+  balanceCard: {
+    gap: spacing.xs,
+    marginTop: spacing.lg,
+    marginBottom: spacing.md,
+    padding: spacing.xl,
+    borderRadius: radius.lg,
+    backgroundColor: colors.primarySoft,
+  },
+  balanceLabel: { ...typography.label, color: colors.textSecondary },
+  balance: { ...typography.title, color: colors.heading },
+  addButton: { marginTop: spacing.md },
+  sectionTitle: {
+    ...typography.heading,
+    color: colors.heading,
+    marginTop: spacing.lg,
+    marginBottom: spacing.sm,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  card: {
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+    padding: spacing.lg,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  offerTop: { flexDirection: 'row', gap: spacing.md },
+  cardTitle: { ...typography.label, color: colors.heading },
+  divider: {
+    height: 1,
+    backgroundColor: colors.border,
+    marginVertical: spacing.xs,
+  },
+  offerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  buyButton: { marginTop: spacing.sm },
+  transaction: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginBottom: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  transactionIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceSoft,
+  },
+  transactionAmount: { alignItems: 'flex-end' },
+  empty: { textAlign: 'center', marginTop: spacing.lg },
+  overlay: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: spacing.xl,
+    backgroundColor: colors.scrim,
+  },
+  dialog: {
+    gap: spacing.md,
+    padding: spacing.xl,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+  },
+});

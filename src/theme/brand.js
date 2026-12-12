@@ -12,6 +12,10 @@ const brand = {
   // (931x128, exactly 4 repeats of the pattern so copies tile seamlessly;
   // transparent edges). See BorderBand.
   borderBand: require('../assets/images/border-band.png'),
+  // Discover header background (1440x747 JPEG): sky extended at the top so
+  // the mountains start below the header buttons; mountains and houses below.
+  // AppHeader draws it at this shape, so update it there if it changes.
+  headerBanner: require('../assets/images/header-banner.jpg'),
 
   // Website pages linked from the app (opened in the phone's browser).
   links: {

@@ -1,0 +1,121 @@
+import {
+  callbackWaitMessage,
+  currentMembership,
+  membershipDate,
+  planView,
+  purchaseLine,
+  rupees,
+} from '../src/screens/membership/membershipFeed';
+
+test('formats membership dates and rejects impossible ones', () => {
+  expect(membershipDate('2026-12-05')).toBe('5 Dec 2026');
+  expect(membershipDate('2026-01-31 10:00:00')).toBe('31 Jan 2026');
+  expect(membershipDate('2026-02-30')).toBe('Unavailable');
+  expect(membershipDate('05/12/2026')).toBe('Unavailable');
+  expect(membershipDate(null)).toBe('Unavailable');
+});
+
+test('rupees drops .00 but keeps paise', () => {
+  expect(rupees(1999)).toBe('₹1,999');
+  expect(rupees('1999.5')).toBe('₹1,999.50');
+  expect(rupees(null)).toBe('—');
+});
+
+const plan = days => ({
+  plan_id: '4',
+  plan_name: ' Gold ',
+  plan_activation_date: '2026-11-01',
+  membership_expires_on: '2026-12-15',
+  membership_days_remaining: days,
+});
+
+test('the current plan comes from the profile; status from the expiry', () => {
+  expect(currentMembership(plan(3))).toEqual({
+    hasPlan: true,
+    name: 'Gold',
+    status: 'Active',
+    activation: '1 Nov 2026',
+    expiry: '15 Dec 2026',
+    remaining: '3 days',
+  });
+  expect(currentMembership(plan(1)).remaining).toBe('1 day');
+  expect(currentMembership(plan(0))).toMatchObject({
+    status: 'Expires today',
+    remaining: 'Expires today',
+  });
+  expect(currentMembership(plan(-2))).toMatchObject({
+    status: 'Expired',
+    remaining: 'Expired',
+  });
+  expect(
+    currentMembership({ ...plan(null), membership_expires_on: null }),
+  ).toMatchObject({
+    status: 'Unavailable',
+    expiry: 'Unavailable',
+    remaining: 'Unavailable',
+  });
+  expect(currentMembership({ ...plan(3), plan_name: null }).name).toBe(
+    'Plan details unavailable',
+  );
+});
+
+test('no plan, or a profile that does not say', () => {
+  expect(currentMembership({ plan_id: '0' })).toEqual({ hasPlan: false });
+  expect(currentMembership({ plan_id: null })).toEqual({ hasPlan: false });
+  expect(currentMembership({})).toEqual({ hasPlan: null });
+  expect(currentMembership(null)).toEqual({ hasPlan: null });
+  expect(currentMembership({ plan_id: 'abc' })).toEqual({ hasPlan: null });
+});
+
+test('a purchase line shows the amount and activation date', () => {
+  expect(
+    purchaseLine({ amount_in_paise: 199900, activated_on: '2026-11-01' }),
+  ).toBe('₹1,999 · Activated 1 Nov 2026');
+  expect(purchaseLine({})).toBe('— · Activated Unavailable');
+});
+
+test('a plan card shows price, discount and details', () => {
+  expect(
+    planView({
+      id: 7,
+      plan_name: 'Gold 90',
+      duration_days: 90,
+      view_contact: 30,
+      view_profile: 100,
+      plan_cost: 2500,
+      discount_percentage: 20,
+      final_cost: '2000.00',
+    }),
+  ).toEqual({
+    key: '7',
+    name: 'Gold 90',
+    price: '₹2,000',
+    discount: '20% OFF',
+    regularPrice: 'Regular price: ₹2,500',
+    rows: [
+      ['Duration', '90 days'],
+      ['Contact Views', '30'],
+      ['Profile Views', '100'],
+    ],
+  });
+  const plain = planView({
+    id: 8,
+    plan_name: 'Basic',
+    discount_percentage: 0,
+    final_cost: 500,
+  });
+  expect(plain.discount).toBe('');
+  expect(plain.regularPrice).toBe('');
+  expect(plain.rows.map(([, value]) => value)).toEqual(['—', '—', '—']);
+});
+
+test('the callback wait is in whole minutes', () => {
+  expect(callbackWaitMessage(400)).toBe(
+    'You can request another callback in 7 minutes.',
+  );
+  expect(callbackWaitMessage(30)).toBe(
+    'You can request another callback in 1 minute.',
+  );
+  expect(callbackWaitMessage(undefined)).toBe('');
+  expect(callbackWaitMessage(0)).toBe('');
+});

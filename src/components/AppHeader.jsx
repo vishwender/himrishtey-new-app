@@ -1,0 +1,423 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Alert,
+  Image,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import {
+  Bell,
+  ChevronDown,
+  ChevronRight,
+  LogOut,
+  Search,
+  Settings,
+  User,
+  Wallet,
+} from 'lucide-react-native';
+
+import NotificationsPanel from './notifications/NotificationsPanel';
+import { memberPhotoUrl } from '../config/images';
+import { useAuth } from '../context/AuthContext';
+import { useNotifications } from '../context/NotificationContext';
+import { accountStatus, planLabel } from '../screens/home/discoverFeed';
+import { formatMoney } from '../screens/wallet/walletFeed';
+import { getAccountStatus } from '../api/accountApi';
+import { brand, colors, radius, spacing, typography } from '../theme';
+
+// Header shared by the main tabs, drawn behind the status bar (screens pass
+// it as Screen's header with edges={['left', 'right']}). Both variants have
+// the notifications bell (unread count; opens NotificationsPanel below the
+// header) and the member's photo, which opens a menu with their name,
+// profile ID, plan with the account status (opens Membership), wallet balance (opens Wallet),
+// Settings (the Account tab) and Log out.
+//
+// - variant="banner" (Discover): logo and a Search button (switches to the
+//   Search tab) over brand.headerBanner.
+// - variant="compact" (other tabs): the screen's title on a plain bar; no
+//   Search button, as the tab bar has one.
+//
+// Detail screens use BandHeader (back arrow) instead.
+// Not built yet (no feature in this app): My Profile.
+export default function AppHeader({ variant = 'compact', title }) {
+  const navigation = useNavigation();
+  const banner = variant === 'banner';
+  const { user, signOut } = useAuth();
+  const { unreadCount, walletBalance } = useNotifications();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // Both variants include the status bar's height. The banner header is 3:1
+  // across the full width; brand.headerBanner (1440x747) is drawn at its own
+  // shape from the top, so its sky sits behind the logo and buttons and the
+  // mountains start below them; the header clips the rest.
+  const height = banner ? width / 3 + insets.top : 56 + insets.top;
+  const imageHeight = (width * 747) / 1440;
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [headerHeight, setHeaderHeight] = useState(64);
+  // null while checking, 'failed', or {active}; checked each time the menu
+  // opens. The version drops results from an earlier opening or account.
+  const [account, setAccount] = useState(null);
+  const accountCheck = useRef(0);
+  const memberId = user?.id;
+  const status = accountStatus(account);
+
+  useEffect(() => {
+    const current = ++accountCheck.current;
+    if (!menuOpen || memberId == null) {
+      return undefined;
+    }
+    setAccount(null);
+    getAccountStatus()
+      .then(result => current === accountCheck.current && setAccount(result))
+      .catch(() => current === accountCheck.current && setAccount('failed'));
+    return () => {
+      accountCheck.current += 1;
+    };
+  }, [menuOpen, memberId]);
+
+  const openMembership = () => {
+    setMenuOpen(false);
+    navigation.navigate('Membership');
+  };
+
+  const openWallet = () => {
+    setMenuOpen(false);
+    navigation.navigate('Wallet');
+  };
+
+  const openSettings = () => {
+    setMenuOpen(false);
+    navigation.navigate('Account');
+  };
+
+  const confirmLogout = () => {
+    setMenuOpen(false);
+    Alert.alert('Log out', 'Are you sure you want to log out?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Log out',
+        style: 'destructive',
+        onPress: () => {
+          signOut().catch(() =>
+            Alert.alert('Unable to log out', 'Please try again.'),
+          );
+        },
+      },
+    ]);
+  };
+
+  return (
+    <View
+      style={[
+        styles.header,
+        banner ? styles.bannerHeader : styles.compactHeader,
+        {
+          height,
+          paddingTop: insets.top + (banner ? spacing.sm : 0),
+        },
+      ]}
+      onLayout={event => setHeaderHeight(event.nativeEvent.layout.height)}
+    >
+      {banner ? (
+        <>
+          <Image
+            source={brand.headerBanner}
+            style={[styles.banner, { width, height: imageHeight }]}
+            resizeMode="stretch"
+            accessible={false}
+          />
+          {/* Fades the banner's bottom edge into the category tabs below. */}
+          <Svg
+            style={styles.fade}
+            // One spare dp so rounding never leaves the last pixel column
+            // unfaded; the header clips the overflow.
+            width={Math.ceil(width) + 1}
+            height={FADE_HEIGHT}
+            pointerEvents="none"
+          >
+            <Defs>
+              <LinearGradient id="bannerFade" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={colors.surface} stopOpacity="0" />
+                <Stop
+                  offset="0.5"
+                  stopColor={colors.surface}
+                  stopOpacity="0.35"
+                />
+                <Stop offset="1" stopColor={colors.surface} stopOpacity="1" />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#bannerFade)" />
+          </Svg>
+          <Image
+            source={brand.logo}
+            style={styles.logo}
+            resizeMode="contain"
+            accessibilityRole="image"
+            accessibilityLabel={brand.name}
+          />
+          <Pressable
+            onPress={() => navigation.navigate('Search')}
+            style={styles.iconButton}
+            accessibilityRole="button"
+            accessibilityLabel="Search profiles"
+          >
+            <Search size={24} color={colors.text} />
+          </Pressable>
+        </>
+      ) : (
+        <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
+          {title}
+        </Text>
+      )}
+      <Pressable
+        onPress={() => {
+          setMenuOpen(false);
+          setNotificationsOpen(true);
+        }}
+        style={styles.iconButton}
+        accessibilityRole="button"
+        accessibilityLabel={
+          unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'
+        }
+        accessibilityState={{ expanded: notificationsOpen }}
+      >
+        <Bell size={24} color={colors.text} />
+        {unreadCount > 0 ? (
+          <View style={styles.unread} pointerEvents="none">
+            <Text style={styles.unreadText}>{unreadCount}</Text>
+          </View>
+        ) : null}
+      </Pressable>
+      <NotificationsPanel
+        visible={notificationsOpen}
+        onClose={() => setNotificationsOpen(false)}
+        top={headerHeight}
+      />
+      <Pressable
+        onPress={() => {
+          setNotificationsOpen(false);
+          setMenuOpen(true);
+        }}
+        style={styles.profileButton}
+        accessibilityRole="button"
+        accessibilityLabel="Open profile menu"
+        accessibilityState={{ expanded: menuOpen }}
+      >
+        <Avatar photo={user?.photo} />
+        <ChevronDown size={18} color={colors.text} />
+      </Pressable>
+
+      <Modal
+        visible={menuOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMenuOpen(false)}
+      >
+        <Pressable
+          style={styles.backdrop}
+          onPress={() => setMenuOpen(false)}
+          accessibilityRole="button"
+          accessibilityLabel="Close profile menu"
+        />
+        <View
+          style={[styles.menu, { top: insets.top + 60 }]}
+          accessibilityViewIsModal
+        >
+          <View style={styles.identity}>
+            <Avatar photo={user?.photo} />
+            <View style={styles.fill}>
+              <Text style={styles.name}>{user?.full_name || 'My Account'}</Text>
+              {user?.profile_id ? (
+                <Text style={styles.caption}>{user.profile_id}</Text>
+              ) : null}
+            </View>
+          </View>
+          <Pressable
+            style={styles.row}
+            onPress={openMembership}
+            accessibilityRole="button"
+            accessibilityLabel={`Membership plan ${planLabel(
+              user,
+            )}, ${status.text.toLowerCase()}`}
+            accessibilityHint="Opens your membership"
+          >
+            <View style={styles.fill}>
+              <Text style={styles.caption}>Membership plan</Text>
+              <Text style={styles.value}>{planLabel(user)}</Text>
+              <Text style={[styles.caption, STATUS_TONES[status.tone]]}>
+                {status.text}
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.textSecondary} />
+          </Pressable>
+          <Pressable
+            style={styles.row}
+            onPress={openWallet}
+            accessibilityRole="button"
+            accessibilityLabel={
+              walletBalance === null
+                ? 'Wallet'
+                : `Wallet balance ${formatMoney(walletBalance)}`
+            }
+            accessibilityHint="Opens your wallet"
+          >
+            <Wallet size={20} color={colors.text} />
+            <View style={styles.fill}>
+              <Text style={styles.caption}>Wallet balance</Text>
+              <Text style={styles.value}>
+                {walletBalance === null
+                  ? 'Open wallet'
+                  : formatMoney(walletBalance)}
+              </Text>
+            </View>
+            <ChevronRight size={18} color={colors.textSecondary} />
+          </Pressable>
+          <Pressable
+            style={styles.row}
+            onPress={openSettings}
+            accessibilityRole="button"
+          >
+            <Settings size={20} color={colors.text} />
+            <Text style={[styles.value, styles.fill]}>Settings</Text>
+          </Pressable>
+          <Pressable
+            style={styles.row}
+            onPress={confirmLogout}
+            accessibilityRole="button"
+          >
+            <LogOut size={20} color={colors.error} />
+            <Text style={[styles.value, styles.logout]}>Log out</Text>
+          </Pressable>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+function Avatar({ photo }) {
+  const uri = memberPhotoUrl(photo);
+  const [failed, setFailed] = useState(null);
+  return (
+    <View style={styles.avatar}>
+      {uri && failed !== uri ? (
+        <Image
+          source={{ uri }}
+          style={styles.avatarImage}
+          onError={() => setFailed(uri)}
+        />
+      ) : (
+        <User size={20} color={colors.textSecondary} />
+      )}
+    </View>
+  );
+}
+
+const FADE_HEIGHT = 32;
+
+const STATUS_TONES = {
+  success: { color: colors.success },
+  error: { color: colors.error },
+  muted: null,
+};
+
+// Layout only: the visual design is still to come.
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.lg,
+    backgroundColor: colors.surface,
+  },
+  // Logo and buttons sit on the banner's sky at the top; the mountains show
+  // below them.
+  bannerHeader: { alignItems: 'flex-start', overflow: 'hidden' },
+  compactHeader: {
+    alignItems: 'center',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
+  title: { ...typography.heading, flex: 1, color: colors.heading },
+  banner: { position: 'absolute', top: 0, left: 0 },
+  fade: { position: 'absolute', bottom: 0, left: 0 },
+  // Sized to the artwork (1017x314, as in BrandLogo) so it starts at the
+  // left edge; the auto margin keeps the buttons on the right. Width must be
+  // explicit: with only aspectRatio, Android uses the file's full size.
+  logo: { width: (44 * 1017) / 314, height: 44, marginRight: 'auto' },
+  iconButton: {
+    width: 44,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unread: {
+    position: 'absolute',
+    top: spacing.xs,
+    right: 2,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.primary,
+  },
+  unreadText: {
+    ...typography.caption,
+    lineHeight: 14,
+    color: colors.onPrimary,
+  },
+  profileButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: 48,
+  },
+  avatar: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.pill,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceSoft,
+  },
+  avatarImage: { width: '100%', height: '100%' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: colors.scrim },
+  menu: {
+    position: 'absolute',
+    right: spacing.lg,
+    width: 280,
+    maxWidth: '90%',
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surface,
+  },
+  identity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingBottom: spacing.md,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 50,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border,
+  },
+  fill: { flex: 1 },
+  name: { ...typography.label, color: colors.text },
+  caption: { ...typography.caption, color: colors.textSecondary },
+  value: { ...typography.label, color: colors.text },
+
+  logout: { flex: 1, color: colors.error },
+});

@@ -1,6 +1,6 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Bell, Heart, Search, User } from 'lucide-react-native';
+import { Activity, Heart, Search, User } from 'lucide-react-native';
 
 import ActivitiesScreen from '../screens/activities/ActivitiesScreen';
 import AccountScreen from '../screens/account/AccountScreen';
@@ -42,7 +42,7 @@ export default function MainTabs() {
       <Tab.Screen
         name="Activities"
         component={ActivitiesScreen}
-        options={{ tabBarIcon: tabIcon(Bell) }}
+        options={{ tabBarIcon: tabIcon(Activity) }}
       />
       <Tab.Screen
         name="Account"
