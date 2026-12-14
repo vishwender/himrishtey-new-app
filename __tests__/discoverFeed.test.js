@@ -101,19 +101,19 @@ test('planLabel and accountStatus describe the signed-in member', () => {
   expect(planLabel({ plan_id: '0' })).toBe('No plan');
   expect(planLabel({})).toBe('Plan unavailable');
   expect(accountStatus({ active: true })).toEqual({
-    text: 'Account active',
+    text: 'ACTIVE',
     tone: 'success',
   });
   expect(accountStatus({ active: false })).toEqual({
-    text: 'Account inactive',
+    text: 'INACTIVE',
     tone: 'error',
   });
   expect(accountStatus(null)).toEqual({
-    text: 'Checking account…',
+    text: 'Checking…',
     tone: 'muted',
   });
   expect(accountStatus('failed')).toEqual({
-    text: 'Account status unavailable',
+    text: 'Status unavailable',
     tone: 'muted',
   });
 });

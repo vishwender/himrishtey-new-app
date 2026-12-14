@@ -135,7 +135,7 @@ test('shows the empty message when there is nothing to remind', async () => {
   const screen = await render();
 
   await screen.press('Notifications');
-  expect(screen.texts()).toContain('You have no reminders right now.');
+  expect(screen.texts()).toContain('No new notifications.');
 });
 
 test('a profile check that returns no member counts as failed', async () => {
@@ -166,7 +166,7 @@ test('the compact header shows the title, the bell and the photo menu but no Sea
   expect(screen.find('Notifications, 2 unread')).toHaveLength(1);
 
   await screen.press('Open profile menu');
-  expect(screen.texts()).toContain('Membership plan');
+  expect(screen.texts()).not.toContain('Membership plan');
   await screen.press('Help & Support');
   expect(mockNavigate).toHaveBeenCalledWith('Help');
 
@@ -215,7 +215,7 @@ test('the photo menu plan row opens Membership', async () => {
   const screen = await render();
 
   await screen.press('Open profile menu');
-  await screen.press('Membership plan Gold, account active');
+  await screen.press('Membership plan Gold, active');
   expect(mockNavigate).toHaveBeenCalledWith('Membership');
 });
 
@@ -225,14 +225,14 @@ test('the photo menu shows whether the account is active, checked on every openi
 
   await screen.press('Open profile menu');
   expect(getAccountStatus).toHaveBeenCalledTimes(1);
-  expect(screen.texts()).toContain('Account active');
+  expect(screen.texts()).toContain('ACTIVE');
 
   await screen.press('Close profile menu');
   getAccountStatus.mockResolvedValue({ active: false });
   await screen.press('Open profile menu');
   expect(getAccountStatus).toHaveBeenCalledTimes(2);
-  expect(screen.texts()).toContain('Account inactive');
-  expect(screen.texts()).not.toContain('Account active');
+  expect(screen.texts()).toContain('INACTIVE');
+  expect(screen.texts().split(' | ')).not.toContain('ACTIVE');
 });
 
 test('the account status shows checking, then unavailable if the check fails', async () => {
@@ -241,9 +241,9 @@ test('the account status shows checking, then unavailable if the check fails', a
   const screen = await render();
 
   await screen.press('Open profile menu');
-  expect(screen.texts()).toContain('Checking account…');
+  expect(screen.texts()).toContain('Checking…');
   await act(async () => fail({ message: 'offline' }));
-  expect(screen.texts()).toContain('Account status unavailable');
+  expect(screen.texts()).toContain('Status unavailable');
 });
 
 test('a check that finishes after the menu closed is ignored', async () => {
@@ -258,8 +258,8 @@ test('a check that finishes after the menu closed is ignored', async () => {
   getAccountStatus.mockReturnValueOnce(new Promise(() => {}));
   await screen.press('Open profile menu');
   await act(async () => finish({ active: false }));
-  expect(screen.texts()).toContain('Checking account…');
-  expect(screen.texts()).not.toContain('Account inactive');
+  expect(screen.texts()).toContain('Checking…');
+  expect(screen.texts()).not.toContain('INACTIVE');
 });
 
 test('the photo menu shows the wallet balance and opens Wallet', async () => {

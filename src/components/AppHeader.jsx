@@ -16,6 +16,7 @@ import {
   Bell,
   ChevronDown,
   ChevronRight,
+  Crown,
   LifeBuoy,
   LogOut,
   Settings,
@@ -34,6 +35,7 @@ import {
   brand,
   colors,
   ICON_ROLES,
+  ICON_TONES,
   iconColor,
   radius,
   spacing,
@@ -253,13 +255,19 @@ export default function AppHeader({ variant = 'compact', title }) {
             )}, ${status.text.toLowerCase()}`}
             accessibilityHint="Opens your membership"
           >
-            <View style={styles.fill}>
-              <Text style={styles.caption}>Membership plan</Text>
-              <Text style={styles.value}>{planLabel(user)}</Text>
-              <Text style={[styles.caption, STATUS_TONES[status.tone]]}>
-                {status.text}
-              </Text>
-            </View>
+            <Crown size={20} color={iconColor(Crown)} />
+            <Text style={[styles.value, styles.fill]} numberOfLines={1}>
+              {planLabel(user)}
+            </Text>
+            {status.tone === 'muted' ? (
+              <Text style={styles.caption}>{status.text}</Text>
+            ) : (
+              <View style={[styles.statusPill, STATUS_PILLS[status.tone]]}>
+                <Text style={[styles.statusText, STATUS_TONES[status.tone]]}>
+                  {status.text}
+                </Text>
+              </View>
+            )}
             <ChevronRight size={18} color={ICON_ROLES.navigation} />
           </Pressable>
           <Pressable
@@ -338,6 +346,12 @@ const STATUS_TONES = {
   success: { color: colors.success },
   error: { color: colors.error },
   muted: null,
+};
+
+// The ACTIVE / INACTIVE pill: a pale green or red fill.
+const STATUS_PILLS = {
+  success: { backgroundColor: ICON_TONES.verified.soft },
+  error: { backgroundColor: colors.errorSoft },
 };
 
 // Layout only: the visual design is still to come.
@@ -430,6 +444,12 @@ const styles = StyleSheet.create({
   name: { ...typography.label, color: colors.text },
   caption: { ...typography.caption, color: colors.textSecondary },
   value: { ...typography.label, color: colors.text },
+  statusPill: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+  },
+  statusText: { ...typography.caption, fontFamily: brand.fonts.semibold },
 
   logout: { flex: 1, color: colors.error },
 });

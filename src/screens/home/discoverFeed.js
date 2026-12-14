@@ -171,17 +171,18 @@ export function planLabel(user) {
   return String(user.plan_id).trim() === '0' ? 'No plan' : 'Plan unavailable';
 }
 
-// The account status line in the header's photo menu, from the
+// The account status beside the plan in the header's photo menu, from the
 // getAccountStatus check: null while checking, 'failed', or {active}.
-// Returns {text, tone: 'success' | 'error' | 'muted'}.
+// Returns {text, tone: 'success' | 'error' | 'muted'}: ACTIVE and INACTIVE
+// show as a green or red pill, the others as grey text.
 export function accountStatus(check) {
   if (check === null || check === undefined) {
-    return { text: 'Checking account…', tone: 'muted' };
+    return { text: 'Checking…', tone: 'muted' };
   }
   if (typeof check?.active !== 'boolean') {
-    return { text: 'Account status unavailable', tone: 'muted' };
+    return { text: 'Status unavailable', tone: 'muted' };
   }
   return check.active
-    ? { text: 'Account active', tone: 'success' }
-    : { text: 'Account inactive', tone: 'error' };
+    ? { text: 'ACTIVE', tone: 'success' }
+    : { text: 'INACTIVE', tone: 'error' };
 }

@@ -161,9 +161,7 @@ export default function NotificationsPanel({ visible, onClose, top = 0 }) {
                 </Pressable>
               ))}
               {!loading && !errors.length && !items.length ? (
-                <Text style={styles.empty}>
-                  You have no reminders right now.
-                </Text>
+                <Text style={styles.empty}>No new notifications.</Text>
               ) : null}
             </ScrollView>
           ) : null}
