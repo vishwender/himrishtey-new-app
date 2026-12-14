@@ -18,17 +18,55 @@ import {
 
 const AuthContext = createContext(null);
 
+// How long sign out waits for its before-sign-out work (e.g. removing this
+// phone's push token from the backend) before going ahead anyway.
+const BEFORE_SIGN_OUT_TIMEOUT_MS = 3000;
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   // Bumped on every sign in / sign out so stale async work is ignored.
   const sessionVersion = useRef(0);
 
+  // Work to run while the session is still valid, just before signing out
+  // (addBeforeSignOut). Failures and slow work never block sign out.
+  const beforeSignOut = useRef(new Set());
+  const signingOut = useRef(false);
+
+  const addBeforeSignOut = useCallback(task => {
+    beforeSignOut.current.add(task);
+    return () => beforeSignOut.current.delete(task);
+  }, []);
+
   const signOut = useCallback(async () => {
-    sessionVersion.current += 1;
-    setAuthToken(null);
-    setUser(null);
-    await clearSession();
+    // A 401 from the before-sign-out work calls signOut again: ignore it.
+    if (signingOut.current) {
+      return;
+    }
+    signingOut.current = true;
+    try {
+      const tasks = [...beforeSignOut.current].map(task =>
+        Promise.resolve()
+          .then(task)
+          .catch(() => {}),
+      );
+      if (tasks.length) {
+        let timer;
+        await Promise.race([
+          Promise.all(tasks),
+          new Promise(resolve => {
+            timer = setTimeout(resolve, BEFORE_SIGN_OUT_TIMEOUT_MS);
+          }),
+        ]);
+        clearTimeout(timer);
+      }
+      sessionVersion.current += 1;
+      setAuthToken(null);
+      setUser(null);
+      await clearSession();
+    } finally {
+      signingOut.current = false;
+    }
   }, []);
 
   useEffect(() => {
@@ -116,8 +154,16 @@ export function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, signIn, signOut, refreshUser, updateUser }),
-    [user, loading, signIn, signOut, refreshUser, updateUser],
+    () => ({
+      user,
+      loading,
+      signIn,
+      signOut,
+      refreshUser,
+      updateUser,
+      addBeforeSignOut,
+    }),
+    [user, loading, signIn, signOut, refreshUser, updateUser, addBeforeSignOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

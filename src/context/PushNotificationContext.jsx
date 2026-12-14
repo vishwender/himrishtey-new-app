@@ -1,0 +1,230 @@
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  getInitialNotification,
+  getMessaging,
+  onMessage,
+  onNotificationOpenedApp,
+  onTokenRefresh,
+} from '@react-native-firebase/messaging';
+import notifee, { EventType } from '@notifee/react-native';
+
+import { registerDevice, unregisterDevice } from '../api/devicesApi';
+import { navigationRef } from '../navigation/navigationRef';
+import {
+  forgetDeviceToken,
+  getDeviceToken,
+  isPushAvailable,
+  loadPushEnabled,
+  pushRoute,
+  requestPushPermission,
+  savePushEnabled,
+  showForegroundNotification,
+} from '../services/pushNotifications';
+import { useAuth } from './AuthContext';
+
+const EMPTY = {
+  available: false,
+  enabled: false,
+  setEnabled: () => Promise.resolve(),
+};
+
+const PushNotificationContext = createContext(EMPTY);
+
+// Push notifications for the signed-in member (Firebase). With push on
+// (Settings, saved per account; on by default) it asks for permission,
+// sends this phone's token to the backend (registerDevice) and again when
+// Firebase replaces it, and removes it before sign out (addBeforeSignOut)
+// or when turned off. Messages arriving while the app is open are shown
+// with Notifee; a tapped notification opens its screen (pushRoute) once
+// someone is signed in and navigation is ready. Without Firebase in the
+// build (no google-services.json) it does nothing.
+export function PushNotificationProvider({ children }) {
+  const { user, addBeforeSignOut } = useAuth();
+  const memberId = user?.id ?? null;
+  const available = useMemo(() => isPushAvailable(), []);
+  const [enabled, setEnabledState] = useState(false);
+  const token = useRef(null);
+  const version = useRef(0);
+  // A tapped notification's screen, kept until it can be opened.
+  const pending = useRef(null);
+
+  const openPending = useCallback(() => {
+    const route = pending.current;
+    if (!route || memberId == null || !navigationRef.isReady()) {
+      return;
+    }
+    pending.current = null;
+    navigationRef.navigate(route.name, route.params);
+  }, [memberId]);
+
+  const openFromData = useCallback(
+    data => {
+      const route = pushRoute(data);
+      if (route) {
+        pending.current = route;
+        openPending();
+      }
+    },
+    [openPending],
+  );
+
+  // Registers this phone for the member; quietly does nothing when not
+  // allowed or offline (it tries again on the next sign in or launch).
+  const register = useCallback(async current => {
+    try {
+      if (!(await requestPushPermission())) {
+        return;
+      }
+      const next = await getDeviceToken();
+      if (!next || current !== version.current) {
+        return;
+      }
+      token.current = next;
+      await registerDevice(next);
+    } catch {
+      // Not registered this time.
+    }
+  }, []);
+
+  const unregister = useCallback(async () => {
+    const current = token.current;
+    token.current = null;
+    if (!current) {
+      return;
+    }
+    try {
+      await unregisterDevice(current);
+    } catch {
+      // The backend drops tokens Firebase reports as no longer valid.
+    }
+    try {
+      await forgetDeviceToken();
+    } catch {
+      // Nothing more to do.
+    }
+  }, []);
+
+  // Each account: load its choice and register when push is on.
+  useEffect(() => {
+    version.current += 1;
+    const current = version.current;
+    setEnabledState(false);
+    if (!available || memberId == null) {
+      return undefined;
+    }
+    loadPushEnabled(memberId).then(on => {
+      if (current !== version.current) {
+        return;
+      }
+      setEnabledState(on);
+      if (on) {
+        register(current);
+      }
+    });
+    return () => {
+      version.current += 1;
+    };
+  }, [available, memberId, register]);
+
+  // Firebase may replace the token at any time: send the new one.
+  useEffect(() => {
+    if (!available || memberId == null || !enabled) {
+      return undefined;
+    }
+    return onTokenRefresh(getMessaging(), next => {
+      token.current = next;
+      registerDevice(next).catch(() => {});
+    });
+  }, [available, memberId, enabled]);
+
+  // Remove this phone's token while the session is still valid.
+  useEffect(() => {
+    if (!available || !addBeforeSignOut) {
+      return undefined;
+    }
+    return addBeforeSignOut(unregister);
+  }, [available, addBeforeSignOut, unregister]);
+
+  // Messages and taps.
+  useEffect(() => {
+    if (!available) {
+      return undefined;
+    }
+    const messaging = getMessaging();
+    const stopMessages = onMessage(messaging, message => {
+      showForegroundNotification(message).catch(() => {});
+    });
+    const stopOpened = onNotificationOpenedApp(messaging, message =>
+      openFromData(message?.data),
+    );
+    const stopNotifee = notifee.onForegroundEvent(({ type, detail }) => {
+      if (type === EventType.PRESS) {
+        openFromData(detail?.notification?.data);
+      }
+    });
+    getInitialNotification(messaging)
+      .then(message => message && openFromData(message.data))
+      .catch(() => {});
+    return () => {
+      stopMessages();
+      stopOpened();
+      stopNotifee();
+    };
+  }, [available, openFromData]);
+
+  // A notification tapped before sign in or before navigation was ready.
+  useEffect(() => {
+    if (memberId == null) {
+      return undefined;
+    }
+    openPending();
+    const timer = setInterval(() => {
+      if (!pending.current || navigationRef.isReady()) {
+        openPending();
+        clearInterval(timer);
+      }
+    }, 300);
+    return () => clearInterval(timer);
+  }, [memberId, openPending]);
+
+  const setEnabled = useCallback(
+    async on => {
+      if (!available || memberId == null) {
+        return;
+      }
+      setEnabledState(on);
+      await savePushEnabled(memberId, on);
+      if (on) {
+        await register(version.current);
+      } else {
+        await unregister();
+      }
+    },
+    [available, memberId, register, unregister],
+  );
+
+  const value = useMemo(
+    () => (memberId == null ? EMPTY : { available, enabled, setEnabled }),
+    [memberId, available, enabled, setEnabled],
+  );
+
+  return (
+    <PushNotificationContext.Provider value={value}>
+      {children}
+    </PushNotificationContext.Provider>
+  );
+}
+
+// {available: Firebase is set up, enabled: push on for this account,
+// setEnabled(on)}.
+export function usePushNotifications() {
+  return useContext(PushNotificationContext);
+}

@@ -55,6 +55,7 @@ export const ICON_GROUPS = {
   Settings: 'settings',
   Share2: 'share',
   Info: 'help',
+  BellRing: 'help',
   LifeBuoy: 'help',
   Lock: 'security',
   KeyRound: 'security',

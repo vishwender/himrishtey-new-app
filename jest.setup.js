@@ -68,3 +68,37 @@ jest.mock('react-native-device-info', () => ({
   __esModule: true,
   default: { getVersion: () => '1.0', getBuildNumber: () => '1' },
 }));
+
+// Firebase and Notifee (push notifications): not set up by default
+// (getApps() is empty); tests can return an app and drive the listeners.
+jest.mock('@react-native-firebase/app', () => ({
+  getApps: jest.fn(() => []),
+}));
+jest.mock('@react-native-firebase/messaging', () => ({
+  AuthorizationStatus: {
+    NOT_DETERMINED: -1,
+    DENIED: 0,
+    AUTHORIZED: 1,
+    PROVISIONAL: 2,
+  },
+  getMessaging: jest.fn(() => ({})),
+  getToken: jest.fn(async () => 'device-token'),
+  deleteToken: jest.fn(async () => {}),
+  requestPermission: jest.fn(async () => 1),
+  onMessage: jest.fn(() => () => {}),
+  onNotificationOpenedApp: jest.fn(() => () => {}),
+  onTokenRefresh: jest.fn(() => () => {}),
+  getInitialNotification: jest.fn(async () => null),
+  setBackgroundMessageHandler: jest.fn(),
+}));
+jest.mock('@notifee/react-native', () => ({
+  __esModule: true,
+  default: {
+    createChannel: jest.fn(async ({ id }) => id),
+    displayNotification: jest.fn(async () => 'notification-id'),
+    onForegroundEvent: jest.fn(() => () => {}),
+    onBackgroundEvent: jest.fn(),
+  },
+  AndroidImportance: { HIGH: 4 },
+  EventType: { DISMISSED: 0, PRESS: 1 },
+}));

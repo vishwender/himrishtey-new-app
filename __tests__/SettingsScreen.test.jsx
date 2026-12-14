@@ -27,6 +27,11 @@ jest.mock('../src/context/NotificationContext', () => ({
   }),
 }));
 
+const mockPush = { available: false, enabled: false, setEnabled: jest.fn() };
+jest.mock('../src/context/PushNotificationContext', () => ({
+  usePushNotifications: () => mockPush,
+}));
+
 const { act } = ReactTestRenderer;
 
 let mounted;
@@ -35,6 +40,9 @@ beforeEach(() => {
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   mockSetReminderEnabled.mockResolvedValue();
   mockSignOut.mockResolvedValue();
+  mockPush.available = false;
+  mockPush.enabled = false;
+  mockPush.setEnabled.mockResolvedValue();
 });
 afterEach(() => {
   act(() => mounted?.unmount());
@@ -112,10 +120,11 @@ test('reminder switches show and change the saved choice', async () => {
   expect(
     switches.map(s => [s.props.accessibilityLabel, s.props.value]),
   ).toEqual([
+    ['Push notifications', false],
     ['Low wallet balance', true],
     ['Membership expiry', false],
   ]);
-  await act(async () => switches[1].props.onValueChange(true));
+  await act(async () => switches[2].props.onValueChange(true));
   expect(mockSetReminderEnabled).toHaveBeenCalledWith('membershipExpiry', true);
 });
 
@@ -123,7 +132,7 @@ test('a reminder choice that cannot be saved says so', async () => {
   mockSetReminderEnabled.mockRejectedValue(new Error('disk'));
   const screen = await render();
   await act(async () =>
-    screen.root.findAllByType(Switch)[0].props.onValueChange(false),
+    screen.root.findAllByType(Switch)[1].props.onValueChange(false),
   );
   expect(Alert.alert.mock.calls[0][0]).toBe('Setting not saved');
 });
@@ -134,7 +143,7 @@ test('Share the App shares the Play Store link', async () => {
   await screen.press('Share the App');
   expect(Share.share).toHaveBeenCalledWith({
     message: expect.stringContaining(
-      'https://play.google.com/store/apps/details?id=com.himshaadi',
+      'https://play.google.com/store/apps/details?id=com.app.himrishtey',
     ),
   });
 });
@@ -182,7 +191,7 @@ describe('Rate the App', () => {
     expect(screen.texts()).toContain('Thank you for rating us.');
     await screen.press('Rate on Play Store');
     expect(Linking.openURL).toHaveBeenCalledWith(
-      'https://play.google.com/store/apps/details?id=com.himshaadi',
+      'https://play.google.com/store/apps/details?id=com.app.himrishtey',
     );
     await screen.press('Done');
     expect(screen.texts()).not.toContain('Thank you for rating us.');
@@ -207,4 +216,29 @@ describe('Rate the App', () => {
     expect(text).toContain('The description field is required.');
     expect(text).not.toContain('The given data was invalid.');
   });
+});
+
+test('push notifications: off and disabled until Firebase is set up', async () => {
+  const screen = await render();
+  const push = screen.root.findAllByType(Switch)[0];
+  expect(push.props.disabled).toBe(true);
+  expect(push.props.value).toBe(false);
+  expect(screen.texts()).toContain(
+    'Not available in this version of the app yet',
+  );
+});
+
+test('push notifications: the switch turns push on and off', async () => {
+  mockPush.available = true;
+  mockPush.enabled = true;
+  const screen = await render();
+  const push = screen.root.findAllByType(Switch)[0];
+  expect(push.props.disabled).toBe(false);
+  expect(push.props.value).toBe(true);
+  expect(screen.texts()).toContain(
+    'Alerts on this phone, even when the app is closed',
+  );
+  await act(async () => push.props.onValueChange(false));
+  expect(mockPush.setEnabled).toHaveBeenCalledWith(false);
+  expect(mockSetReminderEnabled).not.toHaveBeenCalled();
 });

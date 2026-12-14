@@ -39,8 +39,16 @@ export const SETTINGS_SECTIONS = [
   },
   {
     title: 'Notifications',
-    // Switches for the in-app reminders (keys of DEFAULT_REMINDER_PREFS).
+    // Switches: push notifications on this phone ('push'), then the in-app
+    // reminders (keys of DEFAULT_REMINDER_PREFS).
     switches: [
+      {
+        key: 'push',
+        icon: 'bell',
+        title: 'Push notifications',
+        subtitle: 'Alerts on this phone, even when the app is closed',
+        unavailable: 'Not available in this version of the app yet',
+      },
       {
         key: 'lowWallet',
         icon: 'wallet',

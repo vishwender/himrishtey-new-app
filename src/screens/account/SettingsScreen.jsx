@@ -4,6 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import DeviceInfo from 'react-native-device-info';
 import {
   BadgeCheck,
+  BellRing,
   Crown,
   Eye,
   FileText,
@@ -23,6 +24,7 @@ import AccountRow from '../../components/account/AccountRow';
 import RateAppSheet from '../../components/account/RateAppSheet';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
+import { usePushNotifications } from '../../context/PushNotificationContext';
 import {
   colors,
   iconColor,
@@ -50,6 +52,7 @@ const ICONS = {
   logout: LogOut,
   wallet: Wallet,
   crown: Crown,
+  bell: BellRing,
 };
 
 // Settings, from the header photo menu and the Account tab's Settings row:
@@ -62,6 +65,7 @@ export default function SettingsScreen() {
   const navigation = useNavigation();
   const { signOut } = useAuth();
   const { prefs, setReminderEnabled } = useNotifications();
+  const push = usePushNotifications();
   const [rating, setRating] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const version = versionLabel(
@@ -96,7 +100,32 @@ export default function SettingsScreen() {
     }
   };
 
+  // A switch's state: push notifications, or one of the reminders.
+  const switchState = item =>
+    item.key === 'push'
+      ? {
+          on: push.available && push.enabled,
+          disabled: !push.available,
+          subtitle: push.available ? item.subtitle : item.unavailable,
+        }
+      : {
+          on: prefs?.[item.key] !== false,
+          disabled: false,
+          subtitle: item.subtitle,
+        };
+
   const toggle = async (key, enabled) => {
+    if (key === 'push') {
+      try {
+        await push.setEnabled(enabled);
+      } catch {
+        Alert.alert(
+          'Setting not saved',
+          'Push notifications could not be changed. Please try again.',
+        );
+      }
+      return;
+    }
     try {
       await setReminderEnabled(key, enabled);
     } catch {
@@ -171,22 +200,23 @@ export default function SettingsScreen() {
                 ) : null}
                 <View style={styles.fill}>
                   <Text style={styles.label}>{item.title}</Text>
-                  <Text style={styles.caption}>{item.subtitle}</Text>
+                  <Text style={styles.caption}>
+                    {switchState(item).subtitle}
+                  </Text>
                 </View>
                 <Switch
-                  value={prefs?.[item.key] !== false}
+                  value={switchState(item).on}
+                  disabled={switchState(item).disabled}
                   onValueChange={value => toggle(item.key, value)}
                   trackColor={{
                     false: colors.border,
                     true: colors.primarySoft,
                   }}
                   thumbColor={
-                    prefs?.[item.key] !== false
-                      ? colors.primary
-                      : colors.surfaceSoft
+                    switchState(item).on ? colors.primary : colors.surfaceSoft
                   }
                   accessibilityLabel={item.title}
-                  accessibilityHint={item.subtitle}
+                  accessibilityHint={switchState(item).subtitle}
                 />
               </View>
             ))}

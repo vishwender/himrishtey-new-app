@@ -27,6 +27,7 @@ test('sections and what each row does', () => {
     'logout',
   ]);
   expect(SETTINGS_SECTIONS[1].switches.map(item => item.key)).toEqual([
+    'push',
     'lowWallet',
     'membershipExpiry',
   ]);
@@ -34,7 +35,7 @@ test('sections and what each row does', () => {
 
 test('share message names the brand and the Play Store listing', () => {
   expect(shareAppMessage()).toBe(
-    'Find your life partner on HimRishtey. Download the app: https://play.google.com/store/apps/details?id=com.himshaadi',
+    'Find your life partner on HimRishtey. Download the app: https://play.google.com/store/apps/details?id=com.app.himrishtey',
   );
 });
 

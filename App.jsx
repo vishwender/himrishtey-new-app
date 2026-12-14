@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AuthProvider } from './src/context/AuthContext';
 import { NotificationProvider } from './src/context/NotificationContext';
+import { PushNotificationProvider } from './src/context/PushNotificationContext';
 import AppNavigator from './src/navigation/AppNavigator';
 import { colors } from './src/theme';
 
@@ -13,7 +14,9 @@ export default function App() {
       <StatusBar barStyle="dark-content" backgroundColor={colors.background} />
       <AuthProvider>
         <NotificationProvider>
-          <AppNavigator />
+          <PushNotificationProvider>
+            <AppNavigator />
+          </PushNotificationProvider>
         </NotificationProvider>
       </AuthProvider>
     </SafeAreaProvider>

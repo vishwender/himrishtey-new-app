@@ -35,6 +35,7 @@ import BandHeader from '../components/BandHeader';
 import LoadingOverlay from '../components/LoadingOverlay';
 import { brand, colors } from '../theme';
 import MainTabs from './MainTabs';
+import { navigationRef } from './navigationRef';
 
 const Stack = createNativeStackNavigator();
 
@@ -79,7 +80,7 @@ export default function AppNavigator() {
 // out, so their fade applies to exactly those two moments.
 function AppStack({ user }) {
   return (
-    <NavigationContainer theme={navigationTheme}>
+    <NavigationContainer ref={navigationRef} theme={navigationTheme}>
       <Stack.Navigator
         screenOptions={{
           headerTintColor: colors.text,

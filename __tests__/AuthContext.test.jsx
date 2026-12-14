@@ -71,3 +71,48 @@ test('updateUser does nothing when signed out', async () => {
   ReactTestRenderer.act(() => auth().updateUser(summary));
   expect(auth().user).toBeNull();
 });
+
+test('signOut runs before-sign-out work first, even when it fails', async () => {
+  getCurrentMember.mockResolvedValue(summary);
+  const auth = await renderAuth();
+  await ReactTestRenderer.act(() => auth().signIn('token', summary));
+
+  const seen = [];
+  const remove = auth().addBeforeSignOut(async () => {
+    seen.push(auth().user ? 'signed in' : 'signed out');
+  });
+  auth().addBeforeSignOut(async () => {
+    throw new Error('offline');
+  });
+  await ReactTestRenderer.act(() => auth().signOut());
+
+  expect(seen).toEqual(['signed in']);
+  expect(auth().user).toBeNull();
+  remove();
+});
+
+test('slow before-sign-out work does not hold sign out for long', async () => {
+  jest.useFakeTimers();
+  try {
+    getCurrentMember.mockResolvedValue(summary);
+    const auth = await renderAuth();
+    await ReactTestRenderer.act(() => auth().signIn('token', summary));
+    auth().addBeforeSignOut(() => new Promise(() => {}));
+
+    let done = false;
+    ReactTestRenderer.act(() => {
+      auth()
+        .signOut()
+        .then(() => {
+          done = true;
+        });
+    });
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(3000);
+    });
+    expect(done).toBe(true);
+    expect(auth().user).toBeNull();
+  } finally {
+    jest.useRealTimers();
+  }
+});
