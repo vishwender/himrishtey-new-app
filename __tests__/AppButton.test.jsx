@@ -41,6 +41,27 @@ test('hides the icon while loading', () => {
   act(() => r.unmount());
 });
 
+test('iconFilled draws the icon solid in its colour; off by default', () => {
+  const plain = render(<AppButton title="Shortlist" icon={TestIcon} />);
+  expect(plain.root.findByProps({ testID: 'button-icon' }).props.fill).toBe(
+    'none',
+  );
+  act(() => plain.unmount());
+
+  const filled = render(
+    <AppButton
+      title="Shortlisted"
+      icon={TestIcon}
+      variant="secondary"
+      iconFilled
+    />,
+  );
+  expect(filled.root.findByProps({ testID: 'button-icon' }).props.fill).toBe(
+    colors.primary,
+  );
+  act(() => filled.unmount());
+});
+
 test('a button without an icon still shows its title', () => {
   const r = render(<AppButton title="Back" />);
   expect(r.root.findAllByProps({ testID: 'button-icon' })).toHaveLength(0);

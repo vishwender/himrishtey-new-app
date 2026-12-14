@@ -172,7 +172,7 @@ test('the compact header shows the title, the bell and the photo menu but no Sea
 
   await screen.press('Open profile menu');
   await screen.press('Settings');
-  expect(mockNavigate).toHaveBeenCalledWith('Account');
+  expect(mockNavigate).toHaveBeenCalledWith('Settings');
 });
 
 test('the low-balance reminder opens Wallet', async () => {
@@ -285,4 +285,39 @@ test('signed out it provides nothing and makes no calls', async () => {
   mounted = renderer;
   expect(getWallet).not.toHaveBeenCalled();
   expect(notifications.items).toEqual([]);
+});
+
+test('reminders turned off in Settings are left out and the choice is saved', async () => {
+  const AsyncStorage =
+    require('@react-native-async-storage/async-storage').default;
+  await AsyncStorage.clear();
+  await render();
+  expect(notifications.items.map(item => item.id)).toEqual([
+    'low-wallet',
+    'membership-2026-12-15',
+  ]);
+  expect(notifications.prefs).toEqual({
+    lowWallet: true,
+    membershipExpiry: true,
+  });
+
+  await act(async () => notifications.setReminderEnabled('lowWallet', false));
+  expect(notifications.items.map(item => item.id)).toEqual([
+    'membership-2026-12-15',
+  ]);
+  expect(notifications.unreadCount).toBe(1);
+  expect(JSON.parse(await AsyncStorage.getItem('reminderPrefs:1'))).toEqual({
+    lowWallet: false,
+    membershipExpiry: true,
+  });
+
+  // A new session for the same account reads the saved choice.
+  act(() => mounted.unmount());
+  mounted = null;
+  await render();
+  expect(notifications.prefs.lowWallet).toBe(false);
+  expect(notifications.items.map(item => item.id)).toEqual([
+    'membership-2026-12-15',
+  ]);
+  await AsyncStorage.clear();
 });

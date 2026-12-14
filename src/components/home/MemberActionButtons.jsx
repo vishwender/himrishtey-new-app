@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Bookmark, BookmarkCheck, BookmarkX, Send, X } from 'lucide-react-native';
+import { Bookmark, BookmarkX, Send, X } from 'lucide-react-native';
 
 import AppButton from '../AppButton';
 import { spacing } from '../../theme';
@@ -24,12 +24,11 @@ export default function MemberActionButtons({
   const interest = interestAction(state?.interestStatus);
   const shortlist = shortlistAction(Boolean(state?.shortlisted));
   const removing = shortlist.action === 'remove';
-  const shortlistLabel = removing && removeLabel ? removeLabel : shortlist.label;
-  const shortlistIcon = removing
-    ? removeLabel
-      ? BookmarkX
-      : BookmarkCheck
-    : Bookmark;
+  const shortlistLabel =
+    removing && removeLabel ? removeLabel : shortlist.label;
+  // Shortlisted: a filled bookmark; Shortlist an outline one.
+  const shortlistIcon = removing && removeLabel ? BookmarkX : Bookmark;
+  const shortlistFilled = removing && !removeLabel;
 
   return (
     <View style={[styles.actions, style]}>
@@ -44,6 +43,7 @@ export default function MemberActionButtons({
       <AppButton
         title={shortlistLabel}
         icon={shortlistIcon}
+        iconFilled={shortlistFilled}
         variant="secondary"
         onPress={onShortlist}
         disabled={busy}

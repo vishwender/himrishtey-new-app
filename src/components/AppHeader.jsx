@@ -37,7 +37,7 @@ import { brand, colors, radius, spacing, typography } from '../theme';
 // the notifications bell (unread count; opens NotificationsPanel below the
 // header) and the member's photo, which opens a menu with their name,
 // profile ID, plan with the account status (opens Membership), wallet balance (opens Wallet),
-// Help & Support, Settings (the Account tab) and Log out.
+// Help & Support, Settings and Log out.
 //
 // - variant="banner" (Discover): the logo over brand.headerBanner.
 // - variant="compact" (other tabs): the screen's title on a plain bar.
@@ -99,7 +99,7 @@ export default function AppHeader({ variant = 'compact', title }) {
 
   const openSettings = () => {
     setMenuOpen(false);
-    navigation.navigate('Account');
+    navigation.navigate('Settings');
   };
 
   const confirmLogout = () => {

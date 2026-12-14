@@ -330,7 +330,7 @@ test('the header has no Search button; the menu shows the plan', async () => {
   await screen.press('button', 'Open profile menu');
   expect(screen.texts()).toContain('No plan');
   await screen.press('button', 'Settings');
-  expect(mockNavigate).toHaveBeenCalledWith('Account');
+  expect(mockNavigate).toHaveBeenCalledWith('Settings');
 });
 
 test('tapping a card opens the member profile', async () => {

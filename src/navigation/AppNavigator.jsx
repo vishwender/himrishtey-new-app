@@ -10,6 +10,7 @@ import HelpScreen from '../screens/account/HelpScreen';
 import InformationScreen from '../screens/account/InformationScreen';
 import ProfileVerificationScreen from '../screens/account/ProfileVerificationScreen';
 import ProfileVisibilityScreen from '../screens/account/ProfileVisibilityScreen';
+import SettingsScreen from '../screens/account/SettingsScreen';
 import ActivityProfilesScreen from '../screens/activities/ActivityProfilesScreen';
 import InterestsScreen from '../screens/activities/InterestsScreen';
 import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
@@ -121,6 +122,11 @@ function AppStack({ user }) {
             <Stack.Screen
               name="MembershipPlans"
               component={MembershipPlansScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="Settings"
+              component={SettingsScreen}
               options={plainHeader}
             />
             <Stack.Screen

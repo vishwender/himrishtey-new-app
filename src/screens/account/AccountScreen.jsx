@@ -18,6 +18,7 @@ import {
   Lock,
   LogOut,
   Pencil,
+  Settings,
   Trash2,
   User,
   UserRound,
@@ -48,6 +49,7 @@ const ICONS = {
   wallet: Wallet,
   eye: Eye,
   delete: Trash2,
+  settings: Settings,
 };
 
 // Account tab ("My Account"): the old app's structure awaiting redesign.

@@ -200,12 +200,19 @@ test('shortlist toggles on and off', async () => {
   removeShortlist.mockResolvedValue(false);
   const screen = await renderScreen();
 
+  // The bookmark is an outline until shortlisted, then solid.
+  const bookmarkFill = label =>
+    screen.find(label).find(n => n.type?.displayName === 'Bookmark').props.fill;
+  expect(bookmarkFill('Shortlist')).toBe('none');
+
   await screen.press('Shortlist');
   expect(addShortlist).toHaveBeenCalledWith(7);
   expect(screen.texts()).toContain('Shortlisted');
+  expect(bookmarkFill('Shortlisted')).not.toBe('none');
 
   await screen.press('Shortlisted');
   expect(removeShortlist).toHaveBeenCalledWith(7);
+  expect(bookmarkFill('Shortlist')).toBe('none');
   expect(events).toEqual([
     { memberId: '7', acted: true },
     { memberId: '7', acted: false },

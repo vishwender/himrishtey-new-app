@@ -10,10 +10,12 @@ import {
 import { colors, radius, spacing, typography } from '../theme';
 
 // variant: 'primary' (filled crimson) or 'secondary' (crimson outline).
-// icon is an optional lucide icon component shown before the title.
+// icon is an optional lucide icon component shown before the title;
+// iconFilled draws it solid (for an on state, e.g. Shortlisted).
 export default function AppButton({
   title,
   icon: Icon,
+  iconFilled = false,
   onPress,
   variant = 'primary',
   loading = false,
@@ -48,6 +50,13 @@ export default function AppButton({
             <Icon
               size={18}
               color={isPrimary ? colors.onPrimary : colors.primary}
+              fill={
+                iconFilled
+                  ? isPrimary
+                    ? colors.onPrimary
+                    : colors.primary
+                  : 'none'
+              }
             />
           ) : null}
           <Text

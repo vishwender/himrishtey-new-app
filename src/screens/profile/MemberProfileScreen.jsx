@@ -12,7 +12,6 @@ import {
 } from 'react-native';
 import {
   Bookmark,
-  BookmarkCheck,
   Briefcase,
   Check,
   Flag,
@@ -297,7 +296,8 @@ export default function MemberProfileScreen({ route }) {
       />
       <AppButton
         title={shortlist.value ? 'Shortlisted' : 'Shortlist'}
-        icon={shortlist.value ? BookmarkCheck : Bookmark}
+        icon={Bookmark}
+        iconFilled={Boolean(shortlist.value)}
         variant="secondary"
         onPress={toggleShortlist}
         loading={shortlistBusy}

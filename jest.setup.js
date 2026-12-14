@@ -45,3 +45,26 @@ jest.mock('react-native-image-picker', () => ({
 jest.mock('@react-native-community/datetimepicker', () => ({
   DateTimePickerAndroid: { open: jest.fn(), dismiss: jest.fn() },
 }));
+
+// Preferences storage (AsyncStorage 3's default, legacy store): in memory.
+// Tests can clear it with require(...).default.clear().
+jest.mock('@react-native-async-storage/async-storage', () => {
+  const store = new Map();
+  const storage = {
+    getItem: jest.fn(async key => (store.has(key) ? store.get(key) : null)),
+    setItem: jest.fn(async (key, value) => {
+      store.set(key, String(value));
+    }),
+    removeItem: jest.fn(async key => {
+      store.delete(key);
+    }),
+    clear: jest.fn(async () => store.clear()),
+  };
+  return { __esModule: true, default: storage };
+});
+
+// App version for Settings' About.
+jest.mock('react-native-device-info', () => ({
+  __esModule: true,
+  default: { getVersion: () => '1.0', getBuildNumber: () => '1' },
+}));

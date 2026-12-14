@@ -22,6 +22,10 @@ const brand = {
     terms: 'https://himrishtey.com/terms-and-conditions',
     privacy: 'https://himrishtey.com/privacy-policy',
     support: 'https://himrishtey.com/contact-us',
+    // The live Play Store listing (the old app's, com.himshaadi), used by
+    // Settings' Rate and Share. This app installs as com.himrishtey.newapp
+    // until it ships as an update to that listing.
+    playStore: 'https://play.google.com/store/apps/details?id=com.himshaadi',
   },
 
   // Support contact details, shown on the Contact screen.

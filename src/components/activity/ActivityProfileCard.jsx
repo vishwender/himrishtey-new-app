@@ -14,12 +14,14 @@ import { colors, radius, spacing, typography } from '../../theme';
 
 // Compact member row for the Activities lists: small photo, name and age,
 // Verified and profile ID tags, location and a line about the activity
-// (`description`, with an optional lucide `icon`). Tapping the row calls
+// (`description`, with an optional lucide `icon`, drawn solid with
+// `iconFilled`). Tapping the row calls
 // onOpenProfile(profileId). `children` (status, buttons) go below the row.
 export default function ActivityProfileCard({
   member,
   description,
   icon: Icon,
+  iconFilled = false,
   onOpenProfile,
   children,
 }) {
@@ -73,7 +75,13 @@ export default function ActivityProfileCard({
           </View>
           {description ? (
             <View style={styles.detail}>
-              {Icon ? <Icon size={14} color={colors.primary} /> : null}
+              {Icon ? (
+                <Icon
+                  size={14}
+                  color={colors.primary}
+                  fill={iconFilled ? colors.primary : 'none'}
+                />
+              ) : null}
               <Text style={styles.detailText}>{description}</Text>
             </View>
           ) : null}

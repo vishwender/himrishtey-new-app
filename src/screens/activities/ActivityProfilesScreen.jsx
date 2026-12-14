@@ -25,6 +25,8 @@ const ICONS = {
   liked_profiles: Heart,
   shortlisted: Bookmark,
 };
+// Everyone in these lists is liked or shortlisted: their icon is solid.
+const FILLED = new Set(['liked_profiles', 'shortlisted']);
 
 // One of the Activities profile lists (route.params.section:
 // viewed_you, contacts_viewed, liked_profiles or shortlisted), from
@@ -153,6 +155,7 @@ export default function ActivityProfilesScreen({ route }) {
           <ActivityProfileCard
             member={item}
             icon={ICONS[section]}
+            iconFilled={FILLED.has(section)}
             description={info.description}
             onOpenProfile={profileId =>
               navigation.navigate('MemberProfile', { profileId })

@@ -11,6 +11,12 @@ import { AppState } from 'react-native';
 
 import { getCurrentMember } from '../api/authApi';
 import { getWallet } from '../api/walletApi';
+import {
+  DEFAULT_REMINDER_PREFS,
+  filterReminders,
+  loadReminderPrefs,
+  saveReminderPrefs,
+} from '../services/reminderPrefs';
 import { buildReminders, walletBalance } from '../services/reminders';
 import { useAuth } from './AuthContext';
 
@@ -24,6 +30,8 @@ const EMPTY = {
   refresh: () => Promise.resolve(),
   markRead: noop,
   markAllRead: noop,
+  prefs: DEFAULT_REMINDER_PREFS,
+  setReminderEnabled: noop,
 };
 
 const NotificationContext = createContext(EMPTY);
@@ -41,6 +49,8 @@ const initialState = memberId => ({
 // replaces the session's `user`) on sign in, when the app comes back to
 // the foreground, and on refresh(). A failed check keeps the last good
 // result and adds an error. Read state is kept in memory per account.
+// Reminders the member turned off in Settings (reminderPrefs, saved on the
+// phone per account) are left out of `items` and the unread count.
 // Everything resets when the account changes (version drops late results);
 // signed out, it provides nothing.
 export function NotificationProvider({ children }) {
@@ -49,6 +59,44 @@ export function NotificationProvider({ children }) {
   const [state, setState] = useState(() => initialState(memberId));
   const version = useRef(0);
   const pending = useRef(null);
+  const [prefs, setPrefs] = useState(DEFAULT_REMINDER_PREFS);
+  // Mirrors prefs so a change builds on the latest value.
+  const prefsRef = useRef(DEFAULT_REMINDER_PREFS);
+
+  // Loads this account's reminder choices; a late result for an earlier
+  // account is dropped.
+  useEffect(() => {
+    prefsRef.current = DEFAULT_REMINDER_PREFS;
+    setPrefs(DEFAULT_REMINDER_PREFS);
+    if (memberId == null) {
+      return undefined;
+    }
+    let current = true;
+    loadReminderPrefs(memberId).then(loaded => {
+      if (current) {
+        prefsRef.current = loaded;
+        setPrefs(loaded);
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [memberId]);
+
+  // Turns one reminder on or off and saves it. Returns the save, which
+  // rejects if the phone could not store it (the switch still changes).
+  const setReminderEnabled = useCallback(
+    (key, enabled) => {
+      if (memberId == null || !(key in DEFAULT_REMINDER_PREFS)) {
+        return Promise.resolve();
+      }
+      const next = { ...prefsRef.current, [key]: Boolean(enabled) };
+      prefsRef.current = next;
+      setPrefs(next);
+      return saveReminderPrefs(memberId, next);
+    },
+    [memberId],
+  );
 
   const refresh = useCallback(() => {
     if (memberId == null) {
@@ -135,7 +183,10 @@ export function NotificationProvider({ children }) {
     if (memberId == null) {
       return EMPTY;
     }
-    const items = buildReminders(state.wallet, member).map(item => ({
+    const items = filterReminders(
+      buildReminders(state.wallet, member),
+      prefs,
+    ).map(item => ({
       ...item,
       read: state.read.includes(item.id),
     }));
@@ -149,8 +200,11 @@ export function NotificationProvider({ children }) {
       refresh,
       markRead,
       markAllRead: () => items.forEach(item => markRead(item.id)),
+      // {lowWallet, membershipExpiry}: which reminders are on.
+      prefs,
+      setReminderEnabled,
     };
-  }, [memberId, state, member, refresh, markRead]);
+  }, [memberId, state, member, refresh, markRead, prefs, setReminderEnabled]);
 
   return (
     <NotificationContext.Provider value={value}>
