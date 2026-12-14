@@ -224,7 +224,7 @@ test('like and share', async () => {
   await screen.press('Share profile');
   expect(Share.share).toHaveBeenCalledWith({
     message:
-      'View Asha on HimRishtey. Profile ID: HIM12345. Search this ID in the app.',
+      'View Asha on HimRishtey. Profile ID: HR7. Search this ID in the app.',
   });
 });
 

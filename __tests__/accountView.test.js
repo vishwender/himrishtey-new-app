@@ -40,9 +40,13 @@ test('only built screens have a route', () => {
     .map(row => row.route);
   expect(routes).toEqual([
     'EditProfile',
+    'ProfileVerification',
+    'ChangePassword',
     'Membership',
     'Wallet',
     'MembershipPlans',
+    'ProfileVisibility',
+    'DeleteAccount',
   ]);
   expect(ACCOUNT_SECTIONS.map(section => section.title)).toEqual([
     'My Profile',

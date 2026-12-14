@@ -1,14 +1,7 @@
 import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import {
-  Bookmark,
-  GraduationCap,
-  MapPin,
-  Send,
-  User,
-} from 'lucide-react-native';
+import { GraduationCap, MapPin, User } from 'lucide-react-native';
 
-import AppButton from '../AppButton';
 import MatchBadge from '../MatchBadge';
 import ProfileIdBadge from '../ProfileIdBadge';
 import VerifiedBadge from '../VerifiedBadge';
@@ -20,16 +13,21 @@ import {
   memberLocation,
 } from '../../screens/home/discoverFeed';
 import { colors, radius, spacing, typography } from '../../theme';
+import MemberActionButtons from './MemberActionButtons';
+import { memberActionState } from './memberActions';
 
 // One member in the Discover feed: photo with badges (match %, profile ID,
 // Verified), name and age, location, education, and the Send Interest and
-// Shortlist buttons. `height` makes the card fill the list (one per screen).
+// Shortlist buttons (MemberActionButtons; `state` from memberActionState,
+// by default the member's own fields). `height` makes the card fill the
+// list (one per screen).
 // Tapping the photo or the name and details calls onViewProfile.
 export default function MemberCard({
   member,
   tabId,
   height,
   busy = false,
+  state,
   onViewProfile,
   onInterest,
   onShortlist,
@@ -104,23 +102,13 @@ export default function MemberCard({
             </View>
           ) : null}
         </Pressable>
-        <View style={styles.actions}>
-          <AppButton
-            title="Send Interest"
-            icon={Send}
-            onPress={onInterest}
-            disabled={busy}
-            style={styles.action}
-          />
-          <AppButton
-            title="Shortlist"
-            icon={Bookmark}
-            variant="secondary"
-            onPress={onShortlist}
-            disabled={busy}
-            style={styles.action}
-          />
-        </View>
+        <MemberActionButtons
+          state={state || memberActionState(member)}
+          busy={busy}
+          onInterest={onInterest}
+          onShortlist={onShortlist}
+          style={styles.actions}
+        />
       </View>
     </View>
   );
@@ -157,6 +145,5 @@ const styles = StyleSheet.create({
   name: { ...typography.heading, color: colors.heading },
   detail: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   detailText: { ...typography.body, color: colors.textSecondary, flex: 1 },
-  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
-  action: { flex: 1, paddingHorizontal: spacing.sm },
+  actions: { marginTop: spacing.sm },
 });

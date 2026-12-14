@@ -110,6 +110,10 @@ test('built screens open; the rest say Coming soon and are disabled', async () =
     ['My Membership', 'Membership'],
     ['My Wallet', 'Wallet'],
     ['Membership Plans', 'MembershipPlans'],
+    ['Profile Verification', 'ProfileVerification'],
+    ['Change Password', 'ChangePassword'],
+    ['Profile Visibility', 'ProfileVisibility'],
+    ['Delete Account', 'DeleteAccount'],
   ]) {
     const button = screen.buttons(title)[0];
     expect(button.props.accessibilityState.disabled).toBe(false);
@@ -117,13 +121,7 @@ test('built screens open; the rest say Coming soon and are disabled', async () =
     expect(mockNavigate).toHaveBeenLastCalledWith(route);
   }
 
-  for (const title of [
-    'Profile Verification',
-    'My Photos',
-    'Change Password',
-    'Profile Visibility',
-    'Delete Account',
-  ]) {
+  for (const title of ['My Photos']) {
     const node = screen.root.find(
       n =>
         n.props.accessibilityRole === 'button' &&
@@ -132,7 +130,7 @@ test('built screens open; the rest say Coming soon and are disabled', async () =
     );
     expect(node.props.accessibilityState.disabled).toBe(true);
   }
-  expect(mockNavigate).toHaveBeenCalledTimes(4);
+  expect(mockNavigate).toHaveBeenCalledTimes(8);
 });
 
 test('View My Profile opens My Profile', async () => {

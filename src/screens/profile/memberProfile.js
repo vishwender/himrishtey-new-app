@@ -1,5 +1,6 @@
 // Pure helpers for MemberProfileScreen. No React here, so they are
 // unit-tested directly.
+import { interestAction } from '../../components/home/memberActions';
 import { brand } from '../../theme';
 
 // Trimmed text, or '' for null, undefined, blank and the strings
@@ -149,21 +150,13 @@ export function profileSections(member, age) {
 }
 
 // What the interest button shows and does, from getInterestStatus().
-// action: 'send' | 'cancel' | null (nothing to do).
+// action: 'send' | 'cancel' | null (nothing to do). The same labels as the
+// cards' buttons (interestAction).
 export function interestButton(interest) {
   if (!interest?.sent) {
-    return { label: 'Send Interest', action: 'send' };
+    return interestAction(null);
   }
-  switch (String(interest.interest?.status)) {
-    case '0':
-      return { label: 'Cancel Interest', action: 'cancel' };
-    case '1':
-      return { label: 'Accepted', action: null };
-    case '2':
-      return { label: 'Interest Rejected', action: null };
-    default:
-      return { label: 'Interest Sent', action: null };
-  }
+  return interestAction(String(interest.interest?.status ?? 'sent'));
 }
 
 export function shareMessage(member) {

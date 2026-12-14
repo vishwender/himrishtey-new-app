@@ -73,7 +73,7 @@ export function mergeProfiles(existing, incoming) {
   });
 }
 
-function isYes(value) {
+export function isYes(value) {
   return (
     value === true ||
     value === 1 ||

@@ -4,8 +4,12 @@ import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { useAuth } from '../context/AuthContext';
+import ChangePasswordScreen from '../screens/account/ChangePasswordScreen';
+import DeleteAccountScreen from '../screens/account/DeleteAccountScreen';
 import HelpScreen from '../screens/account/HelpScreen';
 import InformationScreen from '../screens/account/InformationScreen';
+import ProfileVerificationScreen from '../screens/account/ProfileVerificationScreen';
+import ProfileVisibilityScreen from '../screens/account/ProfileVisibilityScreen';
 import ActivityProfilesScreen from '../screens/activities/ActivityProfilesScreen';
 import InterestsScreen from '../screens/activities/InterestsScreen';
 import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
@@ -117,6 +121,26 @@ function AppStack({ user }) {
             <Stack.Screen
               name="MembershipPlans"
               component={MembershipPlansScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="ProfileVerification"
+              component={ProfileVerificationScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="ChangePassword"
+              component={ChangePasswordScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="ProfileVisibility"
+              component={ProfileVisibilityScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="DeleteAccount"
+              component={DeleteAccountScreen}
               options={plainHeader}
             />
             <Stack.Screen

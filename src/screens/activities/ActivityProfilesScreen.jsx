@@ -13,6 +13,8 @@ import { Bookmark, Eye, Heart, LockOpen } from 'lucide-react-native';
 import { getDiscoverProfiles } from '../../api/discoverApi';
 import Screen from '../../components/Screen';
 import ActivityProfileCard from '../../components/activity/ActivityProfileCard';
+import MemberActionButtons from '../../components/home/MemberActionButtons';
+import useMemberActions from '../../hooks/useMemberActions';
 import { colors, spacing, typography } from '../../theme';
 import { memberKey, mergeProfiles } from '../home/discoverFeed';
 import { SECTIONS } from './activityFeed';
@@ -27,6 +29,10 @@ const ICONS = {
 // One of the Activities profile lists (route.params.section:
 // viewed_you, contacts_viewed, liked_profiles or shortlisted), from
 // discover/profiles. Reloads when shown; "Load more" fetches the next page.
+// Each card has Send Interest / Cancel Interest and Shortlist / Shortlisted
+// (useMemberActions, from the API's interest_status, interest_id and
+// is_shortlisted); in the Shortlisted list the second button is Remove,
+// which asks first and drops the card.
 export default function ActivityProfilesScreen({ route }) {
   const section = route?.params?.section;
   const info = SECTIONS[section] || {
@@ -41,6 +47,17 @@ export default function ActivityProfilesScreen({ route }) {
   const [error, setError] = useState('');
   const sequence = useRef(0);
   const busy = useRef(false);
+  const isShortlist = section === 'shortlisted';
+  const { stateFor, toggleInterest, toggleShortlist, busyMember, reset } =
+    useMemberActions({
+      confirmRemove: isShortlist,
+      onShortlistRemoved: isShortlist
+        ? member =>
+            setProfiles(previous =>
+              previous.filter(item => memberKey(item) !== memberKey(member)),
+            )
+        : undefined,
+    });
 
   const load = useCallback(
     async (next = null) => {
@@ -55,6 +72,10 @@ export default function ActivityProfilesScreen({ route }) {
         const result = await getDiscoverProfiles({ section, cursor: next });
         if (id !== sequence.current) {
           return;
+        }
+        if (!next) {
+          // A fresh list: the API's state is now newer than this session's.
+          reset();
         }
         setProfiles(previous =>
           mergeProfiles(next ? previous : [], result.profiles),
@@ -71,7 +92,7 @@ export default function ActivityProfilesScreen({ route }) {
         }
       }
     },
-    [section],
+    [section, reset],
   );
 
   useFocusEffect(
@@ -136,7 +157,15 @@ export default function ActivityProfilesScreen({ route }) {
             onOpenProfile={profileId =>
               navigation.navigate('MemberProfile', { profileId })
             }
-          />
+          >
+            <MemberActionButtons
+              state={stateFor(item)}
+              busy={busyMember !== null}
+              removeLabel={isShortlist ? 'Remove' : undefined}
+              onInterest={() => toggleInterest(item)}
+              onShortlist={() => toggleShortlist(item)}
+            />
+          </ActivityProfileCard>
         )}
         ListFooterComponent={footer}
       />

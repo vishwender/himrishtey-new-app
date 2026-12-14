@@ -11,8 +11,12 @@ import {
   getShortlistCount,
   rejectInterest,
 } from '../src/api/activityApi';
-import { getDiscoverProfiles } from '../src/api/discoverApi';
-import { cancelInterest } from '../src/api/memberApi';
+import {
+  addShortlist,
+  getDiscoverProfiles,
+  sendInterest,
+} from '../src/api/discoverApi';
+import { cancelInterest, removeShortlist } from '../src/api/memberApi';
 import { subscribeMemberActed } from '../src/services/memberEvents';
 import ActivitiesScreen from '../src/screens/activities/ActivitiesScreen';
 import ActivityProfilesScreen from '../src/screens/activities/ActivityProfilesScreen';
@@ -26,8 +30,15 @@ jest.mock('../src/api/activityApi', () => ({
   acceptInterest: jest.fn(),
   rejectInterest: jest.fn(),
 }));
-jest.mock('../src/api/discoverApi', () => ({ getDiscoverProfiles: jest.fn() }));
-jest.mock('../src/api/memberApi', () => ({ cancelInterest: jest.fn() }));
+jest.mock('../src/api/discoverApi', () => ({
+  getDiscoverProfiles: jest.fn(),
+  sendInterest: jest.fn(),
+  addShortlist: jest.fn(),
+}));
+jest.mock('../src/api/memberApi', () => ({
+  cancelInterest: jest.fn(),
+  removeShortlist: jest.fn(),
+}));
 
 // The tab header (AppHeader) reads the signed-in member.
 jest.mock('../src/context/AuthContext', () => ({
@@ -182,6 +193,103 @@ describe('ActivityProfilesScreen', () => {
     expect(mockNavigate).toHaveBeenCalledWith('MemberProfile', {
       profileId: 'HR1',
     });
+  });
+
+  test("cards show the API's state and toggle it", async () => {
+    getDiscoverProfiles.mockResolvedValue({
+      profiles: [
+        { ...person(1), interest_status: null, is_shortlisted: false },
+        { ...person(2), interest_status: '0', interest_id: 7, is_shortlisted: true },
+        { ...person(3), interest_status: '1', interest_id: 8, is_shortlisted: false },
+      ],
+      nextCursor: null,
+    });
+    sendInterest.mockResolvedValue({ sent: true, id: 5, status: '0' });
+    addShortlist.mockResolvedValue({ shortlisted: true });
+    cancelInterest.mockResolvedValue(true);
+    removeShortlist.mockResolvedValue(false);
+    const events = [];
+    const unsubscribe = subscribeMemberActed(e => events.push(e));
+    const screen = await render(
+      <ActivityProfilesScreen route={{ params: { section: 'viewed_you' } }} />,
+    );
+
+    expect(screen.find('button', 'Send Interest')).toHaveLength(1);
+    expect(screen.find('button', 'Cancel Interest')).toHaveLength(1);
+    const accepted = screen.root.findAll(
+      n =>
+        n.props.accessibilityRole === 'button' &&
+        n.props.accessibilityState?.disabled === true &&
+        n.findAll(t => t.type === 'Text' && t.props.children === 'Accepted')
+          .length,
+    );
+    expect(accepted.length).toBeGreaterThan(0);
+    expect(screen.find('button', 'Shortlisted')).toHaveLength(1);
+
+    await screen.press('button', 'Send Interest');
+    expect(sendInterest).toHaveBeenCalledWith(1);
+    expect(screen.find('button', 'Cancel Interest')).toHaveLength(2);
+
+    // Member 2's pending interest, by the API's interest_id.
+    await screen.press('button', 'Cancel Interest', 1);
+    await screen.answer('Cancel Interest');
+    expect(cancelInterest).toHaveBeenCalledWith(7);
+
+    await screen.press('button', 'Shortlisted');
+    expect(removeShortlist).toHaveBeenCalledWith(2);
+    expect(screen.find('button', 'Shortlisted')).toHaveLength(0);
+    // Removing outside the Shortlisted list keeps the card.
+    expect(screen.texts()).toContain('Member 2');
+
+    expect(events).toEqual([
+      { memberId: '1', acted: true },
+      { memberId: '2', acted: false },
+      { memberId: '2', acted: false },
+    ]);
+    unsubscribe();
+  });
+
+  test('Shortlisted list: Remove asks, then drops the card', async () => {
+    getDiscoverProfiles.mockResolvedValue({
+      profiles: [
+        { ...person(1), is_shortlisted: true },
+        { ...person(2), is_shortlisted: true },
+      ],
+      nextCursor: null,
+    });
+    removeShortlist.mockResolvedValue(false);
+    const screen = await render(
+      <ActivityProfilesScreen route={{ params: { section: 'shortlisted' } }} />,
+    );
+
+    expect(screen.find('button', 'Remove')).toHaveLength(2);
+    await screen.press('button', 'Remove', 0);
+    expect(Alert.alert.mock.calls[0][0]).toBe('Remove from shortlist?');
+    expect(removeShortlist).not.toHaveBeenCalled();
+    await screen.answer('Remove');
+
+    expect(removeShortlist).toHaveBeenCalledWith(1);
+    expect(screen.texts()).not.toContain('Member 1');
+    expect(screen.texts()).toContain('Member 2');
+  });
+
+  test('a failed Remove keeps the card and shows the message', async () => {
+    getDiscoverProfiles.mockResolvedValue({
+      profiles: [{ ...person(1), is_shortlisted: true }],
+      nextCursor: null,
+    });
+    removeShortlist.mockRejectedValue({ message: 'Server error.' });
+    const screen = await render(
+      <ActivityProfilesScreen route={{ params: { section: 'shortlisted' } }} />,
+    );
+
+    await screen.press('button', 'Remove');
+    await screen.answer('Remove');
+    expect(Alert.alert).toHaveBeenLastCalledWith(
+      'Unable to remove',
+      'Server error.',
+    );
+    expect(screen.texts()).toContain('Member 1');
   });
 
   test('shows the empty message', async () => {

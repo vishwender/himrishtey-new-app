@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Keyboard,
   Pressable,
@@ -13,7 +12,6 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { Hash, Search, SlidersHorizontal } from 'lucide-react-native';
 
-import { addShortlist, sendInterest } from '../../api/discoverApi';
 import { getMemberProfile } from '../../api/memberApi';
 import {
   getCities,
@@ -27,8 +25,8 @@ import AppSelect from '../../components/AppSelect';
 import AppTextInput from '../../components/AppTextInput';
 import Screen from '../../components/Screen';
 import MemberCard from '../../components/home/MemberCard';
+import useMemberActions from '../../hooks/useMemberActions';
 import usePlaces from '../../hooks/usePlaces';
-import { notifyMemberActed } from '../../services/memberEvents';
 import { colors, radius, spacing, typography } from '../../theme';
 import { ownMaritalStatuses } from '../auth/signup/signupForm';
 import { memberKey, mergeProfiles } from '../home/discoverFeed';
@@ -55,8 +53,10 @@ const AGES = withNoFilter(ageOptions());
 // their filters (lists from options/registration, "Any" = not sent) with
 // the results below (20 a page, more on scroll, pull to refresh); Profile ID
 // checks the ID exists, then opens MemberProfile. Result cards open the
-// profile; Send Interest and Shortlist only add, confirm with a message and
-// tell the Discover feed (memberEvents).
+// profile; their buttons toggle (useMemberActions): Send Interest / Cancel
+// Interest (asks first) and Shortlist / Shortlisted, telling the Discover
+// feed (memberEvents). Results carry no interest or shortlist state, so
+// cards start as not acted on.
 export default function SearchScreen() {
   const navigation = useNavigation();
   const [mode, setMode] = useState('quick');
@@ -71,13 +71,13 @@ export default function SearchScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [moreError, setMoreError] = useState('');
-  const [busyMember, setBusyMember] = useState(null);
+  const { stateFor, toggleInterest, toggleShortlist, busyMember } =
+    useMemberActions();
 
   // Bumped by every new search and mode change, so stale pages are dropped.
   const requestRef = useRef(0);
   const lastSearchRef = useRef(null); // {mode, params}
   const pageBusyRef = useRef(false);
-  const actionBusyRef = useRef(false);
   const alive = useRef(true);
 
   const states = usePlaces(
@@ -287,54 +287,6 @@ export default function SearchScreen() {
       navigation.navigate('MemberProfile', { profileId: member.profile_id });
     }
   };
-
-  // Send Interest / Shortlist on a result: add only (safe to repeat).
-  const act = async (member, action, done, failureTitle) => {
-    const id = Number(member?.id);
-    if (!Number.isInteger(id) || id <= 0 || actionBusyRef.current) {
-      return;
-    }
-    actionBusyRef.current = true;
-    setBusyMember(String(id));
-    try {
-      await action(id);
-      notifyMemberActed(id, true);
-      Alert.alert(...done);
-    } catch (err) {
-      Alert.alert(failureTitle, err?.message || 'Please try again.');
-    } finally {
-      actionBusyRef.current = false;
-      if (alive.current) {
-        setBusyMember(null);
-      }
-    }
-  };
-
-  const handleInterest = member =>
-    act(
-      member,
-      async id => {
-        const data = await sendInterest(id);
-        if (data?.sent !== true) {
-          throw new Error('The interest was not confirmed. Please try again.');
-        }
-      },
-      ['Interest sent', 'Your interest has been sent.'],
-      'Unable to send interest',
-    );
-
-  const handleShortlist = member =>
-    act(
-      member,
-      async id => {
-        const data = await addShortlist(id);
-        if (data?.shortlisted !== true) {
-          throw new Error('The shortlist was not confirmed. Please try again.');
-        }
-      },
-      ['Shortlisted', 'The profile has been added to your shortlist.'],
-      'Unable to shortlist',
-    );
 
   const renderFilters = () => {
     if (mode === 'profile') {
@@ -586,9 +538,10 @@ export default function SearchScreen() {
             member={item}
             tabId="search"
             busy={busyMember !== null}
+            state={stateFor(item)}
             onViewProfile={() => openMember(item)}
-            onInterest={() => handleInterest(item)}
-            onShortlist={() => handleShortlist(item)}
+            onInterest={() => toggleInterest(item)}
+            onShortlist={() => toggleShortlist(item)}
           />
         )}
         ListHeaderComponent={header}

@@ -4,7 +4,11 @@ import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { addShortlist, sendInterest } from '../src/api/discoverApi';
-import { getMemberProfile } from '../src/api/memberApi';
+import {
+  cancelInterest,
+  getMemberProfile,
+  removeShortlist,
+} from '../src/api/memberApi';
 import {
   getCities,
   getRegistrationOptions,
@@ -19,7 +23,11 @@ jest.mock('../src/api/searchApi', () => ({
   quickSearch: jest.fn(),
   advancedSearch: jest.fn(),
 }));
-jest.mock('../src/api/memberApi', () => ({ getMemberProfile: jest.fn() }));
+jest.mock('../src/api/memberApi', () => ({
+  getMemberProfile: jest.fn(),
+  cancelInterest: jest.fn(),
+  removeShortlist: jest.fn(),
+}));
 jest.mock('../src/api/discoverApi', () => ({
   sendInterest: jest.fn(),
   addShortlist: jest.fn(),
@@ -219,10 +227,12 @@ test('shows the server message when a search fails', async () => {
   expect(screen.texts()).toContain('Unable to reach the server.');
 });
 
-test('result actions confirm and tell the Discover feed', async () => {
+test('result buttons toggle and tell the Discover feed', async () => {
   quickSearch.mockResolvedValue(page([member(1)]));
   sendInterest.mockResolvedValue({ sent: true, id: 3, status: '0' });
   addShortlist.mockResolvedValue({ shortlisted: true });
+  cancelInterest.mockResolvedValue(true);
+  removeShortlist.mockResolvedValue(false);
   const events = [];
   const unsubscribe = subscribeMemberActed(e => events.push(e));
   const screen = await renderScreen();
@@ -231,15 +241,34 @@ test('result actions confirm and tell the Discover feed', async () => {
   await screen.press('button', 'Search profiles');
   await screen.press('button', 'Send Interest');
   expect(sendInterest).toHaveBeenCalledWith(1);
-  expect(Alert.alert).toHaveBeenCalledWith(
-    'Interest sent',
-    'Your interest has been sent.',
-  );
+  expect(Alert.alert).not.toHaveBeenCalled();
+  expect(screen.texts()).toContain('Cancel Interest');
+
   await screen.press('button', 'Shortlist');
   expect(addShortlist).toHaveBeenCalledWith(1);
+  expect(screen.texts()).toContain('Shortlisted');
+
+  // Cancelling asks first, then uses the id the send returned.
+  await screen.press('button', 'Cancel Interest');
+  expect(Alert.alert.mock.calls[0][0]).toBe('Cancel interest?');
+  expect(cancelInterest).not.toHaveBeenCalled();
+  const options = Alert.alert.mock.calls[0][2];
+  await act(async () =>
+    options.find(b => b.text === 'Cancel Interest').onPress(),
+  );
+  expect(cancelInterest).toHaveBeenCalledWith(3);
+  expect(screen.texts()).toContain('Send Interest');
+
+  // Removing from the shortlist does not ask.
+  await screen.press('button', 'Shortlisted');
+  expect(removeShortlist).toHaveBeenCalledWith(1);
+  expect(screen.texts()).not.toContain('Shortlisted');
+
   expect(events).toEqual([
     { memberId: '1', acted: true },
     { memberId: '1', acted: true },
+    { memberId: '1', acted: false },
+    { memberId: '1', acted: false },
   ]);
   // The card stays in the results.
   expect(screen.texts()).toContain('Member 1, 27');
@@ -249,6 +278,21 @@ test('result actions confirm and tell the Discover feed', async () => {
     profileId: 'HR1',
   });
   unsubscribe();
+});
+
+test('a failed result action shows the message and keeps the button', async () => {
+  quickSearch.mockResolvedValue(page([member(1)]));
+  sendInterest.mockRejectedValue({ message: 'Only active members can.' });
+  const screen = await renderScreen();
+
+  await screen.choose('Religion', 'Hindu');
+  await screen.press('button', 'Search profiles');
+  await screen.press('button', 'Send Interest');
+  expect(Alert.alert).toHaveBeenCalledWith(
+    'Unable to send interest',
+    'Only active members can.',
+  );
+  expect(screen.texts()).toContain('Send Interest');
 });
 
 test('Profile ID checks the profile exists, then opens it', async () => {

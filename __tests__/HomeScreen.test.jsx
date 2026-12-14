@@ -8,6 +8,7 @@ import {
   getDiscoverProfiles,
   sendInterest,
 } from '../src/api/discoverApi';
+import { cancelInterest, removeShortlist } from '../src/api/memberApi';
 import HomeScreen from '../src/screens/home/HomeScreen';
 import { notifyMemberActed } from '../src/services/memberEvents';
 
@@ -15,6 +16,10 @@ jest.mock('../src/api/discoverApi', () => ({
   getDiscoverProfiles: jest.fn(),
   sendInterest: jest.fn(),
   addShortlist: jest.fn(),
+}));
+jest.mock('../src/api/memberApi', () => ({
+  cancelInterest: jest.fn(),
+  removeShortlist: jest.fn(),
 }));
 
 const mockNavigate = jest.fn();
@@ -187,10 +192,9 @@ test('sending an interest removes the member from every category', async () => {
 
   await screen.press('button', 'Send Interest', 0);
   expect(sendInterest).toHaveBeenCalledWith(1);
-  expect(Alert.alert).toHaveBeenCalledWith(
-    'Interest sent',
-    'Your interest has been sent.',
-  );
+  expect(Alert.alert).not.toHaveBeenCalled();
+  expect(screen.texts()).toContain('Interest sent');
+  expect(screen.pressables('button', 'Undo')).toHaveLength(1);
   expect(screen.texts()).not.toContain('Member 1');
 
   await screen.press('tab', 'Recent');
@@ -216,7 +220,7 @@ test('a failed interest keeps the card and shows the server message', async () =
   expect(screen.texts()).toContain('Member 1, 25');
 });
 
-test('shortlisting removes the member without a message', async () => {
+test('shortlisting removes the member and offers Undo', async () => {
   getDiscoverProfiles.mockResolvedValue({
     profiles: [member(1)],
     nextCursor: null,
@@ -228,6 +232,90 @@ test('shortlisting removes the member without a message', async () => {
   expect(addShortlist).toHaveBeenCalledWith(1);
   expect(Alert.alert).not.toHaveBeenCalled();
   expect(screen.texts()).toContain('No profiles found');
+  expect(screen.texts()).toContain('Added to your shortlist');
+});
+
+test('Undo after an interest cancels it and puts the card back in place', async () => {
+  getDiscoverProfiles.mockResolvedValue({
+    profiles: [member(1), member(2)],
+    nextCursor: null,
+  });
+  sendInterest.mockResolvedValue({ id: 9, status: '0', sent: true });
+  cancelInterest.mockResolvedValue(true);
+  const screen = await renderScreen();
+
+  await screen.press('button', 'Send Interest', 1);
+  expect(sendInterest).toHaveBeenCalledWith(2);
+  expect(screen.texts()).not.toContain('Member 2');
+
+  await screen.press('button', 'Undo');
+  expect(cancelInterest).toHaveBeenCalledWith(9);
+  const text = screen.texts();
+  expect(text.indexOf('Member 1')).toBeLessThan(text.indexOf('Member 2'));
+  expect(text).not.toContain('Interest sent');
+});
+
+test('Undo after a shortlist removes it and puts the card back', async () => {
+  getDiscoverProfiles.mockResolvedValue({
+    profiles: [member(1)],
+    nextCursor: null,
+  });
+  addShortlist.mockResolvedValue({ shortlisted: true });
+  removeShortlist.mockResolvedValue(false);
+  const screen = await renderScreen();
+
+  await screen.press('button', 'Shortlist');
+  await screen.press('button', 'Undo');
+  expect(removeShortlist).toHaveBeenCalledWith(1);
+  expect(screen.texts()).toContain('Member 1, 25');
+});
+
+test('a failed Undo keeps the card hidden and says so', async () => {
+  getDiscoverProfiles.mockResolvedValue({
+    profiles: [member(1)],
+    nextCursor: null,
+  });
+  sendInterest.mockResolvedValue({ id: 9, status: '0', sent: true });
+  cancelInterest.mockRejectedValue({ message: 'Server error.' });
+  const screen = await renderScreen();
+
+  await screen.press('button', 'Send Interest');
+  await screen.press('button', 'Undo');
+  expect(Alert.alert).toHaveBeenCalledWith('Unable to undo', 'Server error.');
+  expect(screen.texts()).not.toContain('Member 1');
+  expect(screen.pressables('button', 'Undo')).toHaveLength(0);
+});
+
+test('an interest that is not pending offers no Undo', async () => {
+  getDiscoverProfiles.mockResolvedValue({
+    profiles: [member(1)],
+    nextCursor: null,
+  });
+  sendInterest.mockResolvedValue({ id: 9, status: '1', sent: true });
+  const screen = await renderScreen();
+
+  await screen.press('button', 'Send Interest');
+  expect(screen.texts()).toContain('Interest sent');
+  expect(screen.pressables('button', 'Undo')).toHaveLength(0);
+});
+
+test('the Undo bar goes after a few seconds', async () => {
+  jest.useFakeTimers();
+  try {
+    getDiscoverProfiles.mockResolvedValue({
+      profiles: [member(1)],
+      nextCursor: null,
+    });
+    addShortlist.mockResolvedValue({ shortlisted: true });
+    const screen = await renderScreen();
+
+    await screen.press('button', 'Shortlist');
+    expect(screen.texts()).toContain('Added to your shortlist');
+    await act(async () => jest.advanceTimersByTime(6000));
+    expect(screen.texts()).not.toContain('Added to your shortlist');
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test('the header has no Search button; the menu shows the plan', async () => {
