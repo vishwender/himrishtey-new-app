@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Check } from 'lucide-react-native';
 
-import { colors, radius, spacing, typography } from '../theme';
+import { colors, ICON_TONES, radius, spacing, typography } from '../theme';
 
 // "Verified" pill for member photos: see-through dark fill with a thin
 // white outline, a white circle with a tick, and white text, so it reads
@@ -15,7 +15,7 @@ export default function VerifiedBadge({ style }) {
       accessibilityLabel="Verified profile"
     >
       <View style={styles.icon}>
-        <Check size={11} color={colors.text} strokeWidth={3.5} />
+        <Check size={11} color={ICON_TONES.verified.color} strokeWidth={3.5} />
       </View>
       <Text style={styles.text}>Verified</Text>
     </View>

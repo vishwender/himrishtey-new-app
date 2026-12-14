@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { IdCard } from 'lucide-react-native';
 
-import { colors, radius, spacing, typography } from '../theme';
+import { colors, iconColor, radius, spacing, typography } from '../theme';
 
 // Profile ID pill for member photos, in the same style as MatchBadge:
 // white, with a crimson ID-card icon and the ID in dark text.
@@ -13,7 +13,7 @@ export default function ProfileIdBadge({ profileId, style }) {
       accessible
       accessibilityLabel={`Profile ID: ${profileId}`}
     >
-      <IdCard size={16} color={colors.primary} strokeWidth={2.25} />
+      <IdCard size={16} color={iconColor(IdCard)} strokeWidth={2.25} />
       <Text style={styles.text}>{profileId}</Text>
     </View>
   );

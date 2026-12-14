@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft } from 'lucide-react-native';
 
-import { colors, spacing } from '../theme';
+import { colors, ICON_ROLES, spacing } from '../theme';
 
 const BAR_HEIGHT = 56;
 const BACK_SIZE = 48;
@@ -31,7 +31,7 @@ export default function BandHeader({ navigation, back }) {
             }}
             style={styles.back}
           >
-            <ArrowLeft size={24} color={colors.text} />
+            <ArrowLeft size={24} color={ICON_ROLES.chrome} />
           </Pressable>
         ) : null}
       </View>

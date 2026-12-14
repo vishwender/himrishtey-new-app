@@ -78,7 +78,9 @@ export function currentMembership(member) {
     remaining = `${days} ${days === 1 ? 'day' : 'days'}`;
   }
   const name =
-    typeof member.plan_name === 'string' ? member.plan_name.trim() : '';
+    typeof member.plan_name === 'string'
+      ? membershipName(member.plan_name)
+      : '';
   return {
     hasPlan: true,
     name: name || 'Plan details unavailable',
@@ -173,4 +175,42 @@ export function callbackWaitMessage(retryAfter) {
   return `You can request another callback in ${minutes} ${
     minutes === 1 ? 'minute' : 'minutes'
   }.`;
+}
+
+// Membership types in tier order: Free, Normal, Premium, Premium Plus. The
+// API sends them by database id (Normal, Premium, Free, Premium Plus) and
+// has no order field, so the tier comes from the name ("Plus" is checked
+// before "Premium"). Any other type follows, in the API's order.
+export function membershipTier(name) {
+  const text = String(name ?? '').toLowerCase();
+  if (text.includes('free')) {
+    return 0;
+  }
+  if (text.includes('normal')) {
+    return 1;
+  }
+  if (text.includes('plus') || text.includes('+')) {
+    return 3;
+  }
+  if (text.includes('premium')) {
+    return 2;
+  }
+  return 4;
+}
+
+export function sortMembershipTypes(types) {
+  return (Array.isArray(types) ? types : [])
+    .map((type, index) => ({ type, index, tier: membershipTier(type?.name) }))
+    .sort((a, b) => a.tier - b.tier || a.index - b.index)
+    .map(item => item.type);
+}
+
+// How a membership name is shown in the app: the admin's "Premium Plus"
+// reads "Premium + Membership" here only (the website keeps the stored
+// name). Any other name is shown as stored, trimmed.
+const DISPLAY_NAMES = { 'premium plus': 'Premium + Membership' };
+
+export function membershipName(name) {
+  const text = String(name ?? '').trim();
+  return DISPLAY_NAMES[text.toLowerCase().replace(/\s+/g, ' ')] || text;
 }

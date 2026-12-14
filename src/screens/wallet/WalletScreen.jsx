@@ -24,7 +24,7 @@ import AppTextInput from '../../components/AppTextInput';
 import Screen from '../../components/Screen';
 import { useAuth } from '../../context/AuthContext';
 import { walletBalance } from '../../services/reminders';
-import { colors, radius, spacing, typography } from '../../theme';
+import { colors, iconColor, radius, spacing, typography } from '../../theme';
 import {
   ADD_AMOUNTS,
   formatMoney,
@@ -172,7 +172,7 @@ export default function WalletScreen() {
         return (
           <View key={view.key} style={styles.card}>
             <View style={styles.offerTop}>
-              <Gift size={24} color={colors.accent} />
+              <Gift size={24} color={iconColor(Gift)} />
               <View style={styles.fill}>
                 <Text style={styles.cardTitle}>{view.title}</Text>
                 {view.description ? (

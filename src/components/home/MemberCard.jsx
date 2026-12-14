@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { GraduationCap, MapPin, User } from 'lucide-react-native';
 
@@ -12,7 +12,14 @@ import {
   memberAge,
   memberLocation,
 } from '../../screens/home/discoverFeed';
-import { colors, radius, spacing, typography } from '../../theme';
+import {
+  colors,
+  ICON_ROLES,
+  iconColor,
+  radius,
+  spacing,
+  typography,
+} from '../../theme';
 import MemberActionButtons from './MemberActionButtons';
 import { memberActionState } from './memberActions';
 
@@ -21,7 +28,8 @@ import { memberActionState } from './memberActions';
 // Shortlist buttons (MemberActionButtons; `state` from memberActionState,
 // by default the member's own fields). `height` makes the card fill the
 // list (one per screen).
-// Tapping the photo or the name and details calls onViewProfile.
+// Tapping the photo or the name and details calls onViewProfile; a drag
+// that starts there (e.g. a sideways swipe) does not (useTapOnly).
 export default function MemberCard({
   member,
   tabId,
@@ -40,12 +48,14 @@ export default function MemberCard({
   const education = member?.education ? String(member.education).trim() : '';
   const match = matchPercent(member, tabId);
   const verified = isVerifiedMember(member);
+  const tap = useTapOnly(onViewProfile);
 
   return (
     <View style={[styles.card, height ? { height } : null]}>
       <Pressable
         style={styles.photo}
-        onPress={onViewProfile}
+        onPressIn={tap.onPressIn}
+        onPress={tap.onPress}
         accessible={false}
       >
         {uri && failedPhoto !== uri ? (
@@ -57,7 +67,7 @@ export default function MemberCard({
             accessibilityIgnoresInvertColors
           />
         ) : (
-          <User size={64} color={colors.textSecondary} />
+          <User size={64} color={ICON_ROLES.placeholder} />
         )}
         <View style={styles.badges} pointerEvents="none">
           {match !== null ? <MatchBadge percent={match} /> : <View />}
@@ -72,7 +82,8 @@ export default function MemberCard({
 
       <View style={styles.info}>
         <Pressable
-          onPress={onViewProfile}
+          onPressIn={tap.onPressIn}
+          onPress={tap.onPress}
           style={styles.details}
           accessibilityRole="button"
           accessibilityLabel={`View profile of ${name}`}
@@ -83,7 +94,7 @@ export default function MemberCard({
           </Text>
           {location ? (
             <View style={styles.detail}>
-              <MapPin size={14} color={colors.primary} />
+              <MapPin size={14} color={iconColor(MapPin)} />
               <Text style={styles.detailText} numberOfLines={2}>
                 {location}
               </Text>
@@ -91,7 +102,7 @@ export default function MemberCard({
           ) : null}
           {education ? (
             <View style={styles.detail}>
-              <GraduationCap size={14} color={colors.primary} />
+              <GraduationCap size={14} color={iconColor(GraduationCap)} />
               <Text
                 style={styles.detailText}
                 numberOfLines={2}
@@ -112,6 +123,41 @@ export default function MemberCard({
       </View>
     </View>
   );
+}
+
+// How far (dp) a finger may move between touching and lifting and still
+// count as a tap.
+export const TAP_SLOP = 10;
+
+// Calls onTap only for a tap: Pressable fires onPress on release even after
+// a drag (nothing on the card claims sideways movement), so a swipe across
+// the card would open the profile. Without positions (e.g. a screen
+// reader's activation) it counts as a tap.
+export function useTapOnly(onTap) {
+  const start = useRef(null);
+  return {
+    onPressIn: event => {
+      const { pageX, pageY } = event?.nativeEvent || {};
+      start.current =
+        Number.isFinite(pageX) && Number.isFinite(pageY)
+          ? { x: pageX, y: pageY }
+          : null;
+    },
+    onPress: event => {
+      const from = start.current;
+      start.current = null;
+      const { pageX, pageY } = event?.nativeEvent || {};
+      if (
+        from &&
+        Number.isFinite(pageX) &&
+        Number.isFinite(pageY) &&
+        Math.hypot(pageX - from.x, pageY - from.y) > TAP_SLOP
+      ) {
+        return;
+      }
+      onTap?.();
+    },
+  };
 }
 
 // Layout only: the visual design is still to come.

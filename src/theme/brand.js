@@ -41,6 +41,39 @@ const brand = {
   secondary: '#2f2d5c', // deep indigo: headings, dark sections
   accent: '#f4c86c', // gold: badges, highlights
 
+  // Icon colours, one per meaning (see theme/iconColors.js). Each reads at
+  // least 3:1 on white.
+  iconPalette: {
+    location: '#b92c3d', // crimson (brand)
+    education: '#2563eb', // blue
+    profession: '#b45309', // brown
+    height: '#0f766e', // teal
+    like: '#db2777', // pink
+    interest: '#7c3aed', // violet
+    shortlist: '#ea580c', // orange
+    views: '#0891b2', // cyan
+    profileId: '#4f46e5', // indigo
+    photo: '#c026d3', // fuchsia
+    family: '#9a3412', // rust
+    religion: '#d97706', // saffron
+    astro: '#4338ca', // deep indigo
+    lifestyle: '#4d7c0f', // olive green
+    person: '#be123c', // rose
+    edit: '#6d28d9', // purple
+    contact: '#0d9488', // sea green
+    settings: '#475569', // slate
+    share: '#0284c7', // sky blue
+    help: '#1d4ed8', // royal blue
+    security: '#3730a3', // navy
+    policy: '#57534e', // stone
+    rate: '#a16207', // amber
+    wallet: '#854d0e', // dark gold
+    membership: '#b7791f', // gold
+    gift: '#be185d', // magenta
+    verified: '#15803d', // green
+    danger: '#dc2626', // red
+  },
+
   // Neutrals.
   page: '#fffaf9', // screen background
   surface: '#fffdfd', // cards, inputs, tab bar

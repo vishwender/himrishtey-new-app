@@ -8,7 +8,14 @@ import {
 } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 
-import { colors, radius, spacing, typography } from '../../theme';
+import {
+  colors,
+  ICON_ROLES,
+  iconTone,
+  radius,
+  spacing,
+  typography,
+} from '../../theme';
 
 // One row of the Account tab's link lists: icon, title, subtitle and a
 // chevron. Without onPress the row is not built yet: it shows "Coming soon"
@@ -23,7 +30,9 @@ export default function AccountRow({
   loading = false,
 }) {
   const available = typeof onPress === 'function';
-  const tone = danger ? colors.error : colors.primary;
+  // The icon keeps its own colour (iconColors) and a matching tint; a row
+  // not built yet is grey.
+  const tone = iconTone(Icon);
   return (
     <Pressable
       onPress={onPress}
@@ -34,9 +43,17 @@ export default function AccountRow({
       accessibilityHint={available ? subtitle : 'Coming soon'}
       accessibilityState={{ disabled: !available || loading, busy: loading }}
     >
-      <View style={styles.icon}>
+      <View
+        style={[
+          styles.icon,
+          { backgroundColor: available ? tone.soft : colors.surfaceSoft },
+        ]}
+      >
         {Icon ? (
-          <Icon size={22} color={available ? tone : colors.textSecondary} />
+          <Icon
+            size={22}
+            color={available ? tone.color : ICON_ROLES.disabled}
+          />
         ) : null}
       </View>
       <View style={styles.fill}>
@@ -60,7 +77,7 @@ export default function AccountRow({
       {loading ? (
         <ActivityIndicator color={colors.primary} />
       ) : available ? (
-        <ChevronRight size={20} color={colors.textSecondary} />
+        <ChevronRight size={20} color={ICON_ROLES.navigation} />
       ) : null}
     </Pressable>
   );

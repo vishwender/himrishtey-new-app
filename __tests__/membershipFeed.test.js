@@ -2,10 +2,12 @@ import {
   callbackWaitMessage,
   currentMembership,
   membershipDate,
+  membershipName,
   planServices,
   planView,
   purchaseLine,
   rupees,
+  sortMembershipTypes,
   termsPoints,
 } from '../src/screens/membership/membershipFeed';
 
@@ -155,4 +157,38 @@ test('the callback wait is in whole minutes', () => {
   );
   expect(callbackWaitMessage(undefined)).toBe('');
   expect(callbackWaitMessage(0)).toBe('');
+});
+
+test('membership types in tier order, others after in API order', () => {
+  const api = [
+    { id: 1, name: 'Normal Membership' },
+    { id: 2, name: 'Premium Membership' },
+    { id: 3, name: 'Free Membership' },
+    { id: 4, name: 'Premium Plus' },
+    { id: 5, name: 'Gold' },
+    { id: 6, name: 'Silver' },
+  ];
+  expect(sortMembershipTypes(api).map(type => type.id)).toEqual([
+    3, 1, 2, 4, 5, 6,
+  ]);
+  expect(sortMembershipTypes(null)).toEqual([]);
+  // Does not change the list it was given.
+  expect(api[0].id).toBe(1);
+});
+
+test('Premium Plus shows as Premium + Membership; other names as stored', () => {
+  expect(membershipName('Premium Plus')).toBe('Premium + Membership');
+  expect(membershipName('  premium   PLUS ')).toBe('Premium + Membership');
+  expect(membershipName(' Gold ')).toBe('Gold');
+  expect(membershipName('Premium+')).toBe('Premium+');
+  expect(membershipName(null)).toBe('');
+});
+
+test('a + in the name ranks like Plus', () => {
+  expect(
+    sortMembershipTypes([
+      { id: 4, name: 'Premium + Membership' },
+      { id: 2, name: 'Premium Membership' },
+    ]).map(type => type.id),
+  ).toEqual([2, 4]);
 });

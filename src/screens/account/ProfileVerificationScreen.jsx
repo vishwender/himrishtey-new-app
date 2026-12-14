@@ -18,7 +18,7 @@ import AppButton from '../../components/AppButton';
 import AppTextInput from '../../components/AppTextInput';
 import Screen from '../../components/Screen';
 import { useAuth } from '../../context/AuthContext';
-import { colors, radius, spacing, typography } from '../../theme';
+import { colors, iconColor, radius, spacing, typography } from '../../theme';
 import { isVerifiedMember } from '../home/discoverFeed';
 
 const RESEND_AFTER_SECONDS = 30;
@@ -220,7 +220,7 @@ export default function ProfileVerificationScreen() {
       <View style={styles.card}>
         {verified ? (
           <View style={styles.verifiedRow}>
-            <BadgeCheck size={28} color={colors.success} />
+            <BadgeCheck size={28} color={iconColor(BadgeCheck)} />
             <Text style={styles.verifiedText}>Profile verified</Text>
           </View>
         ) : null}

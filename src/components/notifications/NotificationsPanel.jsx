@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native';
 import { X } from 'lucide-react-native';
 
 import { useNotifications } from '../../context/NotificationContext';
-import { colors, radius, spacing, typography } from '../../theme';
+import { colors, ICON_ROLES, radius, spacing, typography } from '../../theme';
 
 // Dropdown panel under the AppHeader listing the reminders. `top` is where
 // the panel starts (below the header). Rechecks when opened; tapping a
@@ -91,7 +91,7 @@ export default function NotificationsPanel({ visible, onClose, top = 0 }) {
               accessibilityRole="button"
               accessibilityLabel="Close"
             >
-              <X size={24} color={colors.text} />
+              <X size={24} color={ICON_ROLES.navigation} />
             </Pressable>
           </View>
           {visible ? (

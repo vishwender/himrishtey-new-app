@@ -32,7 +32,14 @@ import Screen from '../../components/Screen';
 import AccountRow from '../../components/account/AccountRow';
 import { memberPhotoUrl } from '../../config/images';
 import { useAuth } from '../../context/AuthContext';
-import { colors, radius, spacing, typography } from '../../theme';
+import {
+  colors,
+  ICON_ROLES,
+  iconColor,
+  radius,
+  spacing,
+  typography,
+} from '../../theme';
 import { memberLocation } from '../home/discoverFeed';
 import {
   ACCOUNT_SECTIONS,
@@ -204,7 +211,7 @@ export default function AccountScreen() {
         </Text>
         <View style={[styles.card, styles.managerRow]}>
           <View style={styles.managerIcon}>
-            <UserRound size={24} color={colors.primary} />
+            <UserRound size={24} color={iconColor(UserRound)} />
           </View>
           <View style={styles.fill}>
             {manager.name ? (
@@ -273,7 +280,7 @@ function Photo({ photo }) {
           accessibilityLabel="Your profile photo"
         />
       ) : (
-        <User size={36} color={colors.textSecondary} />
+        <User size={36} color={ICON_ROLES.placeholder} />
       )}
     </View>
   );

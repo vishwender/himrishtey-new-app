@@ -26,7 +26,7 @@ import CategoryTabs from '../../components/home/CategoryTabs';
 import MemberCard from '../../components/home/MemberCard';
 import { useAuth } from '../../context/AuthContext';
 import { subscribeMemberActed } from '../../services/memberEvents';
-import { colors, spacing, typography } from '../../theme';
+import { colors, iconColor, spacing, typography } from '../../theme';
 import {
   PAGE_SIZE,
   TABS,
@@ -347,7 +347,7 @@ export default function HomeScreen() {
     }
     return (
       <View style={styles.empty}>
-        <Heart size={44} color={colors.primary} />
+        <Heart size={44} color={iconColor(Heart)} />
         <Text style={styles.emptyTitle}>
           {state.error ? 'Unable to load profiles' : 'No profiles found'}
         </Text>

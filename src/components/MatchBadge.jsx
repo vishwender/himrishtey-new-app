@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Heart } from 'lucide-react-native';
 
-import { colors, radius, spacing, typography } from '../theme';
+import { colors, iconColor, radius, spacing, typography } from '../theme';
 
 // "78% Match" pill for member photos: white, with a crimson outlined heart,
 // the percentage in bold crimson and "Match" in dark text.
@@ -14,7 +14,7 @@ export default function MatchBadge({ percent, style }) {
       accessible
       accessibilityLabel={`${percent}% match`}
     >
-      <Heart size={16} color={colors.primary} strokeWidth={2.25} />
+      <Heart size={16} color={iconColor(Heart)} strokeWidth={2.25} />
       <Text style={styles.text}>
         <Text style={styles.percent}>{`${percent}%`}</Text> Match
       </Text>

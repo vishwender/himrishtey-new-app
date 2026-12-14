@@ -19,7 +19,14 @@ import Screen from '../../components/Screen';
 import VerifiedBadge from '../../components/VerifiedBadge';
 import { memberPhotoUrl } from '../../config/images';
 import { useAuth } from '../../context/AuthContext';
-import { colors, radius, spacing, typography } from '../../theme';
+import {
+  colors,
+  ICON_ROLES,
+  iconColor,
+  radius,
+  spacing,
+  typography,
+} from '../../theme';
 import { completionPercent } from '../account/accountView';
 import { isVerifiedMember, memberAge } from '../home/discoverFeed';
 import { display } from './memberProfile';
@@ -126,7 +133,7 @@ export default function MyProfileScreen() {
             accessibilityHint="Coming soon"
             accessibilityState={{ disabled: true }}
           >
-            <Camera size={20} color={colors.textSecondary} />
+            <Camera size={20} color={ICON_ROLES.disabled} />
           </Pressable>
         </View>
 
@@ -139,7 +146,7 @@ export default function MyProfileScreen() {
             </Text>
           </View>
           <View style={styles.locationRow}>
-            <MapPin size={16} color={colors.textSecondary} />
+            <MapPin size={16} color={iconColor(MapPin)} />
             <Text style={styles.muted}>
               {location || 'Location not specified'}
             </Text>
@@ -249,7 +256,10 @@ function EditButton({ title, route, onPress }) {
       accessibilityHint={route ? undefined : 'Coming soon'}
       accessibilityState={{ disabled: !route }}
     >
-      <Pencil size={18} color={route ? colors.primary : colors.textSecondary} />
+      <Pencil
+        size={18}
+        color={route ? iconColor(Pencil) : ICON_ROLES.disabled}
+      />
     </Pressable>
   );
 }
@@ -267,7 +277,7 @@ function HeroPhoto({ photo }) {
     />
   ) : (
     <View style={styles.heroEmpty}>
-      <User size={64} color={colors.textSecondary} />
+      <User size={64} color={ICON_ROLES.placeholder} />
     </View>
   );
 }

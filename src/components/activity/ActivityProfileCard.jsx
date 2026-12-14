@@ -10,7 +10,14 @@ import {
   memberAge,
   memberLocation,
 } from '../../screens/home/discoverFeed';
-import { colors, radius, spacing, typography } from '../../theme';
+import {
+  colors,
+  ICON_ROLES,
+  iconColor,
+  radius,
+  spacing,
+  typography,
+} from '../../theme';
 
 // Compact member row for the Activities lists: small photo, name and age,
 // Verified and profile ID tags, location and a line about the activity
@@ -51,7 +58,7 @@ export default function ActivityProfileCard({
               onError={() => setFailedPhoto(uri)}
             />
           ) : (
-            <User size={32} color={colors.textSecondary} />
+            <User size={32} color={ICON_ROLES.placeholder} />
           )}
         </View>
         <View style={styles.info}>
@@ -68,7 +75,7 @@ export default function ActivityProfileCard({
             {isVerifiedMember(member) ? <VerifiedBadge /> : null}
           </View>
           <View style={styles.detail}>
-            <MapPin size={14} color={colors.textSecondary} />
+            <MapPin size={14} color={iconColor(MapPin)} />
             <Text style={styles.detailText} numberOfLines={2}>
               {location || 'Location not specified'}
             </Text>
@@ -78,8 +85,8 @@ export default function ActivityProfileCard({
               {Icon ? (
                 <Icon
                   size={14}
-                  color={colors.primary}
-                  fill={iconFilled ? colors.primary : 'none'}
+                  color={iconColor(Icon)}
+                  fill={iconFilled ? iconColor(Icon) : 'none'}
                 />
               ) : null}
               <Text style={styles.detailText}>{description}</Text>
@@ -87,7 +94,7 @@ export default function ActivityProfileCard({
           ) : null}
         </View>
         {canOpen ? (
-          <ChevronRight size={20} color={colors.textSecondary} />
+          <ChevronRight size={20} color={ICON_ROLES.navigation} />
         ) : null}
       </Pressable>
       {children}

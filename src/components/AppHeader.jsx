@@ -30,7 +30,15 @@ import { useNotifications } from '../context/NotificationContext';
 import { accountStatus, planLabel } from '../screens/home/discoverFeed';
 import { formatMoney } from '../screens/wallet/walletFeed';
 import { getAccountStatus } from '../api/accountApi';
-import { brand, colors, radius, spacing, typography } from '../theme';
+import {
+  brand,
+  colors,
+  ICON_ROLES,
+  iconColor,
+  radius,
+  spacing,
+  typography,
+} from '../theme';
 
 // Header shared by the main tabs, drawn behind the status bar (screens pass
 // it as Screen's header with edges={['left', 'right']}). Both variants have
@@ -185,7 +193,7 @@ export default function AppHeader({ variant = 'compact', title }) {
         }
         accessibilityState={{ expanded: notificationsOpen }}
       >
-        <Bell size={24} color={colors.text} />
+        <Bell size={24} color={ICON_ROLES.chrome} />
         {unreadCount > 0 ? (
           <View style={styles.unread} pointerEvents="none">
             <Text style={styles.unreadText}>{unreadCount}</Text>
@@ -208,7 +216,7 @@ export default function AppHeader({ variant = 'compact', title }) {
         accessibilityState={{ expanded: menuOpen }}
       >
         <Avatar photo={user?.photo} />
-        <ChevronDown size={18} color={colors.text} />
+        <ChevronDown size={18} color={ICON_ROLES.chrome} />
       </Pressable>
 
       <Modal
@@ -252,7 +260,7 @@ export default function AppHeader({ variant = 'compact', title }) {
                 {status.text}
               </Text>
             </View>
-            <ChevronRight size={18} color={colors.textSecondary} />
+            <ChevronRight size={18} color={ICON_ROLES.navigation} />
           </Pressable>
           <Pressable
             style={styles.row}
@@ -265,7 +273,7 @@ export default function AppHeader({ variant = 'compact', title }) {
             }
             accessibilityHint="Opens your wallet"
           >
-            <Wallet size={20} color={colors.text} />
+            <Wallet size={20} color={iconColor(Wallet)} />
             <View style={styles.fill}>
               <Text style={styles.caption}>Wallet balance</Text>
               <Text style={styles.value}>
@@ -274,14 +282,14 @@ export default function AppHeader({ variant = 'compact', title }) {
                   : formatMoney(walletBalance)}
               </Text>
             </View>
-            <ChevronRight size={18} color={colors.textSecondary} />
+            <ChevronRight size={18} color={ICON_ROLES.navigation} />
           </Pressable>
           <Pressable
             style={styles.row}
             onPress={openHelp}
             accessibilityRole="button"
           >
-            <LifeBuoy size={20} color={colors.text} />
+            <LifeBuoy size={20} color={iconColor(LifeBuoy)} />
             <Text style={[styles.value, styles.fill]}>Help & Support</Text>
           </Pressable>
           <Pressable
@@ -289,7 +297,7 @@ export default function AppHeader({ variant = 'compact', title }) {
             onPress={openSettings}
             accessibilityRole="button"
           >
-            <Settings size={20} color={colors.text} />
+            <Settings size={20} color={iconColor(Settings)} />
             <Text style={[styles.value, styles.fill]}>Settings</Text>
           </Pressable>
           <Pressable
@@ -297,7 +305,7 @@ export default function AppHeader({ variant = 'compact', title }) {
             onPress={confirmLogout}
             accessibilityRole="button"
           >
-            <LogOut size={20} color={colors.error} />
+            <LogOut size={20} color={iconColor(LogOut)} />
             <Text style={[styles.value, styles.logout]}>Log out</Text>
           </Pressable>
         </View>
@@ -318,7 +326,7 @@ function Avatar({ photo }) {
           onError={() => setFailed(uri)}
         />
       ) : (
-        <User size={20} color={colors.textSecondary} />
+        <User size={20} color={ICON_ROLES.placeholder} />
       )}
     </View>
   );

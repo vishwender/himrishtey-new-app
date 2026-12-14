@@ -19,7 +19,7 @@ import {
   REPORT_REASONS,
   validateReport,
 } from '../../screens/profile/memberProfile';
-import { colors, radius, spacing, typography } from '../../theme';
+import { colors, ICON_ROLES, radius, spacing, typography } from '../../theme';
 
 // Report form for another member's profile, sent to support. Name and
 // email start from the signed-in member. Render it only while open.
@@ -100,7 +100,7 @@ export default function ReportProfileSheet({ profileId, onClose }) {
               accessibilityRole="button"
               accessibilityLabel="Close report"
             >
-              <X size={24} color={colors.textSecondary} />
+              <X size={24} color={ICON_ROLES.navigation} />
             </Pressable>
           </View>
           <ScrollView

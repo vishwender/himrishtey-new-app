@@ -20,7 +20,15 @@ import {
   MAX_RATING_COMMENT,
   validateRating,
 } from '../../screens/account/settingsView';
-import { brand, colors, radius, spacing, typography } from '../../theme';
+import {
+  brand,
+  colors,
+  ICON_ROLES,
+  iconColor,
+  radius,
+  spacing,
+  typography,
+} from '../../theme';
 
 const STARS = [1, 2, 3, 4, 5];
 
@@ -97,7 +105,7 @@ export default function RateAppSheet({ onClose }) {
               accessibilityRole="button"
               accessibilityLabel="Close rating"
             >
-              <X size={24} color={colors.textSecondary} />
+              <X size={24} color={ICON_ROLES.navigation} />
             </Pressable>
           </View>
           <ScrollView
@@ -150,8 +158,8 @@ export default function RateAppSheet({ onClose }) {
                         >
                           <Star
                             size={36}
-                            color={colors.primary}
-                            fill={on ? colors.primary : 'none'}
+                            color={iconColor(Star)}
+                            fill={on ? iconColor(Star) : 'none'}
                           />
                         </Pressable>
                       );

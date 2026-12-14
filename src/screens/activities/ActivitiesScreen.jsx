@@ -26,7 +26,14 @@ import {
 } from '../../api/activityApi';
 import AppHeader from '../../components/AppHeader';
 import Screen from '../../components/Screen';
-import { colors, radius, spacing, typography } from '../../theme';
+import {
+  colors,
+  iconColor,
+  iconTone,
+  radius,
+  spacing,
+  typography,
+} from '../../theme';
 import { TILES, activityCounts } from './activityFeed';
 
 const ICONS = {
@@ -118,8 +125,13 @@ export default function ActivitiesScreen() {
                 }`}
               >
                 <View style={styles.tileHeader}>
-                  <View style={styles.icon}>
-                    <Icon size={22} color={colors.primary} />
+                  <View
+                    style={[
+                      styles.icon,
+                      { backgroundColor: iconTone(Icon).soft },
+                    ]}
+                  >
+                    <Icon size={22} color={iconColor(Icon)} />
                   </View>
                   {loading ? (
                     <ActivityIndicator size="small" color={colors.primary} />

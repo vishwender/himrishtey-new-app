@@ -13,7 +13,14 @@ import {
   Users,
 } from 'lucide-react-native';
 
-import { colors, radius, spacing, typography } from '../../theme';
+import {
+  colors,
+  iconColor,
+  iconTone,
+  radius,
+  spacing,
+  typography,
+} from '../../theme';
 
 // Icons for the profile detail cards, by card title, shared by My Profile
 // and the member profile so both match (and match the Edit Profile hub).
@@ -39,8 +46,11 @@ export default function SectionTitle({ title, icon, style }) {
   return (
     <View style={[styles.row, style]}>
       {Icon ? (
-        <View style={styles.icon} testID="section-icon">
-          <Icon size={18} color={colors.primary} />
+        <View
+          style={[styles.icon, { backgroundColor: iconTone(Icon).soft }]}
+          testID="section-icon"
+        >
+          <Icon size={18} color={iconColor(Icon)} />
         </View>
       ) : null}
       <Text style={styles.title} accessibilityRole="header">

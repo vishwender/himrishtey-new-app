@@ -16,7 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ChevronDown, X } from 'lucide-react-native';
 
-import { colors, radius, spacing, typography } from '../theme';
+import { colors, ICON_ROLES, radius, spacing, typography } from '../theme';
 import FieldError, { fieldErrorStyle } from './FieldError';
 
 const SEARCH_THRESHOLD = 10;
@@ -232,7 +232,7 @@ export default function AppSelect({
                   {multiple ? (
                     <Text style={styles.done}>Done</Text>
                   ) : (
-                    <X color={colors.text} size={24} />
+                    <X color={ICON_ROLES.navigation} size={24} />
                   )}
                 </Pressable>
               </View>

@@ -23,7 +23,14 @@ import AccountRow from '../../components/account/AccountRow';
 import RateAppSheet from '../../components/account/RateAppSheet';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
-import { colors, radius, spacing, typography } from '../../theme';
+import {
+  colors,
+  iconColor,
+  iconTone,
+  radius,
+  spacing,
+  typography,
+} from '../../theme';
 import {
   SETTINGS_SECTIONS,
   shareAppMessage,
@@ -131,8 +138,13 @@ export default function SettingsScreen() {
           <View style={styles.card}>
             {section.about ? (
               <View style={styles.version}>
-                <View style={styles.iconBox}>
-                  <Info size={22} color={colors.primary} />
+                <View
+                  style={[
+                    styles.iconBox,
+                    { backgroundColor: iconTone(Info).soft },
+                  ]}
+                >
+                  <Info size={22} color={iconColor(Info)} />
                 </View>
                 <Text style={styles.versionText} selectable>
                   {version}
@@ -145,10 +157,15 @@ export default function SettingsScreen() {
                 style={[styles.switchRow, index ? styles.divided : null]}
               >
                 {ICONS[item.icon] ? (
-                  <View style={styles.iconBox}>
+                  <View
+                    style={[
+                      styles.iconBox,
+                      { backgroundColor: iconTone(ICONS[item.icon]).soft },
+                    ]}
+                  >
                     {React.createElement(ICONS[item.icon], {
                       size: 22,
-                      color: colors.primary,
+                      color: iconColor(ICONS[item.icon]),
                     })}
                   </View>
                 ) : null}

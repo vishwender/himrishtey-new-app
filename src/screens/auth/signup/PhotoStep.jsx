@@ -4,7 +4,13 @@ import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { Camera, ImageIcon, User } from 'lucide-react-native';
 
 import AppButton from '../../../components/AppButton';
-import { colors, radius, spacing, typography } from '../../../theme';
+import {
+  colors,
+  ICON_ROLES,
+  radius,
+  spacing,
+  typography,
+} from '../../../theme';
 
 const MAX_BYTES = 5 * 1024 * 1024; // server limit
 const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -78,7 +84,7 @@ export default function PhotoStep({ photo, onChange, error }) {
             accessibilityLabel="Selected profile photo"
           />
         ) : (
-          <User color={colors.textSecondary} size={72} />
+          <User color={ICON_ROLES.placeholder} size={72} />
         )}
       </View>
       <Text style={styles.hint}>

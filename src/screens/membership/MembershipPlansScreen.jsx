@@ -19,11 +19,20 @@ import {
 } from '../../api/membershipApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
-import { brand, colors, radius, spacing, typography } from '../../theme';
+import {
+  brand,
+  colors,
+  ICON_ROLES,
+  radius,
+  spacing,
+  typography,
+} from '../../theme';
 import {
   callbackWaitMessage,
   planServices,
+  membershipName,
   planView,
+  sortMembershipTypes,
   termsPoints,
 } from './membershipFeed';
 
@@ -93,7 +102,13 @@ export default function MembershipPlansScreen() {
     try {
       const list = await getMemberships();
       if (current === version.current) {
-        setMemberships(list);
+        // Free, Normal, Premium, Premium Plus (the API sends them by id).
+        setMemberships(
+          sortMembershipTypes(list).map(type => ({
+            ...type,
+            name: membershipName(type?.name),
+          })),
+        );
       }
     } catch (err) {
       if (current === version.current) {
@@ -272,7 +287,7 @@ export default function MembershipPlansScreen() {
                 <Text style={[styles.typeName, styles.fill]}>
                   {membership.name}
                 </Text>
-                <Chevron size={24} color={colors.primary} />
+                <Chevron size={24} color={ICON_ROLES.navigation} />
               </Pressable>
 
               {open ? (

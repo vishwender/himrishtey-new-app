@@ -13,7 +13,7 @@ import { Circle, CircleCheck, Eye, EyeOff } from 'lucide-react-native';
 import { getProfileVisibility, setProfileHidden } from '../../api/accountApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
-import { colors, radius, spacing, typography } from '../../theme';
+import { colors, iconColor, radius, spacing, typography } from '../../theme';
 import { visibilityStatus } from './profileVisibility';
 
 const OPTIONS = [
@@ -197,7 +197,7 @@ export default function ProfileVisibilityScreen() {
               ]}
             >
               <View style={styles.optionIcon}>
-                <Icon size={22} color={colors.primary} />
+                <Icon size={22} color={iconColor(Icon)} />
               </View>
               <View style={styles.fill}>
                 <Text style={styles.optionTitle}>{option.title}</Text>

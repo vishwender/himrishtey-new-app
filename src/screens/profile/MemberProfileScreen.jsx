@@ -44,7 +44,14 @@ import ContactDetails from '../../components/profile/ContactDetails';
 import ReportProfileSheet from '../../components/profile/ReportProfileSheet';
 import { memberPhotoUrl } from '../../config/images';
 import { notifyMemberActed } from '../../services/memberEvents';
-import { colors, radius, spacing, typography } from '../../theme';
+import {
+  colors,
+  ICON_ROLES,
+  iconColor,
+  radius,
+  spacing,
+  typography,
+} from '../../theme';
 import { isVerifiedMember, memberAge } from '../home/discoverFeed';
 import {
   display,
@@ -324,7 +331,7 @@ export default function MemberProfileScreen({ route }) {
             accessibilityLabel="Member profile photo"
           />
         ) : (
-          <User size={96} color={colors.textSecondary} />
+          <User size={96} color={ICON_ROLES.placeholder} />
         )}
         <View style={styles.badges} pointerEvents="none">
           {isVerifiedMember(member) ? <VerifiedBadge /> : <View />}
@@ -340,7 +347,7 @@ export default function MemberProfileScreen({ route }) {
             accessibilityLabel="Share profile"
             disabled={!member.profile_id}
           >
-            <Share2 size={22} color={colors.text} />
+            <Share2 size={22} color={iconColor(Share2)} />
           </Pressable>
           <Pressable
             onPress={
@@ -368,8 +375,8 @@ export default function MemberProfileScreen({ route }) {
             ) : (
               <Heart
                 size={22}
-                color={colors.primary}
-                fill={like.value ? colors.primary : 'transparent'}
+                color={iconColor(Heart)}
+                fill={like.value ? iconColor(Heart) : 'transparent'}
               />
             )}
           </Pressable>
@@ -383,7 +390,7 @@ export default function MemberProfileScreen({ route }) {
             {age ? `, ${age}` : ''}
           </Text>
           <View style={styles.inline}>
-            <MapPin size={16} color={colors.textSecondary} />
+            <MapPin size={16} color={iconColor(MapPin)} />
             <Text style={styles.muted}>
               {location || 'Location not specified'}
             </Text>
@@ -439,7 +446,7 @@ export default function MemberProfileScreen({ route }) {
           accessibilityRole="button"
           accessibilityLabel="Report profile"
         >
-          <Flag size={17} color={colors.error} />
+          <Flag size={17} color={iconColor(Flag)} />
           <Text style={styles.reportText}>Report Profile</Text>
         </Pressable>
       </View>
@@ -461,7 +468,7 @@ function Stat({ icon: Icon, label, value }) {
   }
   return (
     <View style={styles.stat}>
-      <Icon size={18} color={colors.primary} />
+      <Icon size={18} color={iconColor(Icon)} />
       <Text style={styles.statValue} numberOfLines={2}>
         {text}
       </Text>

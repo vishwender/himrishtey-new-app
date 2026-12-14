@@ -23,7 +23,15 @@ import {
 
 import AccountRow from '../../components/account/AccountRow';
 import Screen from '../../components/Screen';
-import { brand, colors, radius, spacing, typography } from '../../theme';
+import {
+  brand,
+  colors,
+  ICON_ROLES,
+  iconColor,
+  radius,
+  spacing,
+  typography,
+} from '../../theme';
 import { INFORMATION_PAGES, contactLinks } from './information';
 
 const PAGE_ICONS = {
@@ -50,7 +58,7 @@ function ContactCard({ icon: Icon, label, value, action, url }) {
   return (
     <View style={styles.card}>
       <View style={styles.heading}>
-        <Icon size={22} color={colors.primary} />
+        <Icon size={22} color={iconColor(Icon)} />
         <Text style={styles.label}>{label}</Text>
       </View>
       <Text style={styles.value} selectable>
@@ -63,7 +71,7 @@ function ContactCard({ icon: Icon, label, value, action, url }) {
         accessibilityLabel={action}
       >
         <Text style={styles.actionText}>{action}</Text>
-        <ChevronRight size={18} color={colors.primary} />
+        <ChevronRight size={18} color={ICON_ROLES.navigation} />
       </Pressable>
     </View>
   );

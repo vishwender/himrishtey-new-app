@@ -1,5 +1,6 @@
 // Pure helpers for the Discover tab (HomeScreen). No React here, so they
 // are unit-tested directly.
+import { membershipName } from '../membership/membershipFeed';
 
 export const PAGE_SIZE = 10;
 
@@ -159,7 +160,8 @@ export function matchPercent(member, tabId) {
 
 // Membership plan for the header menu.
 export function planLabel(user) {
-  const name = typeof user?.plan_name === 'string' ? user.plan_name.trim() : '';
+  const name =
+    typeof user?.plan_name === 'string' ? membershipName(user.plan_name) : '';
   if (name) {
     return name;
   }

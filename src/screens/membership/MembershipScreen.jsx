@@ -16,8 +16,12 @@ import { getRecentPurchases } from '../../api/membershipApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
 import { useAuth } from '../../context/AuthContext';
-import { colors, radius, spacing, typography } from '../../theme';
-import { currentMembership, purchaseLine } from './membershipFeed';
+import { colors, iconColor, radius, spacing, typography } from '../../theme';
+import {
+  currentMembership,
+  membershipName,
+  purchaseLine,
+} from './membershipFeed';
 
 // "Your Membership" (signed-in stack; opened from the header's photo menu
 // and the membership-expiry reminder): the current plan from the profile
@@ -120,7 +124,7 @@ export default function MembershipScreen() {
 
         <View style={styles.card}>
           <View style={styles.heading}>
-            <Crown size={26} color={colors.primary} />
+            <Crown size={26} color={iconColor(Crown)} />
             <Text style={styles.planName}>
               {details.hasPlan
                 ? details.name
@@ -161,7 +165,7 @@ export default function MembershipScreen() {
           {(purchases || []).map((purchase, index) => (
             <View key={String(purchase?.id ?? index)} style={styles.row}>
               <Text style={styles.value}>
-                {purchase?.plan_name || 'Membership plan'}
+                {membershipName(purchase?.plan_name) || 'Membership plan'}
               </Text>
               <Text style={styles.muted}>{purchaseLine(purchase)}</Text>
             </View>
