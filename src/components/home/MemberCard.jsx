@@ -5,7 +5,7 @@ import { GraduationCap, MapPin } from 'lucide-react-native';
 import MatchBadge from '../MatchBadge';
 import ProfileIdBadge from '../ProfileIdBadge';
 import VerifiedBadge from '../VerifiedBadge';
-import { memberPhotoUrl } from '../../config/images';
+import { memberPhotoUrl, photoBlurRadius } from '../../config/images';
 import {
   isVerifiedMember,
   matchPercent,
@@ -59,6 +59,7 @@ export default function MemberCard({
             source={{ uri }}
             style={styles.fill}
             resizeMode="cover"
+            blurRadius={photoBlurRadius(member)}
             onError={() => setFailedPhoto(uri)}
             accessibilityIgnoresInvertColors
           />

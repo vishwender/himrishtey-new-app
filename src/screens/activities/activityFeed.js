@@ -1,49 +1,57 @@
 // Pure helpers for the Activities tab. No React here, so they are
 // unit-tested directly.
 
-// Overview tiles, in order. `screen`/`params` say where each one opens.
+// Overview tiles, in screen order. `layout` places each one: 'hero' (the
+// large card at the top), 'grid' (two a row under "Interests & Matches") or
+// 'row' (a full-width row below). `screen`/`params` say where it opens.
 export const TILES = [
   {
     key: 'viewers',
-    title: 'Viewed My Profile',
-    subtitle: 'See who’s interested in you',
+    layout: 'hero',
+    title: 'Profile Views',
+    subtitle: 'People who viewed your profile',
     screen: 'ActivityProfiles',
     params: { section: 'viewed_you' },
   },
   {
-    key: 'contacts',
-    title: 'Contacts Viewed',
-    subtitle: 'Contact details you have unlocked',
-    screen: 'ActivityProfiles',
-    params: { section: 'contacts_viewed' },
-  },
-  {
-    key: 'sent',
-    title: 'Interests Sent',
-    subtitle: 'Track your requests',
-    screen: 'ActivityInterests',
-    params: { direction: 'sent' },
-  },
-  {
     key: 'received',
+    layout: 'grid',
     title: 'Interests Received',
-    subtitle: 'Manage incoming requests',
+    subtitle: 'Incoming requests',
     screen: 'ActivityInterests',
     params: { direction: 'received' },
   },
   {
+    key: 'sent',
+    layout: 'grid',
+    title: 'Interests Sent',
+    subtitle: 'Your requests',
+    screen: 'ActivityInterests',
+    params: { direction: 'sent' },
+  },
+  {
     key: 'likes',
+    layout: 'grid',
     title: 'Likes',
-    subtitle: 'Profiles you liked',
+    subtitle: 'Profiles liked',
     screen: 'ActivityProfiles',
     params: { section: 'liked_profiles' },
   },
   {
     key: 'shortlisted',
-    title: 'Shortlisted Profiles',
-    subtitle: 'Your saved matches',
+    layout: 'grid',
+    title: 'Shortlisted',
+    subtitle: 'Saved matches',
     screen: 'ActivityProfiles',
     params: { section: 'shortlisted' },
+  },
+  {
+    key: 'contacts',
+    layout: 'row',
+    title: 'Contacts Viewed',
+    subtitle: 'Contact details unlocked',
+    screen: 'ActivityProfiles',
+    params: { section: 'contacts_viewed' },
   },
 ];
 

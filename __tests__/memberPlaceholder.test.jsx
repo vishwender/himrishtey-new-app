@@ -1,7 +1,11 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { Image } from 'react-native';
-import { memberPlaceholder } from '../src/config/images';
+import {
+  isPhotoBlurred,
+  memberPlaceholder,
+  photoBlurRadius,
+} from '../src/config/images';
 import brand from '../src/theme/brand';
 import MemberPlaceholder from '../src/components/MemberPlaceholder';
 
@@ -37,5 +41,15 @@ describe('MemberPlaceholder', () => {
       tree = ReactTestRenderer.create(<MemberPlaceholder gender={null} />);
     });
     expect(tree.root.findAllByType(Image)).toHaveLength(0);
+  });
+});
+
+describe('photo blur', () => {
+  it('blurs only when the API says so', () => {
+    expect(isPhotoBlurred({ photo_blurred: true })).toBe(true);
+    expect(isPhotoBlurred({ photo_blurred: 'true' })).toBe(false);
+    expect(isPhotoBlurred(null)).toBe(false);
+    expect(photoBlurRadius({ photo_blurred: true })).toBe(25);
+    expect(photoBlurRadius({})).toBeUndefined();
   });
 });

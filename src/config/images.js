@@ -42,3 +42,19 @@ export function memberPlaceholder(gender) {
     ? brand.memberPlaceholders[key]
     : null;
 }
+
+// How strongly a blurred member photo is blurred (Image's blurRadius).
+export const PHOTO_BLUR_RADIUS = 25;
+
+// Whether another member asked for their photo to be shown blurred: the
+// API's photo_blurred (their "Blur My Photos" setting). The app draws the
+// photo blurred; the member's own screens always show it clearly.
+export function isPhotoBlurred(member) {
+  return member?.photo_blurred === true;
+}
+
+// Image's blurRadius for a member's photo: PHOTO_BLUR_RADIUS when it is
+// blurred, otherwise undefined (no blur).
+export function photoBlurRadius(member) {
+  return isPhotoBlurred(member) ? PHOTO_BLUR_RADIUS : undefined;
+}

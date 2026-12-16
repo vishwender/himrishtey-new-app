@@ -54,3 +54,15 @@ export async function deleteGalleryPhoto(id) {
   );
   return response.data.message;
 }
+
+// PUT profile/photos/blur {blurred} → {message, photoBlurred}. While on,
+// other members see the member's photos blurred (photo_blurred).
+export async function setPhotoBlur(blurred) {
+  const response = await api.put('profile/photos/blur', {
+    blurred: Boolean(blurred),
+  });
+  return {
+    message: response.data.message,
+    photoBlurred: response.data.data?.photo_blurred === true,
+  };
+}

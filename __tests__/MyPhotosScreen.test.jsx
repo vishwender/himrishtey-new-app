@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, Switch, ToastAndroid } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import ImageCropPicker from 'react-native-image-crop-picker';
@@ -8,6 +8,7 @@ import { getCurrentMember } from '../src/api/authApi';
 import {
   deleteGalleryPhoto,
   getGalleryPhotos,
+  setPhotoBlur,
   uploadGalleryPhoto,
   uploadMainPhoto,
 } from '../src/api/photosApi';
@@ -17,6 +18,7 @@ jest.mock('../src/api/authApi', () => ({ getCurrentMember: jest.fn() }));
 jest.mock('../src/api/photosApi', () => ({
   deleteGalleryPhoto: jest.fn(),
   getGalleryPhotos: jest.fn(),
+  setPhotoBlur: jest.fn(),
   uploadGalleryPhoto: jest.fn(),
   uploadMainPhoto: jest.fn(),
 }));
@@ -194,4 +196,43 @@ test('a failed gallery load offers Retry', async () => {
     screen.button('Retry loading your photos').props.onPress(),
   );
   expect(screen.texts()).toContain('1 of 5');
+});
+
+test('Blur My Photos saves the setting and updates the profile', async () => {
+  const toast = jest.spyOn(ToastAndroid, 'show').mockImplementation(() => {});
+  setPhotoBlur.mockResolvedValue({
+    message: 'Your photos are now blurred for other members.',
+    photoBlurred: true,
+  });
+  const screen = await render();
+  const blurSwitch = () => screen.root.findByType(Switch);
+  expect(blurSwitch().props.value).toBe(false);
+
+  await act(async () => blurSwitch().props.onValueChange(true));
+  expect(setPhotoBlur).toHaveBeenCalledWith(true);
+  expect(blurSwitch().props.value).toBe(true);
+  expect(mockUpdateUser).toHaveBeenCalledWith(
+    expect.objectContaining({ id: 7, photo_blurred: true }),
+  );
+  expect(toast).toHaveBeenCalledWith(
+    'Your photos are now blurred for other members.',
+    ToastAndroid.SHORT,
+  );
+  expect(screen.texts()).toContain('Other members see your photos blurred.');
+  toast.mockRestore();
+});
+
+test('a failed blur save keeps the switch and says so', async () => {
+  setPhotoBlur.mockRejectedValue({ message: 'Network error' });
+  const screen = await render();
+
+  await act(async () =>
+    screen.root.findByType(Switch).props.onValueChange(true),
+  );
+  expect(Alert.alert).toHaveBeenCalledWith(
+    'Setting not saved',
+    'Network error',
+  );
+  expect(screen.root.findByType(Switch).props.value).toBe(false);
+  expect(mockUpdateUser).not.toHaveBeenCalled();
 });

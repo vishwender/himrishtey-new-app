@@ -4,7 +4,7 @@ import { ChevronRight, MapPin } from 'lucide-react-native';
 
 import ProfileIdBadge from '../ProfileIdBadge';
 import VerifiedBadge from '../VerifiedBadge';
-import { memberPhotoUrl } from '../../config/images';
+import { memberPhotoUrl, photoBlurRadius } from '../../config/images';
 import {
   isVerifiedMember,
   memberAge,
@@ -56,6 +56,7 @@ export default function ActivityProfileCard({
             <Image
               source={{ uri }}
               style={styles.photoImage}
+              blurRadius={photoBlurRadius(member)}
               onError={() => setFailedPhoto(uri)}
             />
           ) : (
@@ -70,6 +71,7 @@ export default function ActivityProfileCard({
             {member?.profile_id ? (
               <ProfileIdBadge
                 profileId={member.profile_id}
+                showIcon={false}
                 style={styles.tag}
               />
             ) : null}

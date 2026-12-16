@@ -133,10 +133,12 @@ describe('ActivitiesScreen', () => {
     getShortlistCount.mockResolvedValue(5);
     const screen = await render(<ActivitiesScreen />);
 
-    expect(screen.find('button', 'Viewed My Profile, 7')).toHaveLength(1);
+    expect(screen.find('button', 'Profile Views, 7')).toHaveLength(1);
     expect(screen.find('button', 'Interests Received, 2')).toHaveLength(1);
-    expect(screen.find('button', 'Shortlisted Profiles, 5')).toHaveLength(1);
+    expect(screen.find('button', 'Shortlisted, 5')).toHaveLength(1);
 
+    expect(screen.find('button', 'Contacts Viewed, 2')).toHaveLength(1);
+    expect(screen.texts()).toContain('Interests & Matches');
     await screen.press('button', 'Interests Sent, 1');
     expect(mockNavigate).toHaveBeenCalledWith('ActivityInterests', {
       direction: 'sent',
@@ -155,12 +157,12 @@ describe('ActivitiesScreen', () => {
     const screen = await render(<ActivitiesScreen />);
 
     expect(screen.texts()).toContain('Some activity counts are unavailable.');
-    expect(screen.find('button', 'Viewed My Profile')).toHaveLength(1);
+    expect(screen.find('button', 'Profile Views')).toHaveLength(1);
     expect(screen.find('button', 'Interests Received, 0')).toHaveLength(1);
 
     getActivityStats.mockResolvedValue({ profile_views: 1 });
     await screen.press('button', 'Retry');
-    expect(screen.find('button', 'Viewed My Profile, 1')).toHaveLength(1);
+    expect(screen.find('button', 'Profile Views, 1')).toHaveLength(1);
     expect(screen.texts()).not.toContain('unavailable');
   });
 });

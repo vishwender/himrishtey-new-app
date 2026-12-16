@@ -1,4 +1,5 @@
 import React from 'react';
+import { Image } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 
 import MemberCard from '../src/components/home/MemberCard';
@@ -66,4 +67,18 @@ test('an activation without positions (screen reader) still opens it', () => {
   act(() => details.props.onPress());
   expect(open).toHaveBeenCalledTimes(1);
   act(() => renderer.unmount());
+});
+
+test('a member who blurs their photo is drawn blurred', () => {
+  const draw = props => {
+    let renderer;
+    act(() => {
+      renderer = ReactTestRenderer.create(
+        <MemberCard member={{ ...member, photo: 'a.jpg', ...props }} />,
+      );
+    });
+    return renderer.root.findByType(Image).props.blurRadius;
+  };
+  expect(draw({ photo_blurred: true })).toBe(25);
+  expect(draw({ photo_blurred: false })).toBeUndefined();
 });

@@ -34,6 +34,8 @@ const colors = {
   // Dims the screen behind sheets and dialogs.
   scrim: withAlpha(brand.text, 0.45),
   white: '#ffffff',
+  // The icon square on a card filled with `primary` (Activities).
+  heroIconFill: withAlpha('#ffffff', 0.16),
   // Text over member photos: white on photoShade, a near-black gradient
   // drawn under it so it reads on any photo (see MemberCard).
   photoShade: mix(brand.text, '#000000', 0.55),

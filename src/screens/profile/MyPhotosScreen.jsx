@@ -7,16 +7,19 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
+  ToastAndroid,
   View,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Camera, ImagePlus, Trash2 } from 'lucide-react-native';
+import { Camera, EyeOff, ImagePlus, Trash2 } from 'lucide-react-native';
 
 import { getCurrentMember } from '../../api/authApi';
 import {
   deleteGalleryPhoto,
   getGalleryPhotos,
+  setPhotoBlur,
   uploadGalleryPhoto,
   uploadMainPhoto,
 } from '../../api/photosApi';
@@ -28,6 +31,7 @@ import { pickSquarePhoto } from '../../services/photoPicker';
 import {
   colors,
   iconColor,
+  iconTone,
   radius,
   spacing,
   typography,
@@ -61,6 +65,7 @@ export default function MyPhotosScreen() {
   const [mainBusy, setMainBusy] = useState(false);
   const [addingGallery, setAddingGallery] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
+  const [blurSaving, setBlurSaving] = useState(false);
   const version = useRef(0);
   const mounted = useRef(true);
   const picking = useRef(false);
@@ -247,6 +252,38 @@ export default function MyPhotosScreen() {
   };
 
   const member = profile || user;
+  const blurred = member?.photo_blurred === true;
+
+  // Blur My Photos: saved at once; the profile (and the session's user) take
+  // the new value, and a failed save leaves the switch as it was.
+  const toggleBlur = async value => {
+    if (blurSaving) {
+      return;
+    }
+    setBlurSaving(true);
+    try {
+      const result = await setPhotoBlur(value);
+      if (!mounted.current) {
+        return;
+      }
+      const updated = { ...member, photo_blurred: result.photoBlurred };
+      setProfile(updated);
+      updateUser(updated);
+      ToastAndroid.show(result.message, ToastAndroid.SHORT);
+    } catch (err) {
+      if (mounted.current) {
+        Alert.alert(
+          'Setting not saved',
+          err?.message || 'Unable to change this setting. Please try again.',
+        );
+      }
+    } finally {
+      if (mounted.current) {
+        setBlurSaving(false);
+      }
+    }
+  };
+
   const mainStatus = photoStatus(member?.photo, member?.photo_approved);
   const canAdd = galleryLoaded && canAddGalleryPhoto(photos, maxPhotos);
 
@@ -290,6 +327,39 @@ export default function MyPhotosScreen() {
             loading={mainBusy}
             style={styles.button}
           />
+        </View>
+
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          Photo Privacy
+        </Text>
+        <View style={[styles.card, styles.privacy]}>
+          <View
+            style={[
+              styles.privacyIcon,
+              { backgroundColor: iconTone(EyeOff).soft },
+            ]}
+          >
+            <EyeOff size={20} color={iconColor(EyeOff)} />
+          </View>
+          <View style={styles.fill}>
+            <Text style={styles.privacyTitle}>Blur My Photos</Text>
+            <Text style={styles.privacyText}>
+              {blurred
+                ? 'Other members see your photos blurred. You still see them clearly.'
+                : 'Turn on to show your photos blurred to other members.'}
+            </Text>
+          </View>
+          {blurSaving ? (
+            <ActivityIndicator color={colors.primary} />
+          ) : (
+            <Switch
+              value={blurred}
+              onValueChange={toggleBlur}
+              trackColor={{ false: colors.border, true: colors.primarySoft }}
+              thumbColor={blurred ? colors.primary : colors.surfaceSoft}
+              accessibilityLabel="Blur My Photos"
+            />
+          )}
         </View>
 
         <View style={styles.galleryHeader}>
@@ -447,6 +517,18 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: spacing.xs,
   },
+  // Photo Privacy: icon, text and switch in one row.
+  privacy: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  fill: { flex: 1 },
+  privacyIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  privacyTitle: { ...typography.label, color: colors.text },
+  privacyText: { ...typography.caption, color: colors.textSecondary },
   sectionTitle: {
     ...typography.heading,
     color: colors.heading,

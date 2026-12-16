@@ -10,12 +10,14 @@ import {
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import {
+  ArrowUpRight,
   Bookmark,
+  ChevronRight,
   Eye,
   Heart,
-  Inbox,
   LockOpen,
   Send,
+  Users,
 } from 'lucide-react-native';
 
 import {
@@ -27,8 +29,8 @@ import {
 import AppHeader from '../../components/AppHeader';
 import Screen from '../../components/Screen';
 import {
+  ICON_ROLES,
   colors,
-  iconColor,
   iconTone,
   radius,
   spacing,
@@ -36,17 +38,26 @@ import {
 } from '../../theme';
 import { TILES, activityCounts } from './activityFeed';
 
+// Tiles whose icon is drawn in crimson rather than its usual colour (the
+// user's choice for Interests Sent).
+const CRIMSON = new Set(['sent']);
+
+// Tiles whose icon is turned: Interests Received is the paper plane of
+// Interests Sent turned to point down (incoming).
+const TURNED = { received: '180deg' };
+
 const ICONS = {
   viewers: Eye,
   contacts: LockOpen,
   sent: Send,
-  received: Inbox,
+  received: Send,
   likes: Heart,
   shortlisted: Bookmark,
 };
 
-// Activities tab: "My Activity" with six tiles (count, title, line), each
-// opening its list. Counts reload whenever the tab is shown; if some fail,
+// Activities tab: "My Activity". Profile Views as a large card, then "Your
+// Connections": four tiles two a row and Contacts Viewed as a full-width
+// row (TILES' layout), each opening its list. Counts reload whenever the tab is shown; if some fail,
 // the rest still show and a Retry appears.
 export default function ActivitiesScreen() {
   const navigation = useNavigation();
@@ -76,6 +87,11 @@ export default function ActivitiesScreen() {
     );
     setLoading(false);
   }, []);
+
+  const open = tile => navigation.navigate(tile.screen, tile.params);
+  const hero = TILES.find(tile => tile.layout === 'hero');
+  const grid = TILES.filter(tile => tile.layout === 'grid');
+  const rows = TILES.filter(tile => tile.layout === 'row');
 
   useFocusEffect(
     useCallback(() => {
@@ -110,44 +126,148 @@ export default function ActivitiesScreen() {
             </Pressable>
           </View>
         ) : null}
+        {hero ? (
+          <Pressable
+            style={({ pressed }) => [styles.hero, pressed && styles.pressed]}
+            onPress={() => open(hero)}
+            accessibilityRole="button"
+            accessibilityLabel={tileLabel(hero, counts[hero.key])}
+          >
+            <View style={styles.heroTop}>
+              <Eye size={20} color={colors.onPrimary} />
+              <Text style={styles.heroTitle}>{hero.title}</Text>
+              <ArrowUpRight size={18} color={colors.onPrimary} />
+            </View>
+            <View style={styles.heroBottom}>
+              <View style={styles.fill}>
+                <Count
+                  value={counts[hero.key]}
+                  loading={loading}
+                  style={styles.heroCount}
+                  spinner={colors.onPrimary}
+                />
+                <Text style={styles.heroSubtitle}>{hero.subtitle}</Text>
+              </View>
+              <View style={styles.heroIcon}>
+                <Users size={24} color={colors.onPrimary} />
+              </View>
+            </View>
+          </Pressable>
+        ) : null}
+
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle} accessibilityRole="header">
+            Interests & Matches
+          </Text>
+          <Text style={styles.muted}>Activity overview</Text>
+        </View>
+
         <View style={styles.grid}>
-          {TILES.map(tile => {
-            const Icon = ICONS[tile.key];
-            const count = counts[tile.key];
-            return (
-              <Pressable
-                key={tile.key}
-                style={styles.tile}
-                onPress={() => navigation.navigate(tile.screen, tile.params)}
-                accessibilityRole="button"
-                accessibilityLabel={`${tile.title}${
-                  count === null || count === undefined ? '' : `, ${count}`
-                }`}
-              >
-                <View style={styles.tileHeader}>
-                  <View
-                    style={[
-                      styles.icon,
-                      { backgroundColor: iconTone(Icon).soft },
+          {inPairs(grid).map(pair => (
+            <View key={pair[0].key} style={styles.gridRow}>
+              {pair.map(tile => {
+                const Icon = ICONS[tile.key];
+                return (
+                  <Pressable
+                    key={tile.key}
+                    style={({ pressed }) => [
+                      styles.tile,
+                      { backgroundColor: toneFor(tile.key, Icon).soft },
+                      pressed && styles.pressed,
                     ]}
+                    onPress={() => open(tile)}
+                    accessibilityRole="button"
+                    accessibilityLabel={tileLabel(tile, counts[tile.key])}
                   >
-                    <Icon size={22} color={iconColor(Icon)} />
-                  </View>
-                  {loading ? (
-                    <ActivityIndicator size="small" color={colors.primary} />
-                  ) : (
-                    <Text style={styles.count}>{count ?? '—'}</Text>
-                  )}
-                </View>
+                    <View style={styles.tileHeader}>
+                      <IconSquare
+                        icon={Icon}
+                        tone={toneFor(tile.key, Icon)}
+                        turn={TURNED[tile.key]}
+                      />
+                      <Count value={counts[tile.key]} loading={loading} />
+                    </View>
+                    <Text style={styles.tileTitle}>{tile.title}</Text>
+                    <Text style={styles.muted}>{tile.subtitle}</Text>
+                  </Pressable>
+                );
+              })}
+              {pair.length < 2 ? <View style={styles.fill} /> : null}
+            </View>
+          ))}
+        </View>
+
+        {rows.map(tile => {
+          const Icon = ICONS[tile.key];
+          return (
+            <Pressable
+              key={tile.key}
+              style={({ pressed }) => [
+                styles.row,
+                { backgroundColor: toneFor(tile.key, Icon).soft },
+                pressed && styles.pressed,
+              ]}
+              onPress={() => open(tile)}
+              accessibilityRole="button"
+              accessibilityLabel={tileLabel(tile, counts[tile.key])}
+            >
+              <IconSquare icon={Icon} tone={toneFor(tile.key, Icon)} />
+              <View style={styles.fill}>
                 <Text style={styles.tileTitle}>{tile.title}</Text>
                 <Text style={styles.muted}>{tile.subtitle}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+              </View>
+              <Count value={counts[tile.key]} loading={loading} />
+              <ChevronRight size={20} color={ICON_ROLES.navigation} />
+            </Pressable>
+          );
+        })}
       </ScrollView>
     </Screen>
   );
+}
+
+// "Likes, 4": the tile's title and its count, when loaded.
+function tileLabel(tile, count) {
+  return `${tile.title}${
+    count === null || count === undefined ? '' : `, ${count}`
+  }`;
+}
+
+// Items two a row.
+function inPairs(items) {
+  const pairs = [];
+  for (let i = 0; i < items.length; i += 2) {
+    pairs.push(items.slice(i, i + 2));
+  }
+  return pairs;
+}
+
+// A tile's icon in its tinted square.
+// A tile's icon colour and its pale tint (the card's background): the
+// icon's own, or crimson for the tiles in CRIMSON.
+function toneFor(key, Icon) {
+  return CRIMSON.has(key)
+    ? { color: colors.primary, soft: colors.primarySoft }
+    : iconTone(Icon);
+}
+
+// A tile's icon in a white square on the tinted card.
+function IconSquare({ icon: Icon, tone, turn }) {
+  return (
+    <View style={styles.icon}>
+      <View style={turn ? { transform: [{ rotate: turn }] } : null}>
+        <Icon size={20} color={tone.color} />
+      </View>
+    </View>
+  );
+}
+
+// A count, a spinner while loading, or a dash when it failed to load.
+function Count({ value, loading, style, spinner = colors.primary }) {
+  if (loading) {
+    return <ActivityIndicator size="small" color={spinner} />;
+  }
+  return <Text style={[styles.count, style]}>{value ?? '—'}</Text>;
 }
 
 // Layout only: the visual design is still to come.
@@ -160,21 +280,43 @@ const styles = StyleSheet.create({
     color: colors.primary,
     paddingVertical: spacing.sm,
   },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: spacing.md,
+  pressed: { opacity: 0.85 },
+  fill: { flex: 1 },
+  // Profile Views: the large card at the top, in the brand's crimson.
+  hero: {
+    gap: spacing.lg,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.primary,
   },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  heroTitle: { ...typography.heading, color: colors.onPrimary, flex: 1 },
+  heroBottom: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md },
+  heroCount: { fontSize: 32, lineHeight: 38, color: colors.onPrimary },
+  heroSubtitle: { ...typography.body, color: colors.onPrimary },
+  heroIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.heroIconFill,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    marginTop: spacing.xl,
+    marginBottom: spacing.md,
+  },
+  sectionTitle: { ...typography.heading, color: colors.heading },
+  grid: { gap: spacing.md },
+  gridRow: { flexDirection: 'row', gap: spacing.md },
   tile: {
-    width: '48%',
-    minHeight: 160,
+    flex: 1,
     gap: spacing.xs,
     padding: spacing.lg,
     borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
   },
   tileHeader: {
     flexDirection: 'row',
@@ -183,9 +325,21 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   icon: {
-    padding: spacing.sm,
+    width: 40,
+    height: 40,
     borderRadius: radius.md,
-    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
+  // Contacts Viewed: a full-width row under the grid.
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginTop: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
   },
   count: { ...typography.title, color: colors.text },
   tileTitle: { ...typography.label, color: colors.heading },

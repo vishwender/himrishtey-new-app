@@ -50,7 +50,7 @@ import Screen from '../../components/Screen';
 import VerifiedBadge from '../../components/VerifiedBadge';
 import ContactDetails from '../../components/profile/ContactDetails';
 import ReportProfileSheet from '../../components/profile/ReportProfileSheet';
-import { memberPhotoUrl } from '../../config/images';
+import { memberPhotoUrl, photoBlurRadius } from '../../config/images';
 import { notifyMemberActed } from '../../services/memberEvents';
 import {
   colors,
@@ -86,6 +86,7 @@ const UNKNOWN = { value: null, loading: true, saving: false, error: '' };
 export default function MemberProfileScreen({ route }) {
   const profileId = route?.params?.profileId;
   const { width } = useWindowDimensions();
+
   const [member, setMember] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -317,6 +318,7 @@ export default function MemberProfileScreen({ route }) {
             source={{ uri: photo }}
             style={styles.heroImage}
             resizeMode="cover"
+            blurRadius={photoBlurRadius(member)}
             onError={() => setFailedPhoto(photo)}
             accessibilityLabel="Member profile photo"
           />
