@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Share } from 'react-native';
+import { Alert, Share, ToastAndroid } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -129,6 +129,12 @@ test('loads the profile by ID and shows summary and sections with data', async (
   ).toBeGreaterThan(0);
   expect(text).toContain('HR7');
   expect(text).toContain('Shimla, Himachal Pradesh');
+  // Profile Highlights: each fact with its label.
+  expect(text).toContain('Profile Highlights');
+  expect(
+    screen.root.findAll(n => n.props.accessibilityLabel === 'Education: MBA')
+      .length,
+  ).toBeGreaterThan(0);
   expect(text).toContain('Personal Details');
   expect(text).toContain('Religion & Community');
   expect(text).not.toContain('Family Details');
@@ -151,16 +157,18 @@ test('sends an interest, then offers to cancel it', async () => {
   cancelInterest.mockResolvedValue(true);
   const screen = await renderScreen();
 
+  // Icon buttons over the photo, named for screen readers.
+  expect(screen.texts()).not.toContain('Send Interest');
   await screen.press('Send Interest');
   expect(sendInterest).toHaveBeenCalledWith(7);
   expect(events).toEqual([{ memberId: '7', acted: true }]);
-  expect(screen.texts()).toContain('Cancel Interest');
+  expect(screen.find('Cancel Interest')).toBeTruthy();
 
   await screen.press('Cancel Interest');
   await screen.answerAlert('Cancel interest');
   expect(cancelInterest).toHaveBeenCalledWith(55);
   expect(events.at(-1)).toEqual({ memberId: '7', acted: false });
-  expect(screen.texts()).toContain('Send Interest');
+  expect(screen.find('Send Interest')).toBeTruthy();
 });
 
 test('an accepted interest disables the button', async () => {
@@ -205,13 +213,21 @@ test('shortlist toggles on and off', async () => {
     screen.find(label).find(n => n.type?.displayName === 'Bookmark').props.fill;
   expect(bookmarkFill('Shortlist')).toBe('none');
 
+  const toast = jest.spyOn(ToastAndroid, 'show').mockImplementation(() => {});
   await screen.press('Shortlist');
   expect(addShortlist).toHaveBeenCalledWith(7);
-  expect(screen.texts()).toContain('Shortlisted');
+  expect(screen.find('Shortlisted')).toBeTruthy();
   expect(bookmarkFill('Shortlisted')).not.toBe('none');
+  expect(toast).toHaveBeenCalledWith(
+    'Profile added to your Shortlisted profiles in Activities.',
+    ToastAndroid.LONG,
+  );
 
+  // Removing says nothing.
   await screen.press('Shortlisted');
   expect(removeShortlist).toHaveBeenCalledWith(7);
+  expect(toast).toHaveBeenCalledTimes(1);
+  toast.mockRestore();
   expect(bookmarkFill('Shortlist')).toBe('none');
   expect(events).toEqual([
     { memberId: '7', acted: true },
@@ -224,9 +240,25 @@ test('like and share', async () => {
   jest.spyOn(Share, 'share').mockResolvedValue({});
   const screen = await renderScreen();
 
+  const toast = jest.spyOn(ToastAndroid, 'show').mockImplementation(() => {});
   await screen.press('Like profile');
   expect(setLiked).toHaveBeenCalledWith(7, true);
   expect(screen.find('Unlike profile')).toBeTruthy();
+  expect(toast).toHaveBeenLastCalledWith(
+    'Profile added to your Likes in Activities.',
+    ToastAndroid.SHORT,
+  );
+
+  setLiked.mockResolvedValueOnce(false);
+  await screen.press('Unlike profile');
+  expect(setLiked).toHaveBeenLastCalledWith(7, false);
+  expect(toast).toHaveBeenLastCalledWith(
+    'Profile removed from your Likes.',
+    ToastAndroid.SHORT,
+  );
+  toast.mockRestore();
+  setLiked.mockResolvedValue(true);
+  await screen.press('Like profile');
 
   await screen.press('Share profile');
   expect(Share.share).toHaveBeenCalledWith({

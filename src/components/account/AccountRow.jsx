@@ -20,7 +20,8 @@ import {
 // One row of the Account tab's link lists: icon, title, subtitle and a
 // chevron. Without onPress the row is not built yet: it shows "Coming soon"
 // and is announced as disabled. `danger` colours the title (Log out);
-// `loading` swaps the chevron for a spinner.
+// `loading` swaps the chevron for a spinner; `note` adds a highlighted line
+// under the subtitle (Edit Profile: what is still missing).
 export default function AccountRow({
   icon: Icon,
   title,
@@ -28,6 +29,7 @@ export default function AccountRow({
   onPress,
   danger = false,
   loading = false,
+  note,
 }) {
   const available = typeof onPress === 'function';
   // The icon keeps its own colour (iconColors) and a matching tint; a row
@@ -40,7 +42,9 @@ export default function AccountRow({
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       accessibilityRole="button"
       accessibilityLabel={title}
-      accessibilityHint={available ? subtitle : 'Coming soon'}
+      accessibilityHint={
+        available ? [subtitle, note].filter(Boolean).join('. ') : 'Coming soon'
+      }
       accessibilityState={{ disabled: !available || loading, busy: loading }}
     >
       <View
@@ -73,6 +77,7 @@ export default function AccountRow({
         ) : (
           <Text style={styles.subtitle}>Coming soon</Text>
         )}
+        {available && note ? <Text style={styles.note}>{note}</Text> : null}
       </View>
       {loading ? (
         <ActivityIndicator color={colors.primary} />
@@ -108,6 +113,12 @@ const styles = StyleSheet.create({
   subtitle: {
     ...typography.caption,
     color: colors.textSecondary,
+    marginTop: spacing.xs,
+  },
+  note: {
+    ...typography.caption,
+    fontFamily: typography.label.fontFamily,
+    color: colors.primary,
     marginTop: spacing.xs,
   },
 });

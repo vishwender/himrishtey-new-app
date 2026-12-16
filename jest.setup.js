@@ -40,6 +40,22 @@ jest.mock('react-native-image-picker', () => ({
   launchCamera: jest.fn(async () => ({ didCancel: true })),
 }));
 
+// Square-crop picker (My Photos): both openers reject as cancelled unless a
+// test resolves them with an image ({path, mime, size, width, height}).
+jest.mock('react-native-image-crop-picker', () => {
+  const cancelled = async () => {
+    const error = new Error('User cancelled image selection');
+    error.code = 'E_PICKER_CANCELLED';
+    throw error;
+  };
+  const picker = {
+    openPicker: jest.fn(cancelled),
+    openCamera: jest.fn(cancelled),
+    clean: jest.fn(async () => {}),
+  };
+  return { __esModule: true, default: picker, ...picker };
+});
+
 // Native date dialog: open() does nothing; tests pick a date by calling the
 // onChange it was given, e.g. open.mock.calls[0][0].onChange({type: 'set'}, date).
 jest.mock('@react-native-community/datetimepicker', () => ({

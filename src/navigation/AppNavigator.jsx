@@ -18,6 +18,7 @@ import LoginScreen from '../screens/auth/LoginScreen';
 import MemberProfileScreen from '../screens/profile/MemberProfileScreen';
 import MembershipPlansScreen from '../screens/membership/MembershipPlansScreen';
 import MembershipScreen from '../screens/membership/MembershipScreen';
+import MyPhotosScreen from '../screens/profile/MyPhotosScreen';
 import MyProfileScreen from '../screens/profile/MyProfileScreen';
 import EditBasicScreen from '../screens/profile/edit/EditBasicScreen';
 import EditPersonalScreen from '../screens/profile/edit/EditPersonalScreen';
@@ -153,6 +154,11 @@ function AppStack({ user }) {
             <Stack.Screen
               name="MyProfile"
               component={MyProfileScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="MyPhotos"
+              component={MyPhotosScreen}
               options={plainHeader}
             />
             <Stack.Screen

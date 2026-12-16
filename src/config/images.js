@@ -1,4 +1,5 @@
 import { API_CONFIG } from './env';
+import brand from '../theme/brand';
 
 // Member photos are served by the website, beside the API:
 // https://<host>/photos/photo/<filename>
@@ -30,4 +31,14 @@ export function memberPhotoUrl(photo) {
     return null;
   }
   return PHOTO_BASE_URL + encodeURIComponent(filename);
+}
+
+// The brand's drawing for a member with no photo: brand.memberPlaceholders'
+// male or female image from the member's `gender` (any case, spaces ignored),
+// or null when the gender is missing or unknown (callers show an icon).
+export function memberPlaceholder(gender) {
+  const key = typeof gender === 'string' ? gender.trim().toLowerCase() : '';
+  return Object.hasOwn(brand.memberPlaceholders, key)
+    ? brand.memberPlaceholders[key]
+    : null;
 }

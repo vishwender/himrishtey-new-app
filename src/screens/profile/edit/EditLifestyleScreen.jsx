@@ -23,14 +23,16 @@ import {
   firstFieldErrors,
   lifestyleForm,
   lifestylePayload,
+  validateLifestyle,
   withCurrent,
 } from './editProfileForm';
 
 // Lifestyle & About Me: the old app's form awaiting redesign (also opened
 // by My Profile's About Me pencil). Loads the profile once
-// (getCurrentMember, read only). About me and disability are text; diet is
-// a fixed list (the API has none; a stored value outside it is kept);
-// drinking and smoking are Yes or No. Save sends only what changed
+// (getCurrentMember, read only). About me is text; diet is a fixed list
+// (the API has none; a stored value outside it is kept); drinking and
+// smoking are Yes or No; disability is No, or Yes with a description
+// (saved as 'No' or the description, as the admin panel does). Save sends only what changed
 // (lifestylePayload) to PUT profile/lifestyle, shows the API's message and
 // goes back.
 export default function EditLifestyleScreen() {
@@ -88,7 +90,11 @@ export default function EditLifestyleScreen() {
     }
     Keyboard.dismiss();
     setError('');
-    setFieldErrors({});
+    const errors = validateLifestyle(form, original);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) {
+      return;
+    }
     const payload = lifestylePayload(form, original);
     if (!Object.keys(payload).length) {
       Alert.alert('No changes', 'You have not changed any details.');
@@ -187,17 +193,35 @@ export default function EditLifestyleScreen() {
         onChange={setField('is_smoking')}
         error={fieldErrors.is_smoking}
       />
-      <AppTextInput
-        label="Any Disability"
-        value={form.any_disability}
-        onChangeText={setField('any_disability')}
-        placeholder="Share only if you wish"
-        maxLength={1000}
-        multiline
-        textAlignVertical="top"
-        editable={!saving}
-        error={fieldErrors.any_disability}
+      <AppChipGroup
+        label="Any Disability?"
+        value={form.has_disability}
+        options={YES_NO}
+        onChange={value => {
+          setField('has_disability')(value);
+          setFieldErrors(current => {
+            const next = { ...current };
+            delete next.any_disability;
+            return next;
+          });
+        }}
+        error={
+          form.has_disability === 'Yes' ? undefined : fieldErrors.any_disability
+        }
       />
+      {form.has_disability === 'Yes' ? (
+        <AppTextInput
+          label="Describe the Disability"
+          value={form.any_disability}
+          onChangeText={setField('any_disability')}
+          placeholder="For example, low vision"
+          maxLength={1000}
+          multiline
+          textAlignVertical="top"
+          editable={!saving}
+          error={fieldErrors.any_disability}
+        />
+      ) : null}
 
       {error ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">

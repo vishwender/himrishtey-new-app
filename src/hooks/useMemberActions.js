@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, ToastAndroid } from 'react-native';
 
 import { addShortlist, sendInterest } from '../api/discoverApi';
 import { cancelInterest, removeShortlist } from '../api/memberApi';
 import {
+  SHORTLIST_ADDED_MESSAGE,
   interestAction,
   memberActionState,
 } from '../components/home/memberActions';
@@ -77,7 +78,9 @@ export default function useMemberActions({
         async (id, key) => {
           const data = await sendInterest(id);
           if (data?.sent !== true) {
-            throw new Error('The interest was not confirmed. Please try again.');
+            throw new Error(
+              'The interest was not confirmed. Please try again.',
+            );
           }
           notifyMemberActed(id, true);
           if (alive.current) {
@@ -90,27 +93,34 @@ export default function useMemberActions({
         'Unable to send interest',
       );
     } else if (action === 'cancel' && state.interestId) {
-      Alert.alert('Cancel interest?', 'Your pending interest will be withdrawn.', [
-        { text: 'Keep', style: 'cancel' },
-        {
-          text: 'Cancel Interest',
-          style: 'destructive',
-          onPress: () =>
-            run(
-              member,
-              async (id, key) => {
-                if (!(await cancelInterest(state.interestId))) {
-                  throw new Error('The cancellation was not confirmed.');
-                }
-                notifyMemberActed(id, false);
-                if (alive.current) {
-                  setOverride(key, { interestStatus: null, interestId: null });
-                }
-              },
-              'Unable to cancel interest',
-            ),
-        },
-      ]);
+      Alert.alert(
+        'Cancel interest?',
+        'Your pending interest will be withdrawn.',
+        [
+          { text: 'Keep', style: 'cancel' },
+          {
+            text: 'Cancel Interest',
+            style: 'destructive',
+            onPress: () =>
+              run(
+                member,
+                async (id, key) => {
+                  if (!(await cancelInterest(state.interestId))) {
+                    throw new Error('The cancellation was not confirmed.');
+                  }
+                  notifyMemberActed(id, false);
+                  if (alive.current) {
+                    setOverride(key, {
+                      interestStatus: null,
+                      interestId: null,
+                    });
+                  }
+                },
+                'Unable to cancel interest',
+              ),
+          },
+        ],
+      );
     }
   };
 
@@ -145,6 +155,7 @@ export default function useMemberActions({
           if (alive.current) {
             setOverride(key, { shortlisted: true });
           }
+          ToastAndroid.show(SHORTLIST_ADDED_MESSAGE, ToastAndroid.LONG);
         },
         'Unable to shortlist',
       );

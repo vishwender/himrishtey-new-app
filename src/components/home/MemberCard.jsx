@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { GraduationCap, MapPin, User } from 'lucide-react-native';
+import { GraduationCap, MapPin } from 'lucide-react-native';
 
 import MatchBadge from '../MatchBadge';
 import ProfileIdBadge from '../ProfileIdBadge';
@@ -12,18 +12,14 @@ import {
   memberAge,
   memberLocation,
 } from '../../screens/home/discoverFeed';
-import {
-  colors,
-  ICON_ROLES,
-  iconColor,
-  radius,
-  spacing,
-  typography,
-} from '../../theme';
+import { colors, iconColor, radius, spacing, typography } from '../../theme';
 import MemberActionButtons from './MemberActionButtons';
 import { memberActionState } from './memberActions';
+import MemberPlaceholder from '../MemberPlaceholder';
+import PhotoShade, { photoTextShadow } from '../PhotoShade';
 
-// One member in the Discover feed: photo with badges (match %, profile ID,
+// One member in the Discover feed and Search results: a full-card photo
+// with badges (match %, profile ID,
 // Verified), name and age, location, education, and the Send Interest and
 // Shortlist buttons (MemberActionButtons; `state` from memberActionState,
 // by default the member's own fields). `height` makes the card fill the
@@ -51,7 +47,7 @@ export default function MemberCard({
   const tap = useTapOnly(onViewProfile);
 
   return (
-    <View style={[styles.card, height ? { height } : null]}>
+    <View style={[styles.card, height ? { height } : styles.cardRatio]}>
       <Pressable
         style={styles.photo}
         onPressIn={tap.onPressIn}
@@ -61,26 +57,34 @@ export default function MemberCard({
         {uri && failedPhoto !== uri ? (
           <Image
             source={{ uri }}
-            style={styles.photoImage}
+            style={styles.fill}
             resizeMode="cover"
             onError={() => setFailedPhoto(uri)}
             accessibilityIgnoresInvertColors
           />
         ) : (
-          <User size={64} color={ICON_ROLES.placeholder} />
+          <MemberPlaceholder
+            gender={member?.gender}
+            iconSize={64}
+            resizeMode="cover"
+          />
         )}
-        <View style={styles.badges} pointerEvents="none">
-          {match !== null ? <MatchBadge percent={match} /> : <View />}
-          <View style={styles.badgeColumn}>
-            {member?.profile_id ? (
-              <ProfileIdBadge profileId={member.profile_id} />
-            ) : null}
-            {verified ? <VerifiedBadge /> : null}
-          </View>
-        </View>
       </Pressable>
 
-      <View style={styles.info}>
+      {/* Darkens the lower part of any photo so the white text reads. */}
+      <PhotoShade />
+
+      <View style={styles.badges} pointerEvents="none">
+        {match !== null ? <MatchBadge percent={match} /> : <View />}
+        <View style={styles.badgeColumn}>
+          {member?.profile_id ? (
+            <ProfileIdBadge profileId={member.profile_id} showIcon={false} />
+          ) : null}
+          {verified ? <VerifiedBadge /> : null}
+        </View>
+      </View>
+
+      <View style={styles.info} pointerEvents="box-none">
         <Pressable
           onPressIn={tap.onPressIn}
           onPress={tap.onPress}
@@ -94,7 +98,9 @@ export default function MemberCard({
           </Text>
           {location ? (
             <View style={styles.detail}>
-              <MapPin size={14} color={iconColor(MapPin)} />
+              <View style={styles.detailIcon}>
+                <MapPin size={13} color={iconColor(MapPin)} />
+              </View>
               <Text style={styles.detailText} numberOfLines={2}>
                 {location}
               </Text>
@@ -102,7 +108,10 @@ export default function MemberCard({
           ) : null}
           {education ? (
             <View style={styles.detail}>
-              <GraduationCap size={14} color={iconColor(GraduationCap)} />
+              <View style={styles.detailIcon}>
+                {/* Same colour as the location pin, so the two details match. */}
+                <GraduationCap size={13} color={iconColor(MapPin)} />
+              </View>
               <Text
                 style={styles.detailText}
                 numberOfLines={2}
@@ -118,6 +127,7 @@ export default function MemberCard({
           busy={busy}
           onInterest={onInterest}
           onShortlist={onShortlist}
+          onPhoto
           style={styles.actions}
         />
       </View>
@@ -160,36 +170,69 @@ export function useTapOnly(onTap) {
   };
 }
 
-// Layout only: the visual design is still to come.
+// The photo fills the card; the details and buttons sit over its lower
+// part, on PhotoShade's dark gradient with a text shadow, so they
+// read on light and busy photos alike. The badges are white pills and the
+// detail icons sit in white circles, keeping their own colours.
+const textShadow = photoTextShadow;
+
 const styles = StyleSheet.create({
   card: {
     marginBottom: spacing.lg,
     borderRadius: radius.lg,
     overflow: 'hidden',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.surfaceSoft,
   },
+  // Without a height (Search results): a portrait card.
+  cardRatio: { aspectRatio: 3 / 4 },
   photo: {
-    flex: 1,
-    minHeight: 160,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surfaceSoft,
   },
-  photoImage: { ...StyleSheet.absoluteFill },
+  fill: { ...StyleSheet.absoluteFill },
   badges: {
-    ...StyleSheet.absoluteFill,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     padding: spacing.md,
   },
   badgeColumn: { alignItems: 'flex-end', gap: spacing.xs },
-  info: { padding: spacing.lg, gap: spacing.xs },
-  details: { gap: spacing.xs },
-  name: { ...typography.heading, color: colors.heading },
-  detail: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  detailText: { ...typography.body, color: colors.textSecondary, flex: 1 },
-  actions: { marginTop: spacing.sm },
+  info: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    padding: spacing.lg,
+    gap: spacing.xs,
+  },
+  details: { gap: spacing.sm },
+  name: {
+    ...typography.heading,
+    fontSize: 24,
+    lineHeight: 30,
+    color: colors.onPhoto,
+    ...textShadow,
+  },
+  detail: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  detailIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
+  detailText: {
+    ...typography.body,
+    color: colors.onPhotoMuted,
+    flex: 1,
+    ...textShadow,
+  },
+  actions: { marginTop: spacing.md },
 });

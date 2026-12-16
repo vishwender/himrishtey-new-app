@@ -1,5 +1,12 @@
 import React, { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import {
+  Image,
+  PermissionsAndroid,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { Camera, ImageIcon, User } from 'lucide-react-native';
 
@@ -45,6 +52,20 @@ export default function PhotoStep({ photo, onChange, error }) {
   const pick = async launcher => {
     setPickError('');
     try {
+      // The manifest declares CAMERA (My Photos' crop picker needs it), and
+      // then Android lets the camera open only once it is granted; this
+      // picker does not ask for it itself.
+      if (launcher === launchCamera && Platform.OS === 'android') {
+        const result = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.CAMERA,
+        );
+        if (result !== PermissionsAndroid.RESULTS.GRANTED) {
+          setPickError(
+            'Allow camera access in your phone settings to take a photo.',
+          );
+          return;
+        }
+      }
       const result = await launcher(PICKER_OPTIONS);
       if (result.didCancel) {
         return;

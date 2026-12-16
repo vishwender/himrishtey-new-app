@@ -232,7 +232,7 @@ test('shortlisting removes the member and offers Undo', async () => {
   expect(addShortlist).toHaveBeenCalledWith(1);
   expect(Alert.alert).not.toHaveBeenCalled();
   expect(screen.texts()).toContain('No profiles found');
-  expect(screen.texts()).toContain('Added to your shortlist');
+  expect(screen.texts()).toContain('Profile added to your Shortlisted profiles in Activities.');
 });
 
 test('Undo after an interest cancels it and puts the card back in place', async () => {
@@ -310,9 +310,9 @@ test('the Undo bar goes after a few seconds', async () => {
     const screen = await renderScreen();
 
     await screen.press('button', 'Shortlist');
-    expect(screen.texts()).toContain('Added to your shortlist');
+    expect(screen.texts()).toContain('Profile added to your Shortlisted profiles in Activities.');
     await act(async () => jest.advanceTimersByTime(6000));
-    expect(screen.texts()).not.toContain('Added to your shortlist');
+    expect(screen.texts()).not.toContain('Profile added to your Shortlisted profiles in Activities.');
   } finally {
     jest.useRealTimers();
   }

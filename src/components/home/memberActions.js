@@ -3,6 +3,16 @@
 // the member profile.
 import { isYes } from '../../screens/home/discoverFeed';
 
+// Shown once a member is shortlisted (Discover's Undo bar, a toast
+// elsewhere): where the shortlist can be found.
+export const SHORTLIST_ADDED_MESSAGE =
+  'Profile added to your Shortlisted profiles in Activities.';
+
+// Shown after liking or unliking a profile (a toast): the heart is the only
+// sign otherwise, and a second tap unlikes.
+export const LIKE_ADDED_MESSAGE = 'Profile added to your Likes in Activities.';
+export const LIKE_REMOVED_MESSAGE = 'Profile removed from your Likes.';
+
 // The member's state: the API's fields (discover/profiles sends
 // interest_status, interest_id and is_shortlisted; search results send
 // none, so they start as not acted on), with this session's changes

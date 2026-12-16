@@ -9,7 +9,9 @@ import {
 
 import { colors, radius, spacing, typography } from '../theme';
 
-// variant: 'primary' (filled crimson) or 'secondary' (crimson outline).
+// variant: 'primary' (filled crimson), 'secondary' (crimson outline) or
+// 'glass' (see-through white with a white outline, for use over photos).
+// size: 'regular' (52 dp) or 'small' (44 dp, smaller text and icon).
 // icon is an optional lucide icon component shown before the title;
 // iconFilled draws it solid (for an on state, e.g. Shortlisted).
 export default function AppButton({
@@ -18,11 +20,16 @@ export default function AppButton({
   iconFilled = false,
   onPress,
   variant = 'primary',
+  size = 'regular',
   loading = false,
   disabled = false,
   style,
 }) {
   const isPrimary = variant === 'primary';
+  const isGlass = variant === 'glass';
+  const small = size === 'small';
+  // Text and icon colour.
+  const tint = isPrimary || isGlass ? colors.onPrimary : colors.primary;
   const isDisabled = disabled || loading;
 
   return (
@@ -33,37 +40,33 @@ export default function AppButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        isPrimary ? styles.primary : styles.secondary,
+        small && styles.small,
+        isPrimary ? styles.primary : isGlass ? styles.glass : styles.secondary,
+        isPrimary && small && styles.primarySmall,
         pressed &&
-          (isPrimary ? styles.primaryPressed : styles.secondaryPressed),
+          (isPrimary
+            ? styles.primaryPressed
+            : isGlass
+            ? styles.glassPressed
+            : styles.secondaryPressed),
         isDisabled && styles.disabled,
         style,
       ]}
     >
       {loading ? (
-        <ActivityIndicator
-          color={isPrimary ? colors.onPrimary : colors.primary}
-        />
+        <ActivityIndicator color={tint} />
       ) : (
         <View style={styles.content}>
           {Icon ? (
             <Icon
-              size={18}
-              color={isPrimary ? colors.onPrimary : colors.primary}
-              fill={
-                iconFilled
-                  ? isPrimary
-                    ? colors.onPrimary
-                    : colors.primary
-                  : 'none'
-              }
+              size={small ? 16 : 18}
+              color={tint}
+              fill={iconFilled ? tint : 'none'}
             />
           ) : null}
           <Text
-            style={[
-              styles.text,
-              isPrimary ? styles.textPrimary : styles.textSecondary,
-            ]}
+            style={[styles.text, small && styles.textSmall, { color: tint }]}
+            numberOfLines={1}
           >
             {title}
           </Text>
@@ -89,7 +92,21 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 3,
   },
+  small: { minHeight: 44, paddingHorizontal: spacing.lg },
+  // A small button's shadow stays close, without the regular glow.
+  primarySmall: {
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 2,
+  },
   primaryPressed: { backgroundColor: colors.primaryPressed },
+  glass: {
+    backgroundColor: colors.photoGlass,
+    borderWidth: 1,
+    borderColor: colors.photoGlassBorder,
+  },
+  glassPressed: { backgroundColor: colors.photoGlassPressed },
   secondary: {
     backgroundColor: colors.surface,
     borderWidth: 1.5,
@@ -103,6 +120,5 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   text: typography.button,
-  textPrimary: { color: colors.onPrimary },
-  textSecondary: { color: colors.primary },
+  textSmall: { fontSize: 15, lineHeight: 20 },
 });

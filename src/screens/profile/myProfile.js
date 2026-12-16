@@ -20,9 +20,11 @@ function inchesLabel(inches) {
   return `${Math.floor(inches / 12)} ft ${inches % 12} in`;
 }
 
-// Partner heights come in several stored forms (as in the old app):
-// "5 ft 7 in", whole feet (4–7), the website's slider positions 1–28
-// (from 4 ft 6 in) and feet.inches like `5.7`.
+// Partner heights come in several stored forms: "5 ft 7 in", slider
+// positions 1–28 (1 = 4 ft 6 in … 28 = 6 ft 9 in; saved by the website and
+// by the API, as its DOUBLE columns cannot keep 5.10 apart from 5.1) and
+// feet.inches like `5.7`. Whole numbers 1–28 are always positions, as the
+// backend's HeightFormatter reads them (so a stored 5 is 4 ft 10 in).
 export function partnerHeightLabel(value) {
   const text = display(value);
   if (!text || text === '0') {
@@ -31,9 +33,6 @@ export function partnerHeightLabel(value) {
   const words = /^(\d+)\s*ft\s*(\d+)\s*in$/i.exec(text);
   if (words) {
     return inchesLabel(Number(words[1]) * 12 + Number(words[2]));
-  }
-  if (/^[4-7](?:\.0)?$/.test(text)) {
-    return inchesLabel(Number(text) * 12);
   }
   if (/^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= 28) {
     return inchesLabel(53 + Number(text));

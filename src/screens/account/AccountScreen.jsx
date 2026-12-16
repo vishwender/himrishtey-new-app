@@ -20,7 +20,6 @@ import {
   Pencil,
   Settings,
   Trash2,
-  User,
   UserRound,
   Wallet,
 } from 'lucide-react-native';
@@ -34,7 +33,6 @@ import { memberPhotoUrl } from '../../config/images';
 import { useAuth } from '../../context/AuthContext';
 import {
   colors,
-  ICON_ROLES,
   iconColor,
   radius,
   spacing,
@@ -46,6 +44,7 @@ import {
   completionPercent,
   relationshipManager,
 } from './accountView';
+import MemberPlaceholder from '../../components/MemberPlaceholder';
 
 const ICONS = {
   edit: Pencil,
@@ -153,7 +152,7 @@ export default function AccountScreen() {
 
         <View style={styles.card}>
           <View style={styles.profileRow}>
-            <Photo photo={member?.photo} />
+            <Photo photo={member?.photo} gender={member?.gender} />
             <View style={styles.fill}>
               <Text style={styles.name} numberOfLines={2}>
                 {member?.full_name || 'My Profile'}
@@ -267,7 +266,7 @@ export default function AccountScreen() {
   );
 }
 
-function Photo({ photo }) {
+function Photo({ photo, gender }) {
   const uri = memberPhotoUrl(photo);
   const [failed, setFailed] = useState(null);
   return (
@@ -280,7 +279,7 @@ function Photo({ photo }) {
           accessibilityLabel="Your profile photo"
         />
       ) : (
-        <User size={36} color={ICON_ROLES.placeholder} />
+        <MemberPlaceholder gender={gender} iconSize={36} />
       )}
     </View>
   );

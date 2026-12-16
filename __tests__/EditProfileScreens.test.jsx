@@ -220,10 +220,9 @@ describe('EditBasic', () => {
       ),
     );
 
+    // Unchanged empty numbers are not sent (null fails NOT NULL columns).
     expect(updateBasicProfile).toHaveBeenCalledWith({
       full_name: 'Asha Devi',
-      alternate_number: null,
-      whatsapp_number: null,
     });
     expect(Alert.alert).toHaveBeenLastCalledWith(
       'Profile updated',

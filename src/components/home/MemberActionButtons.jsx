@@ -12,15 +12,19 @@ const INTEREST_ICONS = { send: Send, cancel: X };
 // member's state (memberActionState). The interest button shows Send
 // Interest, Cancel Interest, or a disabled Accepted / Interest Rejected;
 // the shortlist button Shortlist or Shortlisted, or Remove when
-// `removeLabel` is set (the Shortlisted list).
+// `removeLabel` is set (the Shortlisted list). `onPhoto` draws them small
+// for a photo card: Send Interest stays crimson, the rest are glass.
 export default function MemberActionButtons({
   state,
   busy = false,
   removeLabel,
   onInterest,
   onShortlist,
+  onPhoto = false,
   style,
 }) {
+  const quiet = onPhoto ? 'glass' : 'secondary';
+  const size = onPhoto ? 'small' : 'regular';
   const interest = interestAction(state?.interestStatus);
   const shortlist = shortlistAction(Boolean(state?.shortlisted));
   const removing = shortlist.action === 'remove';
@@ -35,7 +39,8 @@ export default function MemberActionButtons({
       <AppButton
         title={interest.label}
         icon={INTEREST_ICONS[interest.action]}
-        variant={interest.action === 'send' ? 'primary' : 'secondary'}
+        variant={interest.action === 'send' ? 'primary' : quiet}
+        size={size}
         onPress={onInterest}
         disabled={busy || !interest.action}
         style={styles.action}
@@ -44,7 +49,8 @@ export default function MemberActionButtons({
         title={shortlistLabel}
         icon={shortlistIcon}
         iconFilled={shortlistFilled}
-        variant="secondary"
+        variant={quiet}
+        size={size}
         onPress={onShortlist}
         disabled={busy}
         style={styles.action}

@@ -34,12 +34,13 @@ test('relationship manager: assigned, none, or not known yet', () => {
   });
 });
 
-test('only built screens have a route', () => {
+test('every row has a route', () => {
   const routes = ACCOUNT_SECTIONS.flatMap(section => section.rows)
     .filter(row => row.route)
     .map(row => row.route);
   expect(routes).toEqual([
     'EditProfile',
+    'MyPhotos',
     'Membership',
     'Wallet',
     'MembershipPlans',

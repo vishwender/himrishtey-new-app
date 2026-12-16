@@ -20,7 +20,6 @@ import {
   LifeBuoy,
   LogOut,
   Settings,
-  User,
   Wallet,
 } from 'lucide-react-native';
 
@@ -41,6 +40,7 @@ import {
   spacing,
   typography,
 } from '../theme';
+import MemberPlaceholder from './MemberPlaceholder';
 
 // Header shared by the main tabs, drawn behind the status bar (screens pass
 // it as Screen's header with edges={['left', 'right']}). Both variants have
@@ -217,7 +217,7 @@ export default function AppHeader({ variant = 'compact', title }) {
         accessibilityLabel="Open profile menu"
         accessibilityState={{ expanded: menuOpen }}
       >
-        <Avatar photo={user?.photo} />
+        <Avatar photo={user?.photo} gender={user?.gender} />
         <ChevronDown size={18} color={ICON_ROLES.chrome} />
       </Pressable>
 
@@ -238,7 +238,7 @@ export default function AppHeader({ variant = 'compact', title }) {
           accessibilityViewIsModal
         >
           <View style={styles.identity}>
-            <Avatar photo={user?.photo} />
+            <Avatar photo={user?.photo} gender={user?.gender} />
             <View style={styles.fill}>
               <Text style={styles.name}>{user?.full_name || 'My Account'}</Text>
               {user?.profile_id ? (
@@ -322,7 +322,7 @@ export default function AppHeader({ variant = 'compact', title }) {
   );
 }
 
-function Avatar({ photo }) {
+function Avatar({ photo, gender }) {
   const uri = memberPhotoUrl(photo);
   const [failed, setFailed] = useState(null);
   return (
@@ -334,7 +334,7 @@ function Avatar({ photo }) {
           onError={() => setFailed(uri)}
         />
       ) : (
-        <User size={20} color={ICON_ROLES.placeholder} />
+        <MemberPlaceholder gender={gender} iconSize={20} />
       )}
     </View>
   );

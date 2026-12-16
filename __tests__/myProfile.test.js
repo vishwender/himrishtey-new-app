@@ -17,7 +17,10 @@ test('heightLabel reads feet.inches', () => {
 
 test('partnerHeightLabel reads every stored form', () => {
   expect(partnerHeightLabel('5 ft 4 in')).toBe('5 ft 4 in');
-  expect(partnerHeightLabel('5')).toBe('5 ft 0 in');
+  // Whole numbers 1-28 are slider positions, as the backend reads them.
+  expect(partnerHeightLabel('5')).toBe('4 ft 10 in');
+  expect(partnerHeightLabel('17')).toBe('5 ft 10 in');
+  expect(partnerHeightLabel('5.0')).toBe('5 ft 0 in');
   expect(partnerHeightLabel('1')).toBe('4 ft 6 in');
   expect(partnerHeightLabel('28')).toBe('6 ft 9 in');
   expect(partnerHeightLabel('5.11')).toBe('5 ft 11 in');
@@ -84,7 +87,7 @@ test('myProfileSections keeps all ten sections and drops empty rows', () => {
   expect(by('career').rows).toEqual([]);
   expect(by('partner').rows).toEqual([
     { label: 'Age', value: '24 – 30 years' },
-    { label: 'Height', value: 'From 5 ft 0 in' },
+    { label: 'Height', value: 'From 4 ft 10 in' },
     { label: 'Annual Income', value: 'Up to 10 Lakh' },
   ]);
   expect(by('contact').rows).toEqual([{ label: 'Email', value: 'a@b.c' }]);

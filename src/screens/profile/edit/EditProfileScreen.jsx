@@ -25,7 +25,7 @@ import AccountRow from '../../../components/account/AccountRow';
 import { useAuth } from '../../../context/AuthContext';
 import { colors, radius, spacing, typography } from '../../../theme';
 import { completionPercent } from '../../account/accountView';
-import { EDIT_SECTIONS } from './editProfileForm';
+import { EDIT_SECTIONS, missingByForm } from './editProfileForm';
 
 const ICONS = {
   user: User,
@@ -40,7 +40,8 @@ const ICONS = {
 
 // Edit My Profile: the old app's hub awaiting redesign. Profile Completion
 // and one row per section (EDIT_SECTIONS); rows whose form is not built yet
-// say "Coming soon". Each form saves on its own. The completion is read
+// say "Coming soon". Each row lists the fields it still needs for 100%
+// (missingByForm, from the API's profile_completion_sections). Each form saves on its own. The completion is read
 // with getCurrentMember on focus (read only, never refreshUser), so it
 // updates after a form saves; the session's `user` is shown until then.
 export default function EditProfileScreen() {
@@ -86,6 +87,8 @@ export default function EditProfileScreen() {
   );
 
   const completion = completionPercent(profile || user);
+  const missing = missingByForm(profile || user);
+  const hasMissing = Object.keys(missing).length > 0;
 
   return (
     <Screen edges={['left', 'right', 'bottom']} style={styles.screen}>
@@ -120,6 +123,18 @@ export default function EditProfileScreen() {
           >
             <View style={[styles.fillBar, { width: `${completion}%` }]} />
           </View>
+          {completion >= 100 ? (
+            <Text style={styles.hint}>Your profile is complete.</Text>
+          ) : hasMissing ? (
+            <Text style={styles.hint}>
+              Fill in the details listed under each section below to reach 100%.
+            </Text>
+          ) : null}
+          {missing.other ? (
+            <Text style={styles.hint}>
+              {`Also needed: ${missing.other.join(', ')}.`}
+            </Text>
+          ) : null}
         </View>
 
         {error ? (
@@ -147,6 +162,11 @@ export default function EditProfileScreen() {
                 icon={ICONS[section.icon]}
                 title={section.title}
                 subtitle={section.subtitle}
+                note={
+                  missing[section.key]
+                    ? `To complete: ${missing[section.key].join(', ')}`
+                    : undefined
+                }
                 onPress={
                   section.route
                     ? () => navigation.navigate(section.route)
@@ -194,6 +214,11 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   percent: { ...typography.label, color: colors.primary },
+  hint: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    marginTop: spacing.sm,
+  },
   track: {
     height: 8,
     overflow: 'hidden',

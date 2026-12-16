@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Camera, MapPin, Pencil, User } from 'lucide-react-native';
+import { Camera, MapPin, Pencil } from 'lucide-react-native';
 
 import { getCurrentMember } from '../../api/authApi';
 import AppButton from '../../components/AppButton';
@@ -32,14 +32,15 @@ import { isVerifiedMember, memberAge } from '../home/discoverFeed';
 import { display } from './memberProfile';
 import { isEditReady } from './edit/editProfileForm';
 import { myProfileSections, profileLocation, summaryStats } from './myProfile';
+import MemberPlaceholder from '../../components/MemberPlaceholder';
 
 // My Profile: the signed-in member's own profile, the old app's structure
 // awaiting redesign. Photo (profile ID badge, camera button), summary
 // (name, age, Verified, location, Height/Education/Profession, completion)
 // and the ten sections of myProfileSections. Edit My Profile opens the
 // EditProfile hub; a section's pencil opens its form once it is built
-// (isEditReady) and is disabled with "Coming soon" until then, as is
-// everything for photos (My Photos is not built). On focus and
+// (isEditReady) and is disabled with "Coming soon" until then. The camera
+// button and Manage Photos open My Photos. On focus and
 // pull to refresh it reads the profile with getCurrentMember (read only: it
 // never replaces the session's `user`, which is shown until then); a failed
 // read keeps the last details and offers Retry.
@@ -118,7 +119,7 @@ export default function MyProfileScreen() {
         }
       >
         <View style={styles.hero}>
-          <HeroPhoto photo={member.photo} />
+          <HeroPhoto photo={member.photo} gender={member.gender} />
           {isVerifiedMember(member) ? (
             <VerifiedBadge style={styles.verified} />
           ) : null}
@@ -126,14 +127,12 @@ export default function MyProfileScreen() {
             <ProfileIdBadge profileId={profileId} style={styles.idBadge} />
           ) : null}
           <Pressable
-            disabled
+            onPress={() => navigation.navigate('MyPhotos')}
             style={styles.camera}
             accessibilityRole="button"
             accessibilityLabel="Manage photos"
-            accessibilityHint="Coming soon"
-            accessibilityState={{ disabled: true }}
           >
-            <Camera size={20} color={ICON_ROLES.disabled} />
+            <Camera size={20} color={iconColor(Camera)} />
           </Pressable>
         </View>
 
@@ -233,12 +232,10 @@ export default function MyProfileScreen() {
         <AppButton
           title="Manage Photos"
           variant="secondary"
-          disabled
-          onPress={() => {}}
+          onPress={() => navigation.navigate('MyPhotos')}
           style={styles.barButton}
         />
       </View>
-      <Text style={styles.soon}>Managing photos is coming soon.</Text>
     </Screen>
   );
 }
@@ -264,7 +261,7 @@ function EditButton({ title, route, onPress }) {
   );
 }
 
-function HeroPhoto({ photo }) {
+function HeroPhoto({ photo, gender }) {
   const uri = memberPhotoUrl(photo);
   const [failed, setFailed] = useState(null);
   return uri && failed !== uri ? (
@@ -277,7 +274,7 @@ function HeroPhoto({ photo }) {
     />
   ) : (
     <View style={styles.heroEmpty}>
-      <User size={64} color={ICON_ROLES.placeholder} />
+      <MemberPlaceholder gender={gender} iconSize={64} />
     </View>
   );
 }
@@ -404,11 +401,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   barButton: { flex: 1 },
-  soon: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    textAlign: 'center',
-    paddingVertical: spacing.xs,
-    backgroundColor: colors.surface,
-  },
 });

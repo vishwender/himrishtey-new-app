@@ -19,6 +19,8 @@ import {
   withCurrent,
   withMaritalStatus,
   basicPayload,
+  missingByForm,
+  validateLifestyle,
   firstFieldErrors,
   isEditReady,
   validateBasic,
@@ -38,6 +40,7 @@ import {
   multiChoices,
   partnerCasteChoices,
   partnerForm,
+  partnerHeightChoices,
   partnerHeightValue,
   partnerPayload,
   pickedValues,
@@ -85,6 +88,41 @@ test('basicForm reads the profile as strings', () => {
     mobile_number: '+91 98765 43210',
     alternate_number: '',
     whatsapp_number: '',
+    profile_created_for: '',
+  });
+});
+
+test('basicPayload sends profile created for exactly, when changed', () => {
+  const original = basicForm({ ...member, profile_created_for: 'Son ' });
+  expect(original.profile_created_for).toBe('Son ');
+  expect(basicPayload(original, original)).toEqual({ full_name: 'Asha' });
+  expect(
+    basicPayload({ ...original, profile_created_for: 'Self' }, original),
+  ).toEqual({ full_name: 'Asha', profile_created_for: 'Self' });
+});
+
+test('missingByForm places missing completion fields under their form', () => {
+  expect(missingByForm({})).toEqual({});
+  expect(
+    missingByForm({
+      profile_completion_sections: [
+        { key: 'astro', missing: ['manglik', 'birth_place'] },
+        { key: 'basic-info', missing: ['about_me', 'profile_created_for'] },
+        {
+          key: 'preferences',
+          missing: ['partner_age_from', 'partner_age_to', 'about_my_partner'],
+        },
+        { key: 'new', missing: ['about_my_career'] },
+        { key: 'contact', missing: [] },
+      ],
+    }),
+  ).toEqual({
+    religion: ['Manglik'],
+    personal: ['Place of birth'],
+    lifestyle: ['About me'],
+    basic: ['Profile created for'],
+    partner: ['Age', 'About my partner'],
+    other: ['About my career'],
   });
 });
 
@@ -113,13 +151,10 @@ test('validateBasic checks only what changed, so legacy values save', () => {
   });
 });
 
-test('basicPayload sends email and mobile only when changed', () => {
+test('basicPayload sends email and the numbers only when changed', () => {
   const original = basicForm(member);
-  expect(basicPayload(original, original)).toEqual({
-    full_name: 'Asha',
-    alternate_number: null,
-    whatsapp_number: null,
-  });
+  // Unchanged empty numbers are not sent: null fails NOT NULL columns.
+  expect(basicPayload(original, original)).toEqual({ full_name: 'Asha' });
   expect(
     basicPayload(
       {
@@ -134,9 +169,13 @@ test('basicPayload sends email and mobile only when changed', () => {
     full_name: 'Asha',
     email: 'new@example.com',
     mobile_number: '9876543210',
-    alternate_number: null,
     whatsapp_number: '9123456789',
   });
+  // A number the member cleared is sent as null.
+  const withNumber = { ...original, alternate_number: '9876500000' };
+  expect(
+    basicPayload({ ...withNumber, alternate_number: ' ' }, withNumber),
+  ).toEqual({ full_name: 'Asha', alternate_number: null });
 });
 
 test('parseBirth reads both stored forms', () => {
@@ -517,6 +556,7 @@ describe('lifestyle form', () => {
   test('reads text trimmed and choices as stored', () => {
     expect(original).toEqual({
       about_me: 'Hello',
+      has_disability: '',
       any_disability: '',
       diet: 'Veg & Non Veg ',
       is_drinking: 'No',
@@ -532,6 +572,49 @@ describe('lifestyle form', () => {
         original,
       ),
     ).toEqual({ about_me: null, diet: 'Veg', is_smoking: 'No' });
+  });
+
+  test('disability is No, or Yes with a description', () => {
+    const read = value =>
+      lifestyleForm({ any_disability: value }) &&
+      (({ has_disability, any_disability }) => ({
+        has_disability,
+        any_disability,
+      }))(lifestyleForm({ any_disability: value }));
+    expect(read('No')).toEqual({ has_disability: 'No', any_disability: '' });
+    expect(read('None')).toEqual({ has_disability: 'No', any_disability: '' });
+    expect(read('Yes')).toEqual({ has_disability: 'Yes', any_disability: '' });
+    expect(read('low vision ')).toEqual({
+      has_disability: 'Yes',
+      any_disability: 'low vision',
+    });
+
+    // A legacy 'None' shown as No is not rewritten unless changed.
+    const none = lifestyleForm({ any_disability: 'None' });
+    expect(lifestylePayload(none, none)).toEqual({});
+    expect(
+      lifestylePayload({ ...original, has_disability: 'No' }, original),
+    ).toEqual({ any_disability: 'No' });
+    expect(
+      lifestylePayload(
+        { ...original, has_disability: 'Yes', any_disability: ' Leg ' },
+        original,
+      ),
+    ).toEqual({ any_disability: 'Leg' });
+
+    // Yes needs a description.
+    expect(
+      validateLifestyle({ ...original, has_disability: 'Yes' }, original),
+    ).toEqual({ any_disability: 'Describe the disability, or choose No.' });
+    expect(
+      validateLifestyle(
+        { ...original, has_disability: 'Yes', any_disability: 'Leg' },
+        original,
+      ),
+    ).toEqual({});
+    expect(
+      validateLifestyle({ ...original, has_disability: 'No' }, original),
+    ).toEqual({});
   });
 });
 
@@ -586,6 +669,16 @@ describe('partner preferences form', () => {
   test('withAny and multiChoices', () => {
     expect(withAny(['Hindu'])).toEqual(['Any', 'Hindu']);
     expect(withAny(['any', 'Hindu'])).toEqual(['any', 'Hindu']);
+    // A list's own Any moves to the front, unchanged.
+    expect(withAny(['Never Married', 'Widow', 'Any'])).toEqual([
+      'Any',
+      'Never Married',
+      'Widow',
+    ]);
+    expect(withAny([{ value: 'B.A.' }, { value: 'Any ' }])).toEqual([
+      { value: 'Any ' },
+      { value: 'B.A.' },
+    ]);
     expect(multiChoices(['A', 'B'], ['B', 'C'])).toEqual(['A', 'B', 'C']);
   });
 
@@ -672,6 +765,43 @@ describe('partner preferences form', () => {
         options,
       ),
     ).toEqual({});
+  });
+
+  test('heights compare in inches: 5 ft 5 in to 5 ft 10 in is valid', () => {
+    const heights = [
+      { value: '5', label: '5 ft 0 in' },
+      { value: '5.5', label: '5 ft 5 in' },
+      { value: '5.10', label: '5 ft 10 in' },
+    ];
+    expect(
+      validatePartner(
+        { ...original, partner_height_from: '5.5', partner_height_to: '5.10' },
+        original,
+        { ...options, heights },
+      ),
+    ).toEqual({});
+    // A list value '5' is 5 ft; a kept stored '5' is position 5 (4 ft 10 in).
+    expect(
+      validatePartner(
+        { ...original, partner_height_from: '5', partner_height_to: '5.10' },
+        original,
+        { ...options, heights: [] },
+      ),
+    ).toEqual({});
+  });
+
+  test('stored slider positions match the list; choices stop at 6 ft 9 in', () => {
+    const heights = ['4.5', '4.6', '5.10', '6.9', '6.10', '7'].map(value => ({
+      value,
+      label: value,
+    }));
+    expect(partnerHeightValue('17', heights)).toBe('5.10');
+    expect(partnerHeightValue(17, heights)).toBe('5.10');
+    expect(partnerHeightChoices(heights, '').map(h => h.value)).toEqual([
+      '4.6',
+      '5.10',
+      '6.9',
+    ]);
   });
 
   test('sends only the changes; ranges as pairs, lists joined', () => {

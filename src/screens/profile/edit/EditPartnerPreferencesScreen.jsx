@@ -216,28 +216,32 @@ export default function EditPartnerPreferencesScreen() {
     <>
       <Text style={styles.label}>{label}</Text>
       <View style={styles.row}>
-        <AppSelect
-          value={form[from]}
-          options={list(original[from])}
-          placeholder="From"
-          onChange={value => {
-            setForm(current => ({ ...current, [from]: value }));
-            clear(from, to);
-          }}
-          error={fieldErrors[from]}
-          style={styles.half}
-        />
-        <AppSelect
-          value={form[to]}
-          options={list(original[to])}
-          placeholder="To"
-          onChange={value => {
-            setForm(current => ({ ...current, [to]: value }));
-            clear(from, to);
-          }}
-          error={fieldErrors[to]}
-          style={styles.half}
-        />
+        <View style={styles.half}>
+          <Text style={styles.end}>From</Text>
+          <AppSelect
+            value={form[from]}
+            options={list(original[from])}
+            placeholder="From"
+            onChange={value => {
+              setForm(current => ({ ...current, [from]: value }));
+              clear(from, to);
+            }}
+            error={fieldErrors[from]}
+          />
+        </View>
+        <View style={styles.half}>
+          <Text style={styles.end}>To</Text>
+          <AppSelect
+            value={form[to]}
+            options={list(original[to])}
+            placeholder="To"
+            onChange={value => {
+              setForm(current => ({ ...current, [to]: value }));
+              clear(from, to);
+            }}
+            error={fieldErrors[to]}
+          />
+        </View>
       </View>
     </>
   );
@@ -400,6 +404,11 @@ const styles = StyleSheet.create({
   label: { ...typography.label, color: colors.text, marginBottom: spacing.xs },
   row: { flexDirection: 'row', gap: spacing.md },
   half: { flex: 1 },
+  end: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    marginBottom: spacing.xs,
+  },
   link: { ...typography.label, color: colors.primary },
   error: {
     ...typography.body,

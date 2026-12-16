@@ -30,6 +30,7 @@ test('every tab has a heading; Near Me names the member city', () => {
   expect(nearbySubtitle(null)).toBe('Members living in your city');
 });
 import { memberPhotoUrl } from '../src/config/images';
+import { API_CONFIG } from '../src/config/env';
 
 test('mergeProfiles appends and drops duplicates and members without an id', () => {
   expect(
@@ -119,9 +120,9 @@ test('planLabel and accountStatus describe the signed-in member', () => {
 });
 
 test('memberPhotoUrl builds website photo URLs and rejects paths', () => {
-  expect(memberPhotoUrl('a b.jpg')).toBe(
-    'https://production.ddev.site:8443/photos/photo/a%20b.jpg',
-  );
+  // The website beside the API (whatever env.js points at).
+  const site = API_CONFIG.baseURL.replace(/\/api\/v1\/?$/, '');
+  expect(memberPhotoUrl('a b.jpg')).toBe(`${site}/photos/photo/a%20b.jpg`);
   expect(memberPhotoUrl('https://cdn.example/x.jpg')).toBe(
     'https://cdn.example/x.jpg',
   );

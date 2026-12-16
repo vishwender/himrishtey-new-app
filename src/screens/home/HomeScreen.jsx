@@ -9,6 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { SHORTLIST_ADDED_MESSAGE } from '../../components/home/memberActions';
 import { useNavigation } from '@react-navigation/native';
 import { Heart } from 'lucide-react-native';
 
@@ -310,7 +311,7 @@ export default function HomeScreen() {
         };
       },
       'Unable to shortlist',
-      'Added to your shortlist',
+      SHORTLIST_ADDED_MESSAGE,
     );
 
   const pressUndo = async () => {

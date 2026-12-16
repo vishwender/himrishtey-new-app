@@ -34,6 +34,15 @@ const colors = {
   // Dims the screen behind sheets and dialogs.
   scrim: withAlpha(brand.text, 0.45),
   white: '#ffffff',
+  // Text over member photos: white on photoShade, a near-black gradient
+  // drawn under it so it reads on any photo (see MemberCard).
+  photoShade: mix(brand.text, '#000000', 0.55),
+  onPhoto: '#ffffff',
+  onPhotoMuted: withAlpha('#ffffff', 0.9),
+  // Glass buttons over member photos: a see-through white fill and outline.
+  photoGlass: withAlpha('#ffffff', 0.14),
+  photoGlassPressed: withAlpha('#ffffff', 0.28),
+  photoGlassBorder: withAlpha('#ffffff', 0.6),
 };
 
 export default colors;

@@ -16,6 +16,12 @@ const brand = {
   // the mountains start below the header buttons; mountains and houses below.
   // AppHeader draws it at this shape, so update it there if it changes.
   headerBanner: require('../assets/images/header-banner.jpg'),
+  // Shown for a member with no photo, by gender (600x600 PNGs with
+  // transparent backgrounds, drawn on surfaceSoft). See MemberPlaceholder.
+  memberPlaceholders: {
+    male: require('../assets/images/boy.png'),
+    female: require('../assets/images/girl.png'),
+  },
 
   // Website pages linked from the app (opened in the phone's browser).
   links: {

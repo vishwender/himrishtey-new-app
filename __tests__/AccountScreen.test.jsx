@@ -102,11 +102,12 @@ test('shows the refreshed profile card and relationship manager', async () => {
   expect(text).toContain('9876543210');
 });
 
-test('built screens open; the rest say Coming soon and are disabled', async () => {
+test('every row opens its screen', async () => {
   const screen = await render();
 
   for (const [title, route] of [
     ['Edit Profile', 'EditProfile'],
+    ['My Photos', 'MyPhotos'],
     ['My Membership', 'Membership'],
     ['My Wallet', 'Wallet'],
     ['Membership Plans', 'MembershipPlans'],
@@ -118,16 +119,10 @@ test('built screens open; the rest say Coming soon and are disabled', async () =
     expect(mockNavigate).toHaveBeenLastCalledWith(route);
   }
 
-  for (const title of ['My Photos']) {
-    const node = screen.root.find(
-      n =>
-        n.props.accessibilityRole === 'button' &&
-        n.props.accessibilityLabel === title &&
-        n.props.accessibilityHint === 'Coming soon',
-    );
-    expect(node.props.accessibilityState.disabled).toBe(true);
-  }
-  expect(mockNavigate).toHaveBeenCalledTimes(5);
+  expect(
+    screen.root.findAll(n => n.props.accessibilityHint === 'Coming soon'),
+  ).toHaveLength(0);
+  expect(mockNavigate).toHaveBeenCalledTimes(6);
 });
 
 test('View My Profile opens My Profile', async () => {

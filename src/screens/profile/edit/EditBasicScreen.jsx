@@ -12,8 +12,10 @@ import { useNavigation } from '@react-navigation/native';
 import { Mail, MessageCircle, Phone, User } from 'lucide-react-native';
 
 import { getCurrentMember } from '../../../api/authApi';
+import { getRegistrationOptions } from '../../../api/optionsApi';
 import { updateBasicProfile } from '../../../api/profileApi';
 import AppButton from '../../../components/AppButton';
+import AppChipGroup from '../../../components/AppChipGroup';
 import AppTextInput from '../../../components/AppTextInput';
 import Screen from '../../../components/Screen';
 import { useAuth } from '../../../context/AuthContext';
@@ -24,11 +26,14 @@ import {
   basicPayload,
   firstFieldErrors,
   validateBasic,
+  withCurrent,
 } from './editProfileForm';
 
 // Basic Details: the old app's form awaiting redesign. Loads the profile
-// with getCurrentMember once (read only), then edits name, email and
-// numbers; the profile ID is shown but cannot change. Save sends
+// with getCurrentMember once (read only) and the option lists, then edits
+// profile created for (the API's list; it counts towards profile
+// completion), name, email and numbers; the profile ID is shown but cannot
+// change. Save sends
 // PUT profile/basic (basicPayload: email and mobile only when changed),
 // shows the API's message and goes back. Errors about a field go under it.
 export default function EditBasicScreen() {
@@ -37,6 +42,7 @@ export default function EditBasicScreen() {
   const [original, setOriginal] = useState(null);
   const [form, setForm] = useState(null);
   const [profileId, setProfileId] = useState('');
+  const [createdForOptions, setCreatedForOptions] = useState([]);
   const [loadError, setLoadError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
@@ -47,13 +53,17 @@ export default function EditBasicScreen() {
   const load = useCallback(async () => {
     setLoadError('');
     try {
-      const member = await getCurrentMember();
+      const [member, lists] = await Promise.all([
+        getCurrentMember(),
+        getRegistrationOptions(),
+      ]);
       if (!mounted.current) {
         return;
       }
       if (String(member?.id) !== String(memberId)) {
         throw new Error('');
       }
+      setCreatedForOptions(lists?.profile_created_for || []);
       const values = basicForm(member);
       setOriginal(values);
       setForm(values);
@@ -158,6 +168,13 @@ export default function EditBasicScreen() {
         <Text style={styles.caption}>Your Profile ID cannot be changed.</Text>
       </View>
 
+      <AppChipGroup
+        label="Profile Created For"
+        value={form.profile_created_for}
+        options={withCurrent(createdForOptions, original.profile_created_for)}
+        onChange={setField('profile_created_for')}
+        error={fieldErrors.profile_created_for}
+      />
       <AppTextInput
         label="Full Name"
         icon={User}

@@ -6,14 +6,17 @@ import { colors, iconColor, radius, spacing, typography } from '../theme';
 
 // Profile ID pill for member photos, in the same style as MatchBadge:
 // white, with a crimson ID-card icon and the ID in dark text.
-export default function ProfileIdBadge({ profileId, style }) {
+// showIcon={false} leaves the icon out (the Discover and Search cards).
+export default function ProfileIdBadge({ profileId, showIcon = true, style }) {
   return (
     <View
-      style={[styles.badge, style]}
+      style={[styles.badge, !showIcon && styles.textOnly, style]}
       accessible
       accessibilityLabel={`Profile ID: ${profileId}`}
     >
-      <IdCard size={16} color={iconColor(IdCard)} strokeWidth={2.25} />
+      {showIcon ? (
+        <IdCard size={16} color={iconColor(IdCard)} strokeWidth={2.25} />
+      ) : null}
       <Text style={styles.text}>{profileId}</Text>
     </View>
   );
@@ -30,6 +33,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
   },
+  textOnly: { paddingLeft: spacing.md },
   text: {
     ...typography.button,
     fontSize: 14,

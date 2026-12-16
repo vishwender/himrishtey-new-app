@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, FlatList } from 'react-native';
+import { Alert, FlatList, ToastAndroid } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -244,9 +244,15 @@ test('result buttons toggle and tell the Discover feed', async () => {
   expect(Alert.alert).not.toHaveBeenCalled();
   expect(screen.texts()).toContain('Cancel Interest');
 
+  const toast = jest.spyOn(ToastAndroid, 'show').mockImplementation(() => {});
   await screen.press('button', 'Shortlist');
   expect(addShortlist).toHaveBeenCalledWith(1);
   expect(screen.texts()).toContain('Shortlisted');
+  expect(toast).toHaveBeenCalledWith(
+    'Profile added to your Shortlisted profiles in Activities.',
+    ToastAndroid.LONG,
+  );
+  toast.mockRestore();
 
   // Cancelling asks first, then uses the id the send returned.
   await screen.press('button', 'Cancel Interest');

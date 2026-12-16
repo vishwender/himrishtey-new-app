@@ -7,9 +7,15 @@ import {
   Share,
   StyleSheet,
   Text,
+  ToastAndroid,
   View,
   useWindowDimensions,
 } from 'react-native';
+import {
+  LIKE_ADDED_MESSAGE,
+  LIKE_REMOVED_MESSAGE,
+  SHORTLIST_ADDED_MESSAGE,
+} from '../../components/home/memberActions';
 import {
   Bookmark,
   Briefcase,
@@ -17,11 +23,13 @@ import {
   Flag,
   GraduationCap,
   Heart,
+  HeartHandshake,
+  IdCard,
   MapPin,
-  Ruler,
   Send,
+  Sparkles,
   Share2,
-  User,
+  Users,
   X,
 } from 'lucide-react-native';
 
@@ -46,8 +54,8 @@ import { memberPhotoUrl } from '../../config/images';
 import { notifyMemberActed } from '../../services/memberEvents';
 import {
   colors,
-  ICON_ROLES,
   iconColor,
+  iconTone,
   radius,
   spacing,
   typography,
@@ -55,11 +63,15 @@ import {
 import { isVerifiedMember, memberAge } from '../home/discoverFeed';
 import {
   display,
+  glanceFacts,
+  inRows,
   interestButton,
   profileLocation,
   profileSections,
   shareMessage,
 } from './memberProfile';
+import MemberPlaceholder from '../../components/MemberPlaceholder';
+import PhotoShade, { photoTextShadow } from '../../components/PhotoShade';
 
 // Status of one of the member's relations to this profile (interest,
 // shortlist, like): loading until checked, saving while changing it.
@@ -240,6 +252,9 @@ export default function MemberProfileScreen({ route }) {
         }
         setShortlist(previous => ({ ...previous, value: next }));
         notifyMemberActed(member.id, next);
+        if (next) {
+          ToastAndroid.show(SHORTLIST_ADDED_MESSAGE, ToastAndroid.LONG);
+        }
       },
       'Shortlist',
     );
@@ -250,6 +265,10 @@ export default function MemberProfileScreen({ route }) {
       async () => {
         const liked = await setLiked(member.id, !like.value);
         setLike(previous => ({ ...previous, value: liked }));
+        ToastAndroid.show(
+          liked ? LIKE_ADDED_MESSAGE : LIKE_REMOVED_MESSAGE,
+          ToastAndroid.SHORT,
+        );
       },
       'Like unavailable',
     );
@@ -282,6 +301,7 @@ export default function MemberProfileScreen({ route }) {
 
   const age = memberAge(member);
   const location = profileLocation(member);
+  const facts = glanceFacts(member);
   const photo = memberPhotoUrl(member.photo);
   const interestInfo = interestButton(interest.value);
   const interestBusy = interest.loading || interest.saving;
@@ -289,39 +309,9 @@ export default function MemberProfileScreen({ route }) {
   const InterestIcon =
     interestInfo.action === 'cancel' ? X : interestInfo.action ? Send : Check;
 
-  const bottomBar = (
-    <View style={styles.bottomBar}>
-      <AppButton
-        title={interestInfo.label}
-        icon={InterestIcon}
-        onPress={
-          interestInfo.action === 'cancel' ? doCancelInterest : doSendInterest
-        }
-        loading={interestBusy}
-        disabled={!interestInfo.action || Boolean(interest.error)}
-        style={styles.barButton}
-      />
-      <AppButton
-        title={shortlist.value ? 'Shortlisted' : 'Shortlist'}
-        icon={Bookmark}
-        iconFilled={Boolean(shortlist.value)}
-        variant="secondary"
-        onPress={toggleShortlist}
-        loading={shortlistBusy}
-        disabled={Boolean(shortlist.error)}
-        style={styles.barButton}
-      />
-    </View>
-  );
-
   return (
-    <Screen
-      scroll
-      edges={['left', 'right', 'bottom']}
-      style={styles.content}
-      footer={bottomBar}
-    >
-      <View style={[styles.hero, { height: Math.min(width * 1.1, 520) }]}>
+    <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
+      <View style={[styles.hero, { height: Math.min(width * 1.2, 560) }]}>
         {photo && failedPhoto !== photo ? (
           <Image
             source={{ uri: photo }}
@@ -331,84 +321,104 @@ export default function MemberProfileScreen({ route }) {
             accessibilityLabel="Member profile photo"
           />
         ) : (
-          <User size={96} color={ICON_ROLES.placeholder} />
+          <MemberPlaceholder
+            gender={member.gender}
+            iconSize={96}
+            resizeMode="cover"
+          />
         )}
+        {/* Name and location over the photo's lower part, on a shade. */}
+        <PhotoShade height="55%" />
         <View style={styles.badges} pointerEvents="none">
           {isVerifiedMember(member) ? <VerifiedBadge /> : <View />}
           {display(member.profile_id) ? (
             <ProfileIdBadge profileId={display(member.profile_id)} />
           ) : null}
         </View>
-        <View style={styles.heroActions}>
-          <Pressable
-            onPress={share}
-            style={styles.roundButton}
-            accessibilityRole="button"
-            accessibilityLabel="Share profile"
-            disabled={!member.profile_id}
-          >
-            <Share2 size={22} color={iconColor(Share2)} />
-          </Pressable>
-          <Pressable
-            onPress={
-              like.error
-                ? () => check(() => getLikeStatus(member.id), setLike)
-                : toggleLike
-            }
-            style={styles.roundButton}
-            accessibilityRole="button"
-            accessibilityLabel={
-              like.error
-                ? 'Retry like status'
-                : like.value
-                ? 'Unlike profile'
-                : 'Like profile'
-            }
-            accessibilityState={{
-              selected: Boolean(like.value),
-              busy: like.loading || like.saving,
-            }}
-            disabled={like.loading || like.saving}
-          >
-            {like.loading || like.saving ? (
-              <ActivityIndicator size="small" color={colors.primary} />
-            ) : (
-              <Heart
-                size={22}
-                color={iconColor(Heart)}
-                fill={like.value ? iconColor(Heart) : 'transparent'}
-              />
-            )}
-          </Pressable>
+        <View style={styles.heroInfo}>
+          <View style={styles.heroText}>
+            <Text style={styles.name} accessibilityRole="header">
+              {display(member.full_name) || 'Member'}
+              {age ? `, ${age}` : ''}
+            </Text>
+            <View style={styles.inline}>
+              <View style={styles.detailIcon}>
+                <MapPin size={13} color={iconColor(MapPin)} />
+              </View>
+              <Text style={styles.heroLocation}>
+                {location || 'Location not specified'}
+              </Text>
+            </View>
+          </View>
+          {/* Actions, top to bottom: Send/Cancel Interest (the main one,
+              crimson while it sends), Shortlist, Like, Share. */}
+          <View style={styles.heroActions}>
+            <RoundButton
+              label={interestInfo.label}
+              icon={InterestIcon}
+              primary={interestInfo.action === 'send'}
+              onPress={
+                interestInfo.action === 'cancel'
+                  ? doCancelInterest
+                  : doSendInterest
+              }
+              busy={interestBusy}
+              disabled={!interestInfo.action || Boolean(interest.error)}
+            />
+            <RoundButton
+              label={shortlist.value ? 'Shortlisted' : 'Shortlist'}
+              icon={Bookmark}
+              filled={Boolean(shortlist.value)}
+              selected={Boolean(shortlist.value)}
+              onPress={toggleShortlist}
+              busy={shortlistBusy}
+              disabled={Boolean(shortlist.error)}
+            />
+            <RoundButton
+              label={
+                like.error
+                  ? 'Retry like status'
+                  : like.value
+                  ? 'Unlike profile'
+                  : 'Like profile'
+              }
+              icon={Heart}
+              filled={Boolean(like.value)}
+              selected={Boolean(like.value)}
+              onPress={
+                like.error
+                  ? () => check(() => getLikeStatus(member.id), setLike)
+                  : toggleLike
+              }
+              busy={like.loading || like.saving}
+            />
+            <RoundButton
+              label="Share profile"
+              icon={Share2}
+              onPress={share}
+              disabled={!member.profile_id}
+            />
+          </View>
         </View>
       </View>
 
       <View style={styles.body}>
-        <View style={styles.card}>
-          <Text style={styles.name}>
-            {display(member.full_name) || 'Member'}
-            {age ? `, ${age}` : ''}
-          </Text>
-          <View style={styles.inline}>
-            <MapPin size={16} color={iconColor(MapPin)} />
-            <Text style={styles.muted}>
-              {location || 'Location not specified'}
-            </Text>
+        {facts.length ? (
+          <View style={styles.card}>
+            <SectionTitle title="Profile Highlights" icon={IdCard} />
+            <View style={styles.separator} />
+            <View style={styles.facts}>
+              {inRows(facts).map(row => (
+                <View key={row[0].key} style={styles.factRow}>
+                  {row.map(fact => (
+                    <Fact key={fact.key} fact={fact} />
+                  ))}
+                  {row.length < 2 ? <View style={styles.fact} /> : null}
+                </View>
+              ))}
+            </View>
           </View>
-          <View style={styles.stats}>
-            <Stat icon={Ruler} label="Height" value={member.height} />
-            <Stat
-              icon={GraduationCap}
-              label="Education"
-              value={member.education}
-            />
-            <Stat
-              icon={Briefcase}
-              label="Profession"
-              value={member.occupation}
-            />
-          </View>
-        </View>
+        ) : null}
 
         {profileSections(member, age).map(section => (
           <View key={section.title} style={styles.card}>
@@ -461,19 +471,67 @@ export default function MemberProfileScreen({ route }) {
   );
 }
 
-function Stat({ icon: Icon, label, value }) {
-  const text = display(value);
-  if (!text) {
-    return null;
-  }
+// One "at a glance" fact: its icon in a tinted square, the label and the
+// value.
+function Fact({ fact }) {
+  const Icon = FACT_ICONS[fact.key];
   return (
-    <View style={styles.stat}>
-      <Icon size={18} color={iconColor(Icon)} />
-      <Text style={styles.statValue} numberOfLines={2}>
-        {text}
-      </Text>
-      <Text style={styles.statLabel}>{label}</Text>
+    <View
+      style={styles.fact}
+      accessible
+      accessibilityLabel={`${fact.label}: ${fact.value}`}
+    >
+      <View style={[styles.factIcon, { backgroundColor: iconTone(Icon).soft }]}>
+        <Icon size={17} color={iconColor(Icon)} />
+      </View>
+      <View style={styles.factText}>
+        <Text style={styles.factLabel}>{fact.label}</Text>
+        <Text style={styles.factValue} numberOfLines={2}>
+          {fact.value}
+        </Text>
+      </View>
     </View>
+  );
+}
+
+// A round icon button over the photo. `primary`: crimson with a white
+// icon (Send Interest); otherwise white with the icon in its own colour,
+// `filled` for an on state (Shortlisted, Liked). The label is read by
+// screen readers.
+function RoundButton({
+  label,
+  icon: Icon,
+  primary = false,
+  filled = false,
+  selected,
+  busy = false,
+  disabled = false,
+  onPress,
+}) {
+  const color = primary ? colors.onPrimary : iconColor(Icon);
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled || busy}
+      style={({ pressed }) => [
+        styles.roundButton,
+        primary && styles.roundPrimary,
+        pressed && (primary ? styles.roundPrimaryPressed : styles.roundPressed),
+        disabled && styles.roundDisabled,
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: disabled || busy, busy, selected }}
+    >
+      {busy ? (
+        <ActivityIndicator
+          size="small"
+          color={primary ? colors.onPrimary : colors.primary}
+        />
+      ) : (
+        <Icon size={22} color={color} fill={filled ? color : 'none'} />
+      )}
+    </Pressable>
   );
 }
 
@@ -495,6 +553,15 @@ function StatusError({ state, label, onRetry }) {
   );
 }
 
+// Icons of the "at a glance" facts, by glanceFacts key.
+const FACT_ICONS = {
+  marital: HeartHandshake,
+  religion: Sparkles,
+  caste: Users,
+  education: GraduationCap,
+  profession: Briefcase,
+};
+
 // Layout only: the visual design is still to come.
 const styles = StyleSheet.create({
   center: {
@@ -504,10 +571,38 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   content: { padding: 0 },
+  // The photo fills the hero; the name, location and the Share and Like
+  // buttons sit over its lower part on PhotoShade, as on the Discover card.
   hero: {
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surfaceSoft,
+    overflow: 'hidden',
+  },
+  heroInfo: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: spacing.md,
+    padding: spacing.lg,
+  },
+  heroText: { flex: 1, gap: spacing.sm },
+  detailIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
+  heroLocation: {
+    ...typography.body,
+    color: colors.onPhotoMuted,
+    flex: 1,
+    ...photoTextShadow,
   },
   heroImage: { ...StyleSheet.absoluteFill },
   badges: {
@@ -517,21 +612,19 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     padding: spacing.md,
   },
-  heroActions: {
-    position: 'absolute',
-    right: spacing.md,
-    bottom: spacing.md,
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
+  heroActions: { gap: spacing.sm },
   roundButton: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface,
   },
+  roundPressed: { backgroundColor: colors.primarySoft },
+  roundPrimary: { backgroundColor: colors.primary },
+  roundPrimaryPressed: { backgroundColor: colors.primaryPressed },
+  roundDisabled: { opacity: 0.6 },
   body: { padding: spacing.lg, gap: spacing.md },
   card: {
     gap: spacing.sm,
@@ -541,19 +634,33 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  name: { ...typography.title, color: colors.heading },
+  name: { ...typography.title, color: colors.onPhoto, ...photoTextShadow },
   inline: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  stats: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
-  stat: {
-    flex: 1,
-    alignItems: 'center',
-    gap: spacing.xs,
-    padding: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceSoft,
+  // At a glance: two facts a row.
+  // A line between a card's title and its content.
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.border,
+    marginVertical: spacing.xs,
   },
-  statValue: { ...typography.label, color: colors.text, textAlign: 'center' },
-  statLabel: { ...typography.caption, color: colors.textSecondary },
+  facts: { gap: spacing.md },
+  factRow: { flexDirection: 'row', gap: spacing.md },
+  fact: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  factIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  factText: { flex: 1 },
+  factLabel: { ...typography.caption, color: colors.textSecondary },
+  factValue: { ...typography.label, color: colors.text },
   description: { ...typography.body, color: colors.text },
   row: {
     flexDirection: 'row',
@@ -582,13 +689,4 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   reportText: { ...typography.label, color: colors.error },
-  bottomBar: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  barButton: { flex: 1, paddingHorizontal: spacing.sm },
 });

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { ChevronRight, MapPin, User } from 'lucide-react-native';
+import { ChevronRight, MapPin } from 'lucide-react-native';
 
 import ProfileIdBadge from '../ProfileIdBadge';
 import VerifiedBadge from '../VerifiedBadge';
@@ -18,6 +18,7 @@ import {
   spacing,
   typography,
 } from '../../theme';
+import MemberPlaceholder from '../MemberPlaceholder';
 
 // Compact member row for the Activities lists: small photo, name and age,
 // Verified and profile ID tags, location and a line about the activity
@@ -58,7 +59,7 @@ export default function ActivityProfileCard({
               onError={() => setFailedPhoto(uri)}
             />
           ) : (
-            <User size={32} color={ICON_ROLES.placeholder} />
+            <MemberPlaceholder gender={member?.gender} iconSize={32} />
           )}
         </View>
         <View style={styles.info}>

@@ -71,6 +71,104 @@ export const EDIT_SECTIONS = [
   },
 ];
 
+// Every field the profile completion counts, as [label, EDIT_SECTIONS key
+// of the form that edits it]. The completion has its own 8 sections
+// (Basic Info, Astro, …), which do not line up with these forms: the API's
+// profile_completion_sections lists the missing fields, and this places
+// each under the form where the member can fill it.
+const COMPLETION_FIELDS = {
+  profile_created_for: ['Profile created for', 'basic'],
+  mobile_number: ['Mobile number', 'basic'],
+  email: ['Email', 'basic'],
+  birth_date_time: ['Date of birth', 'personal'],
+  height: ['Height', 'personal'],
+  marital_status: ['Marital status', 'personal'],
+  birth_place: ['Place of birth', 'personal'],
+  religion: ['Religion', 'religion'],
+  cast: ['Caste', 'religion'],
+  manglik: ['Manglik', 'religion'],
+  sub_cast: ['Sub-caste', 'religion'],
+  gotra: ['Gotra', 'religion'],
+  about_my_education: ['About my education', 'career'],
+  education: ['Education', 'career'],
+  any_other_qualifications: ['Other qualifications', 'career'],
+  employed_in: ['Employed in', 'career'],
+  organization_name: ['Organization', 'career'],
+  job_location: ['Job location', 'career'],
+  occupation: ['Occupation', 'career'],
+  annual_income: ['Annual income', 'career'],
+  country_living_in: ['Country', 'location'],
+  state_living_in: ['State', 'location'],
+  city_living_in: ['City', 'location'],
+  native_place: ['Native place', 'location'],
+  about_family: ['About my family', 'family'],
+  family_status: ['Family status', 'family'],
+  father_name: ["Father's name", 'family'],
+  father_occupation: ["Father's occupation", 'family'],
+  mother_name: ["Mother's name", 'family'],
+  mother_occupation: ["Mother's occupation", 'family'],
+  no_of_brothers: ['Brothers', 'family'],
+  married_brothers: ['Married brothers', 'family'],
+  no_of_sisters: ['Sisters', 'family'],
+  married_sisters: ['Married sisters', 'family'],
+  about_me: ['About me', 'lifestyle'],
+  diet: ['Diet', 'lifestyle'],
+  is_smoking: ['Smoking', 'lifestyle'],
+  is_drinking: ['Drinking', 'lifestyle'],
+  any_disability: ['Disability', 'lifestyle'],
+  disability_detail: ['Disability details', 'lifestyle'],
+  looking_for: ['Looking for', 'partner'],
+  partner_age_from: ['Age', 'partner'],
+  partner_age_to: ['Age', 'partner'],
+  partner_height_from: ['Height', 'partner'],
+  partner_height_to: ['Height', 'partner'],
+  partner_religion: ['Religion', 'partner'],
+  partner_cast: ['Caste', 'partner'],
+  partner_mothertongue: ['Mother tongue', 'partner'],
+  partner_country: ['Country', 'partner'],
+  partner_state: ['State', 'partner'],
+  partner_city: ['City', 'partner'],
+  partner_education: ['Education', 'partner'],
+  partner_occupation: ['Occupation', 'partner'],
+  partner_annual_income_from: ['Annual income', 'partner'],
+  partner_annual_income_to: ['Annual income', 'partner'],
+  is_partner_smoking: ['Smoking', 'partner'],
+  is_partner_drinking: ['Drinking', 'partner'],
+  partner_diet: ['Diet', 'partner'],
+  is_partner_manglik: ['Manglik', 'partner'],
+  about_my_partner: ['About my partner', 'partner'],
+};
+
+// "about_my_career" -> "About my career", for a field the app does not know.
+const fieldLabel = key =>
+  String(key)
+    .replace(/_/g, ' ')
+    .replace(/^./, c => c.toUpperCase());
+
+// The profile's missing completion fields as labels, by EDIT_SECTIONS key
+// ({career: ['About my education'], …}); fields this app does not know go
+// under `other`. Each label once, in the API's order. {} when nothing is
+// missing or the API sent no sections.
+export function missingByForm(member) {
+  const result = {};
+  const sections = Array.isArray(member?.profile_completion_sections)
+    ? member.profile_completion_sections
+    : [];
+  for (const section of sections) {
+    for (const field of section?.missing || []) {
+      const [label, form] = COMPLETION_FIELDS[field] || [
+        fieldLabel(field),
+        'other',
+      ];
+      result[form] = result[form] || [];
+      if (!result[form].includes(label)) {
+        result[form].push(label);
+      }
+    }
+  }
+  return result;
+}
+
 // Whether a form screen exists yet (My Profile's pencils use this).
 export function isEditReady(route) {
   return Boolean(route) && EDIT_SECTIONS.some(s => s.route === route);
@@ -120,11 +218,15 @@ const BASIC_FIELDS = [
   'whatsapp_number',
 ];
 
-// Basic Details form values from the profile (all strings).
+// Basic Details form values from the profile (all strings). Profile
+// created for is a list value: kept exactly as stored.
 export function basicForm(member) {
-  return Object.fromEntries(
-    BASIC_FIELDS.map(key => [key, display(member?.[key])]),
-  );
+  return {
+    ...Object.fromEntries(
+      BASIC_FIELDS.map(key => [key, display(member?.[key])]),
+    ),
+    profile_created_for: stored(member?.profile_created_for),
+  };
 }
 
 // A field is checked only when the member changed it, so legacy stored
@@ -157,18 +259,25 @@ export function validateBasic(form, original) {
 }
 
 // What PUT profile/basic receives. Email and mobile are required by the
-// API when sent, so they are sent only when changed (as the old app did);
-// the optional numbers are cleared with null.
+// API when sent, so they are sent only when changed (as the old app did).
+// The optional numbers are also sent only when changed: some backends store
+// them in NOT NULL columns, so an unchanged empty number sent as null fails
+// the whole save. A number the member cleared is sent as null.
 export function basicPayload(form, original) {
-  const payload = {
-    full_name: form.full_name.trim(),
-    alternate_number: form.alternate_number.trim() || null,
-    whatsapp_number: form.whatsapp_number.trim() || null,
-  };
+  const payload = { full_name: form.full_name.trim() };
   for (const key of ['email', 'mobile_number']) {
     if (changed(form, original, key)) {
       payload[key] = form[key].trim();
     }
+  }
+  for (const key of ['alternate_number', 'whatsapp_number']) {
+    if (changed(form, original, key)) {
+      payload[key] = form[key].trim() || null;
+    }
+  }
+  // A list value: compared and sent exactly as picked.
+  if (form.profile_created_for !== original?.profile_created_for) {
+    payload.profile_created_for = form.profile_created_for || null;
   }
   return payload;
 }
@@ -600,25 +709,78 @@ export const DIETS = ['Veg', 'Non Veg', 'Veg & Non-Veg'];
 // Drinking and smoking: the API accepts only these.
 export const YES_NO = ['Yes', 'No'];
 
-const LIFESTYLE_TEXT = ['about_me', 'any_disability'];
+const LIFESTYLE_TEXT = ['about_me'];
 const LIFESTYLE_LISTS = ['diet', 'is_drinking', 'is_smoking'];
+
+// Stored answers that mean "no disability" (members typed these in the old
+// free-text field). Only 'No' itself is written by this form.
+const NO_DISABILITY = /^(no|none|nil|na|n\/a|nothing|no disability)\.?$/i;
+
+// any_disability holds 'No' or the description itself (as the admin panel
+// saves it). The form shows it as has_disability ('No' or 'Yes') plus a
+// description; a stored bare 'Yes' has no description yet.
+function disabilityParts(value) {
+  const text = display(value);
+  if (!text) {
+    return { has_disability: '', any_disability: '' };
+  }
+  if (NO_DISABILITY.test(text)) {
+    return { has_disability: 'No', any_disability: '' };
+  }
+  return {
+    has_disability: 'Yes',
+    any_disability: /^yes$/i.test(text) ? '' : text,
+  };
+}
+
+// What any_disability should hold for these form values.
+function disabilityValue(form) {
+  if (form.has_disability === 'No') {
+    return 'No';
+  }
+  return form.has_disability === 'Yes' ? form.any_disability.trim() : '';
+}
 
 // Lifestyle form values from the profile (all strings).
 export function lifestyleForm(member) {
-  return Object.fromEntries([
-    ...LIFESTYLE_TEXT.map(key => [key, display(member?.[key])]),
-    ...LIFESTYLE_LISTS.map(key => [key, stored(member?.[key])]),
-  ]);
+  return {
+    ...Object.fromEntries([
+      ...LIFESTYLE_TEXT.map(key => [key, display(member?.[key])]),
+      ...LIFESTYLE_LISTS.map(key => [key, stored(member?.[key])]),
+    ]),
+    ...disabilityParts(member?.any_disability),
+  };
+}
+
+// With Yes, the disability needs a description: a bare 'Yes' would leave
+// the profile's Lifestyle section incomplete.
+export function validateLifestyle(form, original) {
+  if (
+    form.has_disability === 'Yes' &&
+    (form.has_disability !== original.has_disability ||
+      disabilityValue(form) !== disabilityValue(original)) &&
+    (!form.any_disability.trim() ||
+      /^(yes|no)$/i.test(form.any_disability.trim()))
+  ) {
+    return { any_disability: 'Describe the disability, or choose No.' };
+  }
+  return {};
 }
 
 // What PUT profile/lifestyle receives: only the changed fields, empty as
-// null. {} means nothing changed. Choices come from fixed lists and text
-// is capped by the inputs, so nothing is checked in the app.
+// null. {} means nothing changed. Disability is compared as the value it
+// would store, so a legacy 'None' shown as No is not rewritten unless the
+// member changes it.
 export function lifestylePayload(form, original) {
-  return changedFields(form, original, {
+  const payload = changedFields(form, original, {
     text: LIFESTYLE_TEXT,
     lists: LIFESTYLE_LISTS,
   });
+  const disability = disabilityValue(form);
+  if (disability !== disabilityValue(original)) {
+    payload.any_disability = disability || null;
+  }
+  return payload;
 }
 
 // ---- Partner Preferences ----
@@ -665,9 +827,15 @@ const valueOf = option => (typeof option === 'string' ? option : option.value);
 const same = (a, b) =>
   String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
 
-// The list with 'Any' first, unless it already has it.
+// The list with 'Any' first. Some admin lists already include it (the
+// marital statuses last, educations in the middle): that entry is moved to
+// the front, its stored value unchanged.
 export function withAny(options = []) {
-  return options.some(o => same(valueOf(o), ANY)) ? options : [ANY, ...options];
+  const own = options.filter(o => same(valueOf(o), ANY));
+  if (!own.length) {
+    return [ANY, ...options];
+  }
+  return [...own, ...options.filter(o => !same(valueOf(o), ANY))];
 }
 
 // A stored comma list as the list's exact values (case and spaces
@@ -724,9 +892,30 @@ export function partnerHeightValue(value, heights = []) {
   return match ? valueOf(match) : text;
 }
 
-// Heights with a stored one the list lacks, labelled like My Profile.
+// The API saves partner heights as slider positions, which run from
+// 4 ft 6 in to 6 ft 9 in, so only those heights are offered.
+const PARTNER_HEIGHT_INCHES = { min: 54, max: 81 };
+
+// Heights a partner range can hold, plus a stored one the list lacks,
+// labelled like My Profile.
 export function partnerHeightChoices(heights = [], current) {
-  return withCurrent(heights, current, partnerHeightLabel(current));
+  const offered = heights.filter(h => {
+    const inches = optionInches(valueOf(h));
+    return (
+      inches !== null &&
+      inches >= PARTNER_HEIGHT_INCHES.min &&
+      inches <= PARTNER_HEIGHT_INCHES.max
+    );
+  });
+  return withCurrent(offered, current, partnerHeightLabel(current));
+}
+
+// Inches of a form height: a heights-list value is feet.inches ('5' is
+// 5 ft); anything else is a kept stored value ('5' is slider position 5).
+function formHeightInches(value, heights = []) {
+  return heights.some(h => valueOf(h) === value)
+    ? optionInches(value)
+    : partnerHeightInches(value);
 }
 
 // A stored age as a whole number ('18.0' -> '18'); '' when blank or 0.
@@ -799,15 +988,15 @@ export function withPartnerState(form, state) {
   return { ...form, partner_state: state, partner_city: '' };
 }
 
-function rangeOrder(kind, from, to, incomes) {
+function rangeOrder(kind, from, to, incomes, heights) {
   if (kind === 'age') {
     return /^\d+$/.test(from) && /^\d+$/.test(to)
       ? Number(from) - Number(to)
       : 0;
   }
   if (kind === 'height') {
-    const a = partnerHeightInches(from);
-    const b = partnerHeightInches(to);
+    const a = formHeightInches(from, heights);
+    const b = formHeightInches(to, heights);
     return a !== null && b !== null ? a - b : 0;
   }
   const a = incomes.indexOf(from);
@@ -824,12 +1013,13 @@ function rangeChanged(form, original, from, to) {
 export function validatePartner(form, original, options = {}) {
   const errors = {};
   const incomes = options.annual_incomes || [];
+  const heights = options.heights || [];
   for (const [from, to, kind] of PARTNER_RANGES) {
     if (
       rangeChanged(form, original, from, to) &&
       form[from] &&
       form[to] &&
-      rangeOrder(kind, form[from], form[to], incomes) > 0
+      rangeOrder(kind, form[from], form[to], incomes, heights) > 0
     ) {
       errors[to] = `Must not be below the minimum ${kind}.`;
     }

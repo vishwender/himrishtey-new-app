@@ -49,6 +49,7 @@ export const ACCOUNT_SECTIONS = [
         icon: 'camera',
         title: 'My Photos',
         subtitle: 'Take, choose and upload photos',
+        route: 'MyPhotos',
       },
     ],
   },

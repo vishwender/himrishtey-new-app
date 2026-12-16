@@ -93,7 +93,7 @@ test('shows the refreshed profile, summary and sections', async () => {
   expect(text).toContain('Not added yet.');
 });
 
-test('every form opens; only photos are Coming soon', async () => {
+test('every form and the photo buttons open', async () => {
   const screen = await render();
   const soon = screen.root.findAll(
     n =>
@@ -101,10 +101,7 @@ test('every form opens; only photos are Coming soon', async () => {
       n.props.accessibilityRole === 'button' &&
       typeof n.props.accessibilityLabel === 'string',
   );
-  const labels = [...new Set(soon.map(n => n.props.accessibilityLabel))];
-  expect(labels).toContain('Manage photos');
-  expect(labels).toEqual(['Manage photos']);
-  soon.forEach(n => expect(n.props.accessibilityState.disabled).toBe(true));
+  expect(soon).toHaveLength(0);
 
   const contact = screen.root.find(
     n =>
@@ -121,11 +118,20 @@ test('every form opens; only photos are Coming soon', async () => {
   await act(async () => edit.props.onPress());
   expect(mockNavigate).toHaveBeenLastCalledWith('EditProfile');
 
-  expect(
-    screen.root.find(n => n.props.title === 'Manage Photos' && n.props.onPress)
-      .props.disabled,
-  ).toBe(true);
-  expect(screen.texts()).toContain('Managing photos is coming soon.');
+  const manage = screen.root.find(
+    n => n.props.title === 'Manage Photos' && n.props.onPress,
+  );
+  expect(manage.props.disabled).toBeFalsy();
+  await act(async () => manage.props.onPress());
+  expect(mockNavigate).toHaveBeenLastCalledWith('MyPhotos');
+
+  const camera = screen.root.find(
+    n =>
+      n.props.accessibilityLabel === 'Manage photos' &&
+      typeof n.props.onPress === 'function',
+  );
+  await act(async () => camera.props.onPress());
+  expect(mockNavigate).toHaveBeenLastCalledWith('MyPhotos');
 });
 
 test('a failed refresh keeps the session details and offers Retry', async () => {
