@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Image,
+  Pressable,
   StyleSheet,
   Text,
   View,
@@ -22,6 +23,7 @@ import {
 } from '../../theme';
 import MemberPlaceholder from '../MemberPlaceholder';
 import PhotoShade, { photoTextShadow } from '../PhotoShade';
+import PhotoViewer from './PhotoViewer';
 import RoundButton from './RoundButton';
 
 // How far the top shade reaches below the status bar.
@@ -36,7 +38,9 @@ const TOP_SHADE = 96;
 // over the photo's lower part on PhotoShade. The profile ID and the
 // Verified pill are in ProfileHighlights. `children` are the round buttons in a
 // column on the right (RoundButton). `blurRadius` blurs another member's
-// photo (photoBlurRadius); the member's own photo stays clear.
+// photo (photoBlurRadius); the member's own photo stays clear. Tapping a
+// clear photo that loaded opens it whole in PhotoViewer; a blurred photo,
+// a failed one and the placeholder do not open.
 export default function ProfileHero({
   member,
   age,
@@ -52,19 +56,36 @@ export default function ProfileHero({
   const insets = useSafeAreaInsets();
   const photo = memberPhotoUrl(member?.photo);
   const [failedPhoto, setFailedPhoto] = useState(null);
+  const [viewing, setViewing] = useState(false);
+  const showPhoto = Boolean(photo) && failedPhoto !== photo;
+  // Only a clear photo opens full screen: a blurred one is the member's
+  // privacy choice.
+  const canView = showPhoto && !blurRadius;
   return (
     <View
       style={[styles.hero, { height: height || Math.min(width * 1.2, 560) }]}
     >
-      {photo && failedPhoto !== photo ? (
-        <Image
-          source={{ uri: photo }}
+      {showPhoto ? (
+        <Pressable
           style={styles.heroImage}
-          resizeMode="cover"
-          blurRadius={blurRadius}
-          onError={() => setFailedPhoto(photo)}
-          accessibilityLabel={photoLabel}
-        />
+          onPress={canView ? () => setViewing(true) : undefined}
+          disabled={!canView}
+          accessible={canView}
+          accessibilityRole={canView ? 'imagebutton' : undefined}
+          accessibilityLabel={canView ? 'View full photo' : undefined}
+        >
+          <Image
+            source={{ uri: photo }}
+            style={styles.heroImage}
+            resizeMode="cover"
+            blurRadius={blurRadius}
+            onError={() => {
+              setFailedPhoto(photo);
+              setViewing(false);
+            }}
+            accessibilityLabel={photoLabel}
+          />
+        </Pressable>
       ) : (
         <MemberPlaceholder
           gender={member?.gender}
@@ -118,6 +139,14 @@ export default function ProfileHero({
         </View>
         {children ? <View style={styles.heroActions}>{children}</View> : null}
       </View>
+      {canView ? (
+        <PhotoViewer
+          uri={photo}
+          visible={viewing}
+          onClose={() => setViewing(false)}
+          label={photoLabel}
+        />
+      ) : null}
     </View>
   );
 }
