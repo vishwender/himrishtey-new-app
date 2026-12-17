@@ -203,6 +203,31 @@ describe('EditProfile hub', () => {
     );
     expect(soon).toHaveLength(0);
   });
+
+  test('lists what is needed for 100% and, apart, what is optional', async () => {
+    getCurrentMember.mockResolvedValueOnce({
+      ...fresh,
+      designation: '',
+      about_my_career: '',
+      profile_completion_sections: [
+        { key: 'education', missing: ['about_my_education'] },
+      ],
+    });
+    const screen = await render(EditProfileScreen);
+    const career = screen.root.find(
+      n =>
+        n.props.accessibilityLabel === 'Education & Career' &&
+        typeof n.props.onPress === 'function',
+    );
+    expect(career.props.accessibilityHint).toContain(
+      'To complete: About my education. Optional: Designation, About my career',
+    );
+    // "To complete:" is a bold part inside the line.
+    const text = screen.texts();
+    expect(text).toContain('To complete: ');
+    expect(text).toContain('About my education');
+    expect(text).toContain('Optional: Designation, About my career');
+  });
 });
 
 describe('EditBasic', () => {

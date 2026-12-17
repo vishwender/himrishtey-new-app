@@ -5,7 +5,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { getAccountStatus } from '../src/api/accountApi';
 import { getCurrentMember } from '../src/api/authApi';
 import { getWallet } from '../src/api/walletApi';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import AppHeader from '../src/components/AppHeader';
+import {
+  loadUnread,
+  saveUnreadMessage,
+} from '../src/services/unreadNotifications';
 import {
   NotificationProvider,
   useNotifications,
@@ -20,7 +25,17 @@ jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: mockNavigate }),
 }));
 
-const mockAuth = { user: null, signOut: jest.fn() };
+let mockBeforeSignOut = [];
+const mockAuth = {
+  user: null,
+  signOut: jest.fn(),
+  addBeforeSignOut: task => {
+    mockBeforeSignOut.push(task);
+    return () => {
+      mockBeforeSignOut = mockBeforeSignOut.filter(t => t !== task);
+    };
+  },
+};
 jest.mock('../src/context/AuthContext', () => ({ useAuth: () => mockAuth }));
 
 const { act } = ReactTestRenderer;
@@ -40,8 +55,10 @@ function Probe() {
   return null;
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
+  mockBeforeSignOut = [];
+  await AsyncStorage.clear();
   mockAuth.user = member;
   getCurrentMember.mockResolvedValue(member);
   getAccountStatus.mockResolvedValue({ active: true });
@@ -193,6 +210,80 @@ test('the low-balance reminder opens Wallet', async () => {
   expect(screen.texts()).not.toContain('Mark all as read');
 });
 
+test('unread pushes follow the reminders until read, and open their screen', async () => {
+  await saveUnreadMessage({
+    messageId: 'm1',
+    sentTime: Date.now() - 5 * 60000,
+    notification: { title: 'New like', body: 'HIM2 liked your profile.' },
+    data: { type: 'profile_liked', profile_id: 'HIM2' },
+  });
+  await saveUnreadMessage({
+    messageId: 'm2',
+    sentTime: Date.now() - 60 * 60000,
+    notification: { title: 'New interest', body: 'HIM3 sent you an interest.' },
+    data: { type: 'interest_received', profile_id: 'HIM3' },
+  });
+  const screen = await render();
+
+  expect(notifications.items.map(item => item.id)).toEqual([
+    'low-wallet',
+    'membership-2026-12-15',
+    'push:m1',
+    'push:m2',
+  ]);
+  await screen.press('Notifications, 4 unread');
+  const text = screen.texts();
+  expect(text).toContain('HIM2 liked your profile.');
+  expect(text).toContain('5 min ago');
+  expect(text).toContain('1 h ago');
+
+  await act(async () =>
+    screen.root
+      .find(
+        n =>
+          n.props.accessibilityRole === 'button' &&
+          String(n.props.accessibilityLabel).startsWith('New. New like'),
+      )
+      .props.onPress(),
+  );
+  expect(mockNavigate).toHaveBeenCalledWith('MemberProfile', {
+    profileId: 'HIM2',
+  });
+  // Read: gone from the bell and from the phone.
+  expect(notifications.items.map(item => item.id)).not.toContain('push:m1');
+  expect((await loadUnread()).map(item => item.id)).toEqual(['m2']);
+
+  // A push arriving while the app runs shows at once.
+  await act(async () =>
+    saveUnreadMessage({
+      messageId: 'm3',
+      notification: { title: 'Interest accepted', body: 'HIM4 accepted.' },
+      data: { type: 'interest_accepted', profile_id: 'HIM4' },
+    }),
+  );
+  expect(notifications.items.map(item => item.id)).toContain('push:m3');
+
+  // Tapping an item closed the panel: open it again.
+  await screen.press('Notifications, 4 unread');
+  await screen.press('Mark all as read');
+  expect(notifications.unreadCount).toBe(0);
+  expect(notifications.items.some(item => item.push)).toBe(false);
+  expect(await loadUnread()).toEqual([]);
+});
+
+test('unread pushes are cleared before sign out', async () => {
+  await saveUnreadMessage({
+    messageId: 'm1',
+    notification: { title: 'New like', body: 'Liked.' },
+    data: { type: 'profile_liked' },
+  });
+  await render();
+  expect(mockBeforeSignOut).toHaveLength(1);
+  await act(async () => mockBeforeSignOut[0]());
+  expect(await loadUnread()).toEqual([]);
+  expect(notifications.items.some(item => item.push)).toBe(false);
+});
+
 test('the membership reminder opens Membership', async () => {
   const screen = await render();
 
@@ -288,9 +379,6 @@ test('signed out it provides nothing and makes no calls', async () => {
 });
 
 test('reminders turned off in Settings are left out and the choice is saved', async () => {
-  const AsyncStorage =
-    require('@react-native-async-storage/async-storage').default;
-  await AsyncStorage.clear();
   await render();
   expect(notifications.items.map(item => item.id)).toEqual([
     'low-wallet',

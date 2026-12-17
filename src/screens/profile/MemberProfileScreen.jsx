@@ -2,14 +2,12 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Pressable,
   Share,
   StyleSheet,
   Text,
   ToastAndroid,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import {
   LIKE_ADDED_MESSAGE,
@@ -18,18 +16,11 @@ import {
 } from '../../components/home/memberActions';
 import {
   Bookmark,
-  Briefcase,
   Check,
   Flag,
-  GraduationCap,
   Heart,
-  HeartHandshake,
-  IdCard,
-  MapPin,
   Send,
-  Sparkles,
   Share2,
-  Users,
   X,
 } from 'lucide-react-native';
 
@@ -44,48 +35,45 @@ import {
   setLiked,
 } from '../../api/memberApi';
 import AppButton from '../../components/AppButton';
-import ProfileIdBadge from '../../components/ProfileIdBadge';
-import SectionTitle from '../../components/profile/SectionTitle';
 import Screen from '../../components/Screen';
-import VerifiedBadge from '../../components/VerifiedBadge';
 import ContactDetails from '../../components/profile/ContactDetails';
+import ProfileHero from '../../components/profile/ProfileHero';
+import ProfileHighlights from '../../components/profile/ProfileHighlights';
+import ProfileSectionCard, {
+  cardStyle,
+} from '../../components/profile/ProfileSectionCard';
+import PlainBackButton from '../../components/profile/PlainBackButton';
+import ProfileScroll from '../../components/profile/ProfileScroll';
 import ReportProfileSheet from '../../components/profile/ReportProfileSheet';
-import { memberPhotoUrl, photoBlurRadius } from '../../config/images';
+import RoundButton from '../../components/profile/RoundButton';
+import { photoBlurRadius } from '../../config/images';
 import { notifyMemberActed } from '../../services/memberEvents';
-import {
-  colors,
-  iconColor,
-  iconTone,
-  radius,
-  spacing,
-  typography,
-} from '../../theme';
-import { isVerifiedMember, memberAge } from '../home/discoverFeed';
+import { colors, iconColor, spacing, typography } from '../../theme';
+import { memberAge } from '../home/discoverFeed';
 import {
   display,
   glanceFacts,
-  inRows,
   interestButton,
   profileLocation,
   profileSections,
   shareMessage,
 } from './memberProfile';
-import MemberPlaceholder from '../../components/MemberPlaceholder';
-import PhotoShade, { photoTextShadow } from '../../components/PhotoShade';
+
+const ALL_EDGES = ['top', 'left', 'right', 'bottom'];
 
 // Status of one of the member's relations to this profile (interest,
 // shortlist, like): loading until checked, saving while changing it.
 const UNKNOWN = { value: null, loading: true, saving: false, error: '' };
 
-// Another member's full profile, opened with route.params.profileId:
-// photo (Verified and profile ID badges, Share and Like), summary, detail
-// sections with data, contact details (unlock with coins), Report, and a
-// bottom bar with the interest and shortlist buttons. Interest and
-// shortlist changes are announced with notifyMemberActed so the Discover
+// Another member's full profile, opened with route.params.profileId. No
+// header: the photo fills the screen (ProfileScroll, ProfileHero) with the
+// back button, badges and the round Interest, Shortlist, Like and Share
+// buttons; then Profile Highlights, detail sections, contact details
+// (unlock with coins) and Report. Interest and shortlist changes are announced with notifyMemberActed so the Discover
 // feed drops or keeps the card.
-export default function MemberProfileScreen({ route }) {
+export default function MemberProfileScreen({ route, navigation }) {
   const profileId = route?.params?.profileId;
-  const { width } = useWindowDimensions();
+  const goBack = () => navigation?.goBack();
 
   const [member, setMember] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -95,7 +83,6 @@ export default function MemberProfileScreen({ route }) {
   const [shortlist, setShortlist] = useState(UNKNOWN);
   const [like, setLike] = useState(UNKNOWN);
   const [reportOpen, setReportOpen] = useState(false);
-  const [failedPhoto, setFailedPhoto] = useState(null);
   const alive = useRef(true);
   // Synchronous lock so a double tap cannot start two changes.
   const busy = useRef(false);
@@ -282,20 +269,28 @@ export default function MemberProfileScreen({ route }) {
     }
   };
 
+  // No header on this screen: the loading and error states have their own
+  // back arrow, and the profile has one on its photo.
   if (loading) {
     return (
-      <Screen edges={['left', 'right', 'bottom']} style={styles.center}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.muted}>Loading profile...</Text>
+      <Screen edges={ALL_EDGES} style={styles.plain}>
+        <PlainBackButton onPress={goBack} />
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.muted}>Loading profile...</Text>
+        </View>
       </Screen>
     );
   }
 
   if (error || !member) {
     return (
-      <Screen edges={['left', 'right', 'bottom']} style={styles.center}>
-        <Text style={styles.error}>{error || 'Profile unavailable.'}</Text>
-        <AppButton title="Retry" onPress={() => setAttempt(n => n + 1)} />
+      <Screen edges={ALL_EDGES} style={styles.plain}>
+        <PlainBackButton onPress={goBack} />
+        <View style={styles.center}>
+          <Text style={styles.error}>{error || 'Profile unavailable.'}</Text>
+          <AppButton title="Retry" onPress={() => setAttempt(n => n + 1)} />
+        </View>
       </Screen>
     );
   }
@@ -303,7 +298,6 @@ export default function MemberProfileScreen({ route }) {
   const age = memberAge(member);
   const location = profileLocation(member);
   const facts = glanceFacts(member);
-  const photo = memberPhotoUrl(member.photo);
   const interestInfo = interestButton(interest.value);
   const interestBusy = interest.loading || interest.saving;
   const shortlistBusy = shortlist.loading || shortlist.saving;
@@ -311,50 +305,19 @@ export default function MemberProfileScreen({ route }) {
     interestInfo.action === 'cancel' ? X : interestInfo.action ? Send : Check;
 
   return (
-    <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
-      <View style={[styles.hero, { height: Math.min(width * 1.2, 560) }]}>
-        {photo && failedPhoto !== photo ? (
-          <Image
-            source={{ uri: photo }}
-            style={styles.heroImage}
-            resizeMode="cover"
+    <Screen edges={['left', 'right', 'bottom']} style={styles.content}>
+      <ProfileScroll
+        renderHero={height => (
+          <ProfileHero
+            member={member}
+            age={age}
+            location={location}
             blurRadius={photoBlurRadius(member)}
-            onError={() => setFailedPhoto(photo)}
-            accessibilityLabel="Member profile photo"
-          />
-        ) : (
-          <MemberPlaceholder
-            gender={member.gender}
-            iconSize={96}
-            resizeMode="cover"
-          />
-        )}
-        {/* Name and location over the photo's lower part, on a shade. */}
-        <PhotoShade height="55%" />
-        <View style={styles.badges} pointerEvents="none">
-          {isVerifiedMember(member) ? <VerifiedBadge /> : <View />}
-          {display(member.profile_id) ? (
-            <ProfileIdBadge profileId={display(member.profile_id)} />
-          ) : null}
-        </View>
-        <View style={styles.heroInfo}>
-          <View style={styles.heroText}>
-            <Text style={styles.name} accessibilityRole="header">
-              {display(member.full_name) || 'Member'}
-              {age ? `, ${age}` : ''}
-            </Text>
-            <View style={styles.inline}>
-              <View style={styles.detailIcon}>
-                <MapPin size={13} color={iconColor(MapPin)} />
-              </View>
-              <Text style={styles.heroLocation}>
-                {location || 'Location not specified'}
-              </Text>
-            </View>
-          </View>
-          {/* Actions, top to bottom: Send/Cancel Interest (the main one,
-              crimson while it sends), Shortlist, Like, Share. */}
-          <View style={styles.heroActions}>
+            height={height}
+            onBack={goBack}
+          >
+            {/* Actions, top to bottom: Send/Cancel Interest (the main one,
+            crimson while it sends), Shortlist, Like, Share. */}
             <RoundButton
               label={interestInfo.label}
               icon={InterestIcon}
@@ -400,68 +363,54 @@ export default function MemberProfileScreen({ route }) {
               onPress={share}
               disabled={!member.profile_id}
             />
-          </View>
+          </ProfileHero>
+        )}
+      >
+        <View style={styles.body}>
+          <ProfileHighlights
+            facts={facts}
+            profileId={display(member.profile_id)}
+            style={styles.card}
+          />
+
+          {profileSections(member, age).map(section => (
+            <ProfileSectionCard
+              key={section.key}
+              title={section.title}
+              description={section.description}
+              rows={section.rows}
+              emptyText={section.emptyText}
+            />
+          ))}
+
+          <ContactDetails memberId={member.id} />
+
+          <StatusError
+            state={interest}
+            label="Retry interest status"
+            onRetry={() =>
+              check(() => getInterestStatus(member.id), setInterest)
+            }
+          />
+          <StatusError
+            state={shortlist}
+            label="Retry shortlist status"
+            onRetry={() =>
+              check(() => getShortlistStatus(member.id), setShortlist)
+            }
+          />
+
+          <Pressable
+            onPress={() => setReportOpen(true)}
+            style={styles.report}
+            accessibilityRole="button"
+            accessibilityLabel="Report profile"
+          >
+            <Flag size={17} color={iconColor(Flag)} />
+            <Text style={styles.reportText}>Report Profile</Text>
+          </Pressable>
         </View>
-      </View>
-
-      <View style={styles.body}>
-        {facts.length ? (
-          <View style={styles.card}>
-            <SectionTitle title="Profile Highlights" icon={IdCard} />
-            <View style={styles.separator} />
-            <View style={styles.facts}>
-              {inRows(facts).map(row => (
-                <View key={row[0].key} style={styles.factRow}>
-                  {row.map(fact => (
-                    <Fact key={fact.key} fact={fact} />
-                  ))}
-                  {row.length < 2 ? <View style={styles.fact} /> : null}
-                </View>
-              ))}
-            </View>
-          </View>
-        ) : null}
-
-        {profileSections(member, age).map(section => (
-          <View key={section.title} style={styles.card}>
-            <SectionTitle title={section.title} />
-            {section.description ? (
-              <Text style={styles.description}>{section.description}</Text>
-            ) : null}
-            {section.rows.map(row => (
-              <View key={row.label} style={styles.row}>
-                <Text style={styles.rowLabel}>{row.label}</Text>
-                <Text style={styles.rowValue}>{row.value}</Text>
-              </View>
-            ))}
-          </View>
-        ))}
-
-        <ContactDetails memberId={member.id} />
-
-        <StatusError
-          state={interest}
-          label="Retry interest status"
-          onRetry={() => check(() => getInterestStatus(member.id), setInterest)}
-        />
-        <StatusError
-          state={shortlist}
-          label="Retry shortlist status"
-          onRetry={() =>
-            check(() => getShortlistStatus(member.id), setShortlist)
-          }
-        />
-
-        <Pressable
-          onPress={() => setReportOpen(true)}
-          style={styles.report}
-          accessibilityRole="button"
-          accessibilityLabel="Report profile"
-        >
-          <Flag size={17} color={iconColor(Flag)} />
-          <Text style={styles.reportText}>Report Profile</Text>
-        </Pressable>
-      </View>
+      </ProfileScroll>
 
       {reportOpen ? (
         <ReportProfileSheet
@@ -470,70 +419,6 @@ export default function MemberProfileScreen({ route }) {
         />
       ) : null}
     </Screen>
-  );
-}
-
-// One "at a glance" fact: its icon in a tinted square, the label and the
-// value.
-function Fact({ fact }) {
-  const Icon = FACT_ICONS[fact.key];
-  return (
-    <View
-      style={styles.fact}
-      accessible
-      accessibilityLabel={`${fact.label}: ${fact.value}`}
-    >
-      <View style={[styles.factIcon, { backgroundColor: iconTone(Icon).soft }]}>
-        <Icon size={17} color={iconColor(Icon)} />
-      </View>
-      <View style={styles.factText}>
-        <Text style={styles.factLabel}>{fact.label}</Text>
-        <Text style={styles.factValue} numberOfLines={2}>
-          {fact.value}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-// A round icon button over the photo. `primary`: crimson with a white
-// icon (Send Interest); otherwise white with the icon in its own colour,
-// `filled` for an on state (Shortlisted, Liked). The label is read by
-// screen readers.
-function RoundButton({
-  label,
-  icon: Icon,
-  primary = false,
-  filled = false,
-  selected,
-  busy = false,
-  disabled = false,
-  onPress,
-}) {
-  const color = primary ? colors.onPrimary : iconColor(Icon);
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled || busy}
-      style={({ pressed }) => [
-        styles.roundButton,
-        primary && styles.roundPrimary,
-        pressed && (primary ? styles.roundPrimaryPressed : styles.roundPressed),
-        disabled && styles.roundDisabled,
-      ]}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: disabled || busy, busy, selected }}
-    >
-      {busy ? (
-        <ActivityIndicator
-          size="small"
-          color={primary ? colors.onPrimary : colors.primary}
-        />
-      ) : (
-        <Icon size={22} color={color} fill={filled ? color : 'none'} />
-      )}
-    </Pressable>
   );
 }
 
@@ -555,15 +440,6 @@ function StatusError({ state, label, onRetry }) {
   );
 }
 
-// Icons of the "at a glance" facts, by glanceFacts key.
-const FACT_ICONS = {
-  marital: HeartHandshake,
-  religion: Sparkles,
-  caste: Users,
-  education: GraduationCap,
-  profession: Briefcase,
-};
-
 // Layout only: the visual design is still to come.
 const styles = StyleSheet.create({
   center: {
@@ -573,112 +449,9 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   content: { padding: 0 },
-  // The photo fills the hero; the name, location and the Share and Like
-  // buttons sit over its lower part on PhotoShade, as on the Discover card.
-  hero: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surfaceSoft,
-    overflow: 'hidden',
-  },
-  heroInfo: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: spacing.md,
-    padding: spacing.lg,
-  },
-  heroText: { flex: 1, gap: spacing.sm },
-  detailIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-  },
-  heroLocation: {
-    ...typography.body,
-    color: colors.onPhotoMuted,
-    flex: 1,
-    ...photoTextShadow,
-  },
-  heroImage: { ...StyleSheet.absoluteFill },
-  badges: {
-    ...StyleSheet.absoluteFill,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    padding: spacing.md,
-  },
-  heroActions: { gap: spacing.sm },
-  roundButton: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-  },
-  roundPressed: { backgroundColor: colors.primarySoft },
-  roundPrimary: { backgroundColor: colors.primary },
-  roundPrimaryPressed: { backgroundColor: colors.primaryPressed },
-  roundDisabled: { opacity: 0.6 },
+  plain: { padding: spacing.xs },
   body: { padding: spacing.lg, gap: spacing.md },
-  card: {
-    gap: spacing.sm,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  name: { ...typography.title, color: colors.onPhoto, ...photoTextShadow },
-  inline: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  // At a glance: two facts a row.
-  // A line between a card's title and its content.
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
-    marginVertical: spacing.xs,
-  },
-  facts: { gap: spacing.md },
-  factRow: { flexDirection: 'row', gap: spacing.md },
-  fact: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  factIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  factText: { flex: 1 },
-  factLabel: { ...typography.caption, color: colors.textSecondary },
-  factValue: { ...typography.label, color: colors.text },
-  description: { ...typography.body, color: colors.text },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingVertical: spacing.xs,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
-  },
-  rowLabel: { ...typography.body, color: colors.textSecondary },
-  rowValue: {
-    ...typography.label,
-    color: colors.text,
-    flexShrink: 1,
-    textAlign: 'right',
-  },
+  card: cardStyle,
   muted: { ...typography.body, color: colors.textSecondary },
   error: { ...typography.body, color: colors.error, textAlign: 'center' },
   statusError: { alignItems: 'center', gap: spacing.xs },

@@ -4,9 +4,11 @@ import { getApps } from '@react-native-firebase/app';
 import {
   deleteToken,
   getToken,
+  onMessage,
   onNotificationOpenedApp,
   onTokenRefresh,
 } from '@react-native-firebase/messaging';
+import notifee, { EventType } from '@notifee/react-native';
 
 import { registerDevice, unregisterDevice } from '../src/api/devicesApi';
 import {
@@ -15,6 +17,7 @@ import {
 } from '../src/context/PushNotificationContext';
 import { navigationRef } from '../src/navigation/navigationRef';
 import * as pushNotifications from '../src/services/pushNotifications';
+import { loadUnread } from '../src/services/unreadNotifications';
 
 const { savePushEnabled } = pushNotifications;
 
@@ -113,6 +116,37 @@ test('a tapped notification opens its screen', async () => {
   act(() => opened({ data: { type: 'interest_received' } }));
   expect(navigationRef.navigate).toHaveBeenCalledWith('ActivityInterests', {
     direction: 'received',
+  });
+});
+
+test('a push received while open is kept until it is tapped', async () => {
+  await render();
+  const received = onMessage.mock.calls.at(-1)[1];
+  await act(async () =>
+    received({
+      messageId: 'm1',
+      notification: { title: 'New like', body: 'HIM2 liked your profile.' },
+      data: { type: 'profile_liked', profile_id: 'HIM2' },
+    }),
+  );
+  await act(async () => {});
+  expect((await loadUnread()).map(item => item.id)).toEqual(['m1']);
+  // Shown with the message id, so a tap can be matched to it.
+  expect(notifee.displayNotification).toHaveBeenCalledWith(
+    expect.objectContaining({ id: 'm1', title: 'New like' }),
+  );
+
+  const pressed = notifee.onForegroundEvent.mock.calls.at(-1)[0];
+  await act(async () =>
+    pressed({
+      type: EventType.PRESS,
+      detail: { notification: { id: 'm1', data: { type: 'profile_liked', profile_id: 'HIM2' } } },
+    }),
+  );
+  await act(async () => {});
+  expect(await loadUnread()).toEqual([]);
+  expect(navigationRef.navigate).toHaveBeenCalledWith('MemberProfile', {
+    profileId: 'HIM2',
   });
 });
 

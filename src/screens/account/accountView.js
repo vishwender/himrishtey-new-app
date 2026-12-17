@@ -19,7 +19,11 @@ export function relationshipManager(manager) {
       typeof manager.contact_number === 'string'
         ? manager.contact_number.trim()
         : '';
-    return { name, contact: contact || 'Contact number not available' };
+    return {
+      name,
+      contact: contact || 'Contact number not available',
+      phone: contact,
+    };
   }
   return {
     name: '',
@@ -27,6 +31,28 @@ export function relationshipManager(manager) {
       manager === null
         ? 'No relationship manager assigned yet.'
         : 'Relationship manager details are not available yet.',
+  };
+}
+
+// Links for the manager's number: the dialer (`tel:`, the number filled in,
+// not called) and a WhatsApp chat (`wa.me` needs the country code: a
+// 10-digit number gets India's 91, an 11-digit one starting with 0 drops the
+// 0 first, anything else is used as it is). Null when there is no number.
+export function managerLinks(phone) {
+  const raw = String(phone || '').trim();
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) {
+    return null;
+  }
+  let whatsapp = digits;
+  if (digits.length === 10) {
+    whatsapp = `91${digits}`;
+  } else if (digits.length === 11 && digits.startsWith('0')) {
+    whatsapp = `91${digits.slice(1)}`;
+  }
+  return {
+    call: `tel:${raw.startsWith('+') ? '+' : ''}${digits}`,
+    whatsapp: `https://wa.me/${whatsapp}`,
   };
 }
 

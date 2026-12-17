@@ -29,6 +29,10 @@ import {
   savePushEnabled,
   showForegroundNotification,
 } from '../services/pushNotifications';
+import {
+  markUnreadRead,
+  saveUnreadMessage,
+} from '../services/unreadNotifications';
 import { useAuth } from './AuthContext';
 
 const EMPTY = {
@@ -44,7 +48,9 @@ const PushNotificationContext = createContext(EMPTY);
 // sends this phone's token to the backend (registerDevice) and again when
 // Firebase replaces it, and removes it before sign out (addBeforeSignOut)
 // or when turned off. Messages arriving while the app is open are shown
-// with Notifee; a tapped notification opens its screen (pushRoute) once
+// with Notifee and kept for the bell until read (unreadNotifications; in
+// the background index.js keeps them); a tapped notification is marked
+// read and opens its screen (pushRoute) once
 // someone is signed in and navigation is ready. Without Firebase in the
 // build (no google-services.json) it does nothing.
 export function PushNotificationProvider({ children }) {
@@ -161,19 +167,25 @@ export function PushNotificationProvider({ children }) {
     }
     preparePushChannel();
     const messaging = getMessaging();
+    // A tapped notification is read: it leaves the bell's list.
+    const openMessage = (id, data) => {
+      markUnreadRead(id).catch(() => {});
+      openFromData(data);
+    };
     const stopMessages = onMessage(messaging, message => {
+      saveUnreadMessage(message).catch(() => {});
       showForegroundNotification(message).catch(() => {});
     });
     const stopOpened = onNotificationOpenedApp(messaging, message =>
-      openFromData(message?.data),
+      openMessage(message?.messageId, message?.data),
     );
     const stopNotifee = notifee.onForegroundEvent(({ type, detail }) => {
       if (type === EventType.PRESS) {
-        openFromData(detail?.notification?.data);
+        openMessage(detail?.notification?.id, detail?.notification?.data);
       }
     });
     getInitialNotification(messaging)
-      .then(message => message && openFromData(message.data))
+      .then(message => message && openMessage(message.messageId, message.data))
       .catch(() => {});
     return () => {
       stopMessages();

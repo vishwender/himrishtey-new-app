@@ -18,6 +18,12 @@ import {
   saveReminderPrefs,
 } from '../services/reminderPrefs';
 import { buildReminders, walletBalance } from '../services/reminders';
+import {
+  clearUnread,
+  loadUnread,
+  markUnreadRead,
+  subscribeUnread,
+} from '../services/unreadNotifications';
 import { useAuth } from './AuthContext';
 
 const noop = () => {};
@@ -36,6 +42,18 @@ const EMPTY = {
 
 const NotificationContext = createContext(EMPTY);
 
+// A saved push as a bell item: `push` holds its type and profile ID for
+// pushRoute, `receivedAt` when it arrived. Unread until removed.
+const PUSH_PREFIX = 'push:';
+const pushItem = entry => ({
+  id: `${PUSH_PREFIX}${entry.id}`,
+  title: entry.title,
+  message: entry.body,
+  receivedAt: entry.receivedAt,
+  push: { type: entry.type, profile_id: entry.profileId },
+  read: false,
+});
+
 const initialState = memberId => ({
   wallet: null,
   member: null,
@@ -51,10 +69,13 @@ const initialState = memberId => ({
 // result and adds an error. Read state is kept in memory per account.
 // Reminders the member turned off in Settings (reminderPrefs, saved on the
 // phone per account) are left out of `items` and the unread count.
+// Push notifications not read yet (services/unreadNotifications, kept on
+// the phone) follow the reminders, newest first; reading one removes it,
+// and the list is cleared before sign out.
 // Everything resets when the account changes (version drops late results);
 // signed out, it provides nothing.
 export function NotificationProvider({ children }) {
-  const { user } = useAuth();
+  const { user, addBeforeSignOut } = useAuth();
   const memberId = user?.id ?? null;
   const [state, setState] = useState(() => initialState(memberId));
   const version = useRef(0);
@@ -62,6 +83,46 @@ export function NotificationProvider({ children }) {
   const [prefs, setPrefs] = useState(DEFAULT_REMINDER_PREFS);
   // Mirrors prefs so a change builds on the latest value.
   const prefsRef = useRef(DEFAULT_REMINDER_PREFS);
+  const [pushes, setPushes] = useState([]);
+
+  // Unread pushes: read from the phone when signed in and on return to the
+  // foreground (the background handler may have added some), and kept in
+  // step with every change made while the app runs.
+  useEffect(() => {
+    setPushes([]);
+    if (memberId == null) {
+      return undefined;
+    }
+    let current = true;
+    const reload = () =>
+      loadUnread().then(list => {
+        if (current) {
+          setPushes(list);
+        }
+      });
+    reload();
+    const stop = subscribeUnread(list => {
+      if (current) {
+        setPushes(list);
+      }
+    });
+    const subscription = AppState.addEventListener('change', status => {
+      if (status === 'active') {
+        reload();
+      }
+    });
+    return () => {
+      current = false;
+      stop();
+      subscription.remove();
+    };
+  }, [memberId]);
+
+  // Another account must not see them.
+  useEffect(
+    () => addBeforeSignOut?.(() => clearUnread()),
+    [addBeforeSignOut],
+  );
 
   // Loads this account's reminder choices; a late result for an earlier
   // account is dropped.
@@ -170,6 +231,12 @@ export function NotificationProvider({ children }) {
   }, [memberId, refresh]);
 
   const markRead = useCallback(id => {
+    if (String(id).startsWith(PUSH_PREFIX)) {
+      const key = String(id).slice(PUSH_PREFIX.length);
+      setPushes(previous => previous.filter(item => item.id !== key));
+      markUnreadRead(key).catch(() => {});
+      return;
+    }
     setState(previous =>
       previous.read.includes(id)
         ? previous
@@ -183,13 +250,14 @@ export function NotificationProvider({ children }) {
     if (memberId == null) {
       return EMPTY;
     }
-    const items = filterReminders(
+    const reminders = filterReminders(
       buildReminders(state.wallet, member),
       prefs,
     ).map(item => ({
       ...item,
       read: state.read.includes(item.id),
     }));
+    const items = [...reminders, ...pushes.map(pushItem)];
     return {
       items,
       unreadCount: items.filter(item => !item.read).length,
@@ -199,12 +267,25 @@ export function NotificationProvider({ children }) {
       walletBalance: state.wallet?.balance ?? null,
       refresh,
       markRead,
-      markAllRead: () => items.forEach(item => markRead(item.id)),
+      markAllRead: () => {
+        reminders.forEach(item => markRead(item.id));
+        setPushes([]);
+        clearUnread().catch(() => {});
+      },
       // {lowWallet, membershipExpiry}: which reminders are on.
       prefs,
       setReminderEnabled,
     };
-  }, [memberId, state, member, refresh, markRead, prefs, setReminderEnabled]);
+  }, [
+    memberId,
+    state,
+    member,
+    pushes,
+    refresh,
+    markRead,
+    prefs,
+    setReminderEnabled,
+  ]);
 
   return (
     <NotificationContext.Provider value={value}>

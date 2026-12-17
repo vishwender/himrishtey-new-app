@@ -26,14 +26,22 @@ export const photoTextShadow = {
   textShadowRadius: 4,
 };
 
-export default function PhotoShade({ height = '70%' }) {
+// `position="top"` draws it along the photo's top edge instead, lighter
+// (TOP_STRENGTH), behind the status bar and the back button.
+const TOP_STRENGTH = 0.6;
+
+export default function PhotoShade({ height = '70%', position = 'bottom' }) {
+  const top = position === 'top';
+  const stops = top
+    ? SHADE_STOPS.map(([offset, opacity]) => [offset, opacity * TOP_STRENGTH])
+    : SHADE_STOPS;
   // Drawn at its measured size: react-native-svg with a percentage size
   // drew a hard edge at its top.
   const [size, setSize] = useState(null);
   const id = `photoShade${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <View
-      style={[styles.shade, { height }]}
+      style={[styles.shade, top ? styles.top : styles.bottom, { height }]}
       pointerEvents="none"
       onLayout={event => {
         const { width, height: h } = event.nativeEvent.layout;
@@ -43,8 +51,14 @@ export default function PhotoShade({ height = '70%' }) {
       {size ? (
         <Svg width={size.width} height={size.height}>
           <Defs>
-            <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-              {SHADE_STOPS.map(([offset, opacity]) => (
+            <LinearGradient
+              id={id}
+              x1="0"
+              y1={top ? '1' : '0'}
+              x2="0"
+              y2={top ? '0' : '1'}
+            >
+              {stops.map(([offset, opacity]) => (
                 <Stop
                   key={offset}
                   offset={offset}
@@ -62,5 +76,7 @@ export default function PhotoShade({ height = '70%' }) {
 }
 
 const styles = StyleSheet.create({
-  shade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  shade: { position: 'absolute', left: 0, right: 0 },
+  bottom: { bottom: 0 },
+  top: { top: 0 },
 });

@@ -21,11 +21,16 @@ import {
 
 import { getCurrentMember } from '../../../api/authApi';
 import Screen from '../../../components/Screen';
+import CompletionBar from '../../../components/CompletionBar';
 import AccountRow from '../../../components/account/AccountRow';
 import { useAuth } from '../../../context/AuthContext';
 import { colors, radius, spacing, typography } from '../../../theme';
 import { completionPercent } from '../../account/accountView';
-import { EDIT_SECTIONS, missingByForm } from './editProfileForm';
+import {
+  EDIT_SECTIONS,
+  missingByForm,
+  optionalByForm,
+} from './editProfileForm';
 
 const ICONS = {
   user: User,
@@ -41,7 +46,9 @@ const ICONS = {
 // Edit My Profile: the old app's hub awaiting redesign. Profile Completion
 // and one row per section (EDIT_SECTIONS); rows whose form is not built yet
 // say "Coming soon". Each row lists the fields it still needs for 100%
-// (missingByForm, from the API's profile_completion_sections). Each form saves on its own. The completion is read
+// (missingByForm, from the API's profile_completion_sections), and under it
+// the empty fields that do not count (optionalByForm), as "Optional: …".
+// Each form saves on its own. The completion is read
 // with getCurrentMember on focus (read only, never refreshUser), so it
 // updates after a form saves; the session's `user` is shown until then.
 export default function EditProfileScreen() {
@@ -88,6 +95,7 @@ export default function EditProfileScreen() {
 
   const completion = completionPercent(profile || user);
   const missing = missingByForm(profile || user);
+  const optional = optionalByForm(profile || user);
   const hasMissing = Object.keys(missing).length > 0;
 
   return (
@@ -109,20 +117,12 @@ export default function EditProfileScreen() {
           Keep your matrimonial profile complete and up to date.
         </Text>
 
-        <View style={styles.card}>
+        <View style={[styles.card, styles.cardTinted]}>
           <View style={styles.completionRow}>
             <Text style={styles.label}>Profile Completion</Text>
             <Text style={styles.percent}>{`${completion}%`}</Text>
           </View>
-          <View
-            style={styles.track}
-            accessible
-            accessibilityRole="progressbar"
-            accessibilityLabel="Profile completion"
-            accessibilityValue={{ min: 0, max: 100, now: completion }}
-          >
-            <View style={[styles.fillBar, { width: `${completion}%` }]} />
-          </View>
+          <CompletionBar value={completion} />
           {completion >= 100 ? (
             <Text style={styles.hint}>Your profile is complete.</Text>
           ) : hasMissing ? (
@@ -162,9 +162,11 @@ export default function EditProfileScreen() {
                 icon={ICONS[section.icon]}
                 title={section.title}
                 subtitle={section.subtitle}
-                note={
-                  missing[section.key]
-                    ? `To complete: ${missing[section.key].join(', ')}`
+                noteLabel="To complete"
+                note={missing[section.key]?.join(', ')}
+                optionalNote={
+                  optional[section.key]
+                    ? `Optional: ${optional[section.key].join(', ')}`
                     : undefined
                 }
                 onPress={
@@ -208,6 +210,12 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
+  // The completion card stands out with the soft crimson tint (as the
+  // Account tab's profile card).
+  cardTinted: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.divider,
+  },
   completionRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -218,17 +226,6 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textSecondary,
     marginTop: spacing.sm,
-  },
-  track: {
-    height: 8,
-    overflow: 'hidden',
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceSoft,
-  },
-  fillBar: {
-    height: '100%',
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
   },
   sectionTitle: {
     ...typography.heading,

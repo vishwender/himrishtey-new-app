@@ -1,6 +1,7 @@
 // Pure helpers for SearchScreen. No React here, so they are unit-tested
 // directly. Option lists come from options/registration (see optionsApi).
 import { castesFor } from '../auth/signup/signupForm';
+import { heightInches } from '../profile/edit/editProfileForm';
 
 export const MODES = [
   { id: 'quick', label: 'Quick' },
@@ -96,8 +97,8 @@ export function searchParams(mode, filters) {
 }
 
 // Field errors ({} when the search can run). Quick search needs at least
-// one filter; ranges must not be reversed. Heights compare as numbers, as
-// the API does (stored like "5.7" for 5 ft 7 in).
+// one filter; ranges must not be reversed. Heights are feet.inches ("5.10"
+// is 5 ft 10 in), so they are compared in inches.
 export function validateSearch(mode, filters) {
   const errors = {};
   const params = searchParams(mode, filters);
@@ -114,7 +115,7 @@ export function validateSearch(mode, filters) {
   if (
     params.height_from &&
     params.height_to &&
-    Number(params.height_from) > Number(params.height_to)
+    heightInches(params.height_from) > heightInches(params.height_to)
   ) {
     errors.height_to = 'Must be at least the minimum height.';
   }

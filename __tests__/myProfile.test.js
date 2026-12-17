@@ -3,7 +3,6 @@ import {
   heightLabel,
   myProfileSections,
   partnerHeightLabel,
-  summaryStats,
 } from '../src/screens/profile/myProfile';
 
 test('heightLabel reads feet.inches', () => {
@@ -35,14 +34,6 @@ test('birthParts splits date and time', () => {
   });
   expect(birthParts('1995-05-10')).toEqual({ date: '1995-05-10', time: '' });
   expect(birthParts(null)).toEqual({ date: '', time: '' });
-});
-
-test('summaryStats keeps the set values', () => {
-  expect(summaryStats({ height: '5.7', occupation: 'Teacher' })).toEqual([
-    { label: 'Height', value: '5 ft 7 in' },
-    { label: 'Profession', value: 'Teacher' },
-  ]);
-  expect(summaryStats(null)).toEqual([]);
 });
 
 test('myProfileSections keeps all ten sections and drops empty rows', () => {

@@ -7,7 +7,9 @@ import FieldError, { fieldErrorStyle } from './FieldError';
 
 // Password fields (secureTextEntry) get an eye button to show or hide the
 // text. Each field starts hidden and toggles on its own. icon is an optional
-// lucide icon component shown at the left inside the field.
+// lucide icon component shown at the left inside the field. A `multiline`
+// field is a textarea: about five lines tall, text from the top left, growing
+// with its text up to twice that, then scrolling.
 export default function AppTextInput({
   label,
   error,
@@ -16,6 +18,7 @@ export default function AppTextInput({
   onFocus,
   onBlur,
   secureTextEntry,
+  multiline,
   ...inputProps
 }) {
   const [focused, setFocused] = useState(false);
@@ -29,6 +32,7 @@ export default function AppTextInput({
       <View
         style={[
           styles.field,
+          multiline && styles.fieldMultiline,
           focused && styles.fieldFocused,
           error && styles.fieldError,
         ]}
@@ -46,7 +50,13 @@ export default function AppTextInput({
           placeholderTextColor={colors.textSecondary}
           selectionColor={colors.primary}
           cursorColor={colors.primary}
-          style={[styles.input, Icon && styles.inputWithIcon]}
+          style={[
+            styles.input,
+            Icon && styles.inputWithIcon,
+            multiline && styles.inputMultiline,
+          ]}
+          multiline={multiline}
+          textAlignVertical={multiline ? 'top' : undefined}
           onFocus={event => {
             setFocused(true);
             onFocus?.(event);
@@ -75,6 +85,9 @@ export default function AppTextInput({
   );
 }
 
+// About five lines of body text with the padding.
+const TEXTAREA_HEIGHT = 128;
+
 const styles = StyleSheet.create({
   wrapper: { marginBottom: spacing.lg },
   label: { ...typography.label, color: colors.text, marginBottom: spacing.xs },
@@ -87,6 +100,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.surface,
   },
+  fieldMultiline: { alignItems: 'stretch' },
   fieldFocused: { borderColor: colors.primary },
   fieldError: fieldErrorStyle,
   input: {
@@ -98,6 +112,12 @@ const styles = StyleSheet.create({
   },
   icon: { paddingLeft: spacing.lg },
   inputWithIcon: { paddingLeft: spacing.md },
+  inputMultiline: {
+    minHeight: TEXTAREA_HEIGHT,
+    maxHeight: TEXTAREA_HEIGHT * 2,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+  },
   eye: {
     width: 44,
     height: 44,

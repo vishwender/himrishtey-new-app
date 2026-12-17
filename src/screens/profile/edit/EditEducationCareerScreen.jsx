@@ -190,7 +190,7 @@ export default function EditEducationCareerScreen() {
         Education
       </Text>
       {select('education', 'Highest Qualification', 'educations')}
-      {text('any_other_qualifications', 'Other Qualifications', 2000, true)}
+      {text('any_other_qualifications', 'Other Qualifications', 2000)}
       {text('about_my_education', 'About My Education', 3000, true)}
 
       <Text style={styles.sectionTitle} accessibilityRole="header">

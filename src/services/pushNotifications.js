@@ -126,7 +126,8 @@ export function preparePushChannel() {
 }
 
 // Shows a message that arrived while the app is open. Tapping it is
-// reported to Notifee's foreground event handler with its data.
+// reported to Notifee's event handlers with its data; its id is the
+// message id, which the bell's unread list uses.
 export async function showForegroundNotification(message) {
   const title = message?.notification?.title || message?.data?.title;
   const body = message?.notification?.body || message?.data?.body;
@@ -135,6 +136,7 @@ export async function showForegroundNotification(message) {
   }
   const channelId = await ensureChannel();
   await notifee.displayNotification({
+    ...(message?.messageId ? { id: String(message.messageId) } : {}),
     title,
     body,
     data: message?.data || {},

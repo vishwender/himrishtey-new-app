@@ -5,6 +5,7 @@ import {
   interestButton,
   profileLocation,
   profileSections,
+  ABOUT_ME_EMPTY,
   shareMessage,
   validateReport,
 } from '../src/screens/profile/memberProfile';
@@ -39,20 +40,29 @@ test('profileSections keeps only sections and rows with data', () => {
     },
     '28',
   );
-  // Contact Details is left out: ContactDetails unlocks it.
+  // Contact Details is left out: ContactDetails unlocks it. About Me
+  // stays when empty, saying so.
   expect(sections.map(s => s.title)).toEqual([
+    'About Me',
     'Personal Details',
     'Religion & Community',
     'Astro & Kundli Details',
     'Education & Career',
     'Location',
   ]);
-  expect(sections[0].rows).toEqual([
+  expect(sections[0]).toEqual({
+    key: 'about',
+    title: 'About Me',
+    description: '',
+    rows: [],
+    emptyText: ABOUT_ME_EMPTY,
+  });
+  expect(sections[1].rows).toEqual([
     { label: 'Age', value: '28 years' },
     { label: 'Height', value: '5\' 6"' },
   ]);
-  expect(sections[1].rows).toEqual([{ label: 'Religion', value: 'Hindu' }]);
-  expect(sections[2].rows).toEqual([
+  expect(sections[2].rows).toEqual([{ label: 'Religion', value: 'Hindu' }]);
+  expect(sections[3].rows).toEqual([
     { label: 'Date of Birth', value: '1998-04-02' },
     { label: 'Time of Birth', value: '10:30 AM' },
   ]);
@@ -146,9 +156,23 @@ test('interestButton follows the interest status', () => {
   expect(interestButton({ sent: true, interest: null }).action).toBeNull();
 });
 
-test('shareMessage names the member, brand and profile ID', () => {
+test('shareMessage lists name, location, profile ID and brand', () => {
+  expect(
+    shareMessage({
+      full_name: 'Asha',
+      profile_id: 'HR7',
+      city_living_in: 'Shimla',
+      state_living_in: 'Himachal Pradesh',
+      country_living_in: 'India',
+    }),
+  ).toBe(
+    'Asha,\nShimla, Himachal Pradesh, India,\nProfile ID: HR7.\nHimRishtey',
+  );
   expect(shareMessage({ full_name: 'Asha', profile_id: 'HR7' })).toBe(
-    'View Asha on HimRishtey. Profile ID: HR7. Search this ID in the app.',
+    'Asha,\nProfile ID: HR7.\nHimRishtey',
+  );
+  expect(shareMessage({ profile_id: 'HR7' })).toBe(
+    'This member,\nProfile ID: HR7.\nHimRishtey',
   );
 });
 

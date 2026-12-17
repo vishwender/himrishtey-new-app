@@ -1,6 +1,7 @@
 import {
   ACCOUNT_SECTIONS,
   completionPercent,
+  managerLinks,
   relationshipManager,
 } from '../src/screens/account/accountView';
 
@@ -19,10 +20,12 @@ test('relationship manager: assigned, none, or not known yet', () => {
   ).toEqual({
     name: 'Asha',
     contact: '98765',
+    phone: '98765',
   });
   expect(relationshipManager({ name: 'Asha', contact_number: null })).toEqual({
     name: 'Asha',
     contact: 'Contact number not available',
+    phone: '',
   });
   expect(relationshipManager(null)).toEqual({
     name: '',
@@ -32,6 +35,27 @@ test('relationship manager: assigned, none, or not known yet', () => {
     name: '',
     empty: 'Relationship manager details are not available yet.',
   });
+});
+
+test('manager links: dialer and WhatsApp with the country code', () => {
+  expect(managerLinks('98765 43210')).toEqual({
+    call: 'tel:9876543210',
+    whatsapp: 'https://wa.me/919876543210',
+  });
+  expect(managerLinks('09876543210')).toEqual({
+    call: 'tel:09876543210',
+    whatsapp: 'https://wa.me/919876543210',
+  });
+  expect(managerLinks('+91 98765-43210')).toEqual({
+    call: 'tel:+919876543210',
+    whatsapp: 'https://wa.me/919876543210',
+  });
+  expect(managerLinks('987654321')).toEqual({
+    call: 'tel:987654321',
+    whatsapp: 'https://wa.me/987654321',
+  });
+  expect(managerLinks('')).toBeNull();
+  expect(managerLinks(null)).toBeNull();
 });
 
 test('every row has a route', () => {

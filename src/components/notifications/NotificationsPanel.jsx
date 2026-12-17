@@ -15,12 +15,17 @@ import { useNavigation } from '@react-navigation/native';
 import { X } from 'lucide-react-native';
 
 import { useNotifications } from '../../context/NotificationContext';
+import { pushRoute } from '../../services/pushNotifications';
+import { timeAgo } from '../../services/unreadNotifications';
 import { colors, ICON_ROLES, radius, spacing, typography } from '../../theme';
 
-// Dropdown panel under the AppHeader listing the reminders. `top` is where
-// the panel starts (below the header). Rechecks when opened; tapping a
-// reminder marks it read, closes the panel and opens its `route` (low
-// balance → Wallet, membership expiry → Membership).
+// Dropdown panel under the AppHeader listing the reminders, then the push
+// notifications not read yet (with when they arrived). `top` is where the
+// panel starts (below the header). Rechecks when opened; tapping an item
+// marks it read, closes the panel and opens its screen: a reminder's
+// `route` (low balance → Wallet, membership expiry → Membership), a push's
+// pushRoute (the screen its notification opens; a read push leaves the
+// list).
 export default function NotificationsPanel({ visible, onClose, top = 0 }) {
   const {
     items,
@@ -37,9 +42,16 @@ export default function NotificationsPanel({ visible, onClose, top = 0 }) {
 
   const open = item => {
     markRead(item.id);
-    if (item.route) {
+    const route = item.push
+      ? pushRoute(item.push)
+      : item.route && { name: item.route };
+    if (route) {
       onClose();
-      navigation.navigate(item.route);
+      if (route.params) {
+        navigation.navigate(route.name, route.params);
+      } else {
+        navigation.navigate(route.name);
+      }
     }
   };
 
@@ -151,13 +163,18 @@ export default function NotificationsPanel({ visible, onClose, top = 0 }) {
                   accessibilityRole="button"
                   accessibilityLabel={`${item.read ? '' : 'New. '}${
                     item.title
-                  }. ${item.message}`}
+                  }. ${item.message}${
+                    item.receivedAt ? `. ${timeAgo(item.receivedAt)}` : ''
+                  }`}
                 >
                   <View style={styles.cardHeading}>
                     <Text style={styles.cardTitle}>{item.title}</Text>
                     {!item.read ? <Text style={styles.new}>New</Text> : null}
                   </View>
                   <Text style={styles.message}>{item.message}</Text>
+                  {item.receivedAt ? (
+                    <Text style={styles.time}>{timeAgo(item.receivedAt)}</Text>
+                  ) : null}
                 </Pressable>
               ))}
               {!loading && !errors.length && !items.length ? (
@@ -216,6 +233,7 @@ const styles = StyleSheet.create({
   cardTitle: { ...typography.label, color: colors.heading, flex: 1 },
   new: { ...typography.caption, color: colors.primary },
   message: { ...typography.body, color: colors.text },
+  time: { ...typography.caption, color: colors.textSecondary },
   empty: {
     ...typography.body,
     color: colors.textSecondary,

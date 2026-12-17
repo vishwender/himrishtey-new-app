@@ -18,10 +18,11 @@ jest.mock('../src/context/AuthContext', () => ({
 }));
 
 const mockNavigate = jest.fn();
+const mockGoBack = jest.fn();
 jest.mock('@react-navigation/native', () => {
   const { useEffect } = require('react');
   return {
-    useNavigation: () => ({ navigate: mockNavigate }),
+    useNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack }),
     useFocusEffect: effect => useEffect(effect, [effect]),
   };
 });
@@ -79,8 +80,28 @@ test('shows the refreshed profile, summary and sections', async () => {
 
   expect(getCurrentMember).toHaveBeenCalledTimes(1);
   expect(text).toContain('Fresh Name, 30');
-  expect(text).toContain('Verified');
+  // The icon next to the age (Profile Highlights has no pill).
+  expect(
+    screen.root.findAll(
+      n =>
+        typeof n.type === 'string' &&
+        n.props.accessibilityLabel === 'Verified profile',
+    ),
+  ).toHaveLength(1);
   expect(text).toContain('HR1');
+  // The profile ID is highlighted in Profile Highlights' title row, not a
+  // badge on the photo.
+  expect(
+    screen.root.findAll(
+      n =>
+        typeof n.type === 'string' &&
+        n.props.accessibilityLabel === 'Profile ID HR1',
+    ),
+  ).toHaveLength(1);
+  expect(
+    screen.root.findAll(n => n.type === 'Text' && n.props.children === 'HR1'),
+  ).toHaveLength(1);
+
   expect(text).toContain('Palampur, Himachal Pradesh');
   expect(text).toContain('5 ft 7 in');
   expect(text).toContain('MBA');
@@ -91,6 +112,33 @@ test('shows the refreshed profile, summary and sections', async () => {
   // Sections with nothing in them stay, saying so.
   expect(text).toContain('Family Details');
   expect(text).toContain('Not added yet.');
+  // Laid out like the member profile: highlights, and the completion bar.
+  expect(text).toContain('Profile Highlights');
+  expect(
+    screen.root.findAll(
+      n =>
+        n.props.accessibilityLabel === 'Profession: Teacher' &&
+        n.props.accessible,
+    ).length,
+  ).toBeGreaterThan(0);
+  expect(
+    screen.root.findAll(
+      n =>
+        n.props.accessibilityRole === 'progressbar' &&
+        n.props.accessibilityValue?.now === 78,
+    ).length,
+  ).toBeGreaterThan(0);
+});
+
+test('Go back on the photo leaves the screen', async () => {
+  const screen = await render();
+  const back = screen.root.find(
+    n =>
+      n.props.accessibilityLabel === 'Go back' &&
+      typeof n.props.onPress === 'function',
+  );
+  await act(async () => back.props.onPress());
+  expect(mockGoBack).toHaveBeenCalledTimes(1);
 });
 
 test('every form and the photo buttons open', async () => {

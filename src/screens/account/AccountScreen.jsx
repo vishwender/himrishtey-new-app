@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from 'react';
 import {
   Alert,
   Image,
+  Linking,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -17,7 +18,9 @@ import {
   Eye,
   Lock,
   LogOut,
+  MessageCircle,
   Pencil,
+  Phone,
   Settings,
   Trash2,
   UserRound,
@@ -28,6 +31,7 @@ import { getCurrentMember } from '../../api/authApi';
 import AppButton from '../../components/AppButton';
 import AppHeader from '../../components/AppHeader';
 import Screen from '../../components/Screen';
+import CompletionBar from '../../components/CompletionBar';
 import AccountRow from '../../components/account/AccountRow';
 import { memberPhotoUrl } from '../../config/images';
 import { useAuth } from '../../context/AuthContext';
@@ -42,6 +46,7 @@ import { memberLocation } from '../home/discoverFeed';
 import {
   ACCOUNT_SECTIONS,
   completionPercent,
+  managerLinks,
   relationshipManager,
 } from './accountView';
 import MemberPlaceholder from '../../components/MemberPlaceholder';
@@ -57,6 +62,32 @@ const ICONS = {
   delete: Trash2,
   settings: Settings,
 };
+
+async function openLink(url) {
+  try {
+    await Linking.openURL(url);
+  } catch (error) {
+    Alert.alert(
+      'Unable to open',
+      'No app could open this. You can copy the number from this screen instead.',
+    );
+  }
+}
+
+// A round icon button on the manager card (call, WhatsApp chat).
+function ManagerAction({ icon: Icon, label, url }) {
+  return (
+    <Pressable
+      onPress={() => openLink(url)}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={4}
+      style={({ pressed }) => [styles.managerAction, pressed && styles.pressed]}
+    >
+      <Icon size={22} color={iconColor(Icon)} />
+    </Pressable>
+  );
+}
 
 // Account tab ("My Account"): the old app's structure awaiting redesign.
 // Profile card (photo, name, profile ID, location, completion, View My
@@ -131,6 +162,7 @@ export default function AccountScreen() {
   const completion = completionPercent(member);
   const location = memberLocation(member);
   const manager = relationshipManager(member?.relationship_manager);
+  const managerLink = manager.name ? managerLinks(manager.phone) : null;
 
   return (
     <Screen
@@ -150,7 +182,7 @@ export default function AccountScreen() {
       >
         <Text style={styles.muted}>Manage your matrimonial profile.</Text>
 
-        <View style={styles.card}>
+        <View style={[styles.card, styles.cardTinted]}>
           <View style={styles.profileRow}>
             <Photo photo={member?.photo} gender={member?.gender} />
             <View style={styles.fill}>
@@ -171,15 +203,7 @@ export default function AccountScreen() {
             <Text style={styles.label}>Profile Completion</Text>
             <Text style={styles.percent}>{`${completion}%`}</Text>
           </View>
-          <View
-            style={styles.track}
-            accessible
-            accessibilityRole="progressbar"
-            accessibilityLabel="Profile completion"
-            accessibilityValue={{ min: 0, max: 100, now: completion }}
-          >
-            <View style={[styles.fillBar, { width: `${completion}%` }]} />
-          </View>
+          <CompletionBar value={completion} />
           <AppButton
             title="View My Profile"
             onPress={() => navigation.navigate('MyProfile')}
@@ -217,14 +241,39 @@ export default function AccountScreen() {
               <>
                 <Text style={styles.label}>{manager.name}</Text>
                 <Text style={styles.caption}>Contact number</Text>
-                <Text selectable style={styles.value}>
-                  {manager.contact}
-                </Text>
+                {managerLink ? (
+                  <Text
+                    style={[styles.value, styles.phoneLink]}
+                    onPress={() => openLink(managerLink.call)}
+                    accessibilityRole="link"
+                    accessibilityHint="Opens the phone dialer"
+                  >
+                    {manager.contact}
+                  </Text>
+                ) : (
+                  <Text selectable style={styles.value}>
+                    {manager.contact}
+                  </Text>
+                )}
               </>
             ) : (
               <Text style={styles.muted}>{manager.empty}</Text>
             )}
           </View>
+          {managerLink ? (
+            <View style={styles.managerActions}>
+              <ManagerAction
+                icon={Phone}
+                label={`Call ${manager.name}`}
+                url={managerLink.call}
+              />
+              <ManagerAction
+                icon={MessageCircle}
+                label={`Chat with ${manager.name} on WhatsApp`}
+                url={managerLink.whatsapp}
+              />
+            </View>
+          ) : null}
         </View>
 
         {ACCOUNT_SECTIONS.map(section => (
@@ -314,6 +363,12 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
+  // The profile card with its completion bar stands out with the soft
+  // crimson tint (as Edit Profile's completion card).
+  cardTinted: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.divider,
+  },
   profileRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   photo: {
     width: 86,
@@ -338,17 +393,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   percent: { ...typography.label, color: colors.primary },
-  track: {
-    height: 8,
-    overflow: 'hidden',
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceSoft,
-  },
-  fillBar: {
-    height: '100%',
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-  },
   button: { marginTop: spacing.lg },
   sectionTitle: {
     ...typography.heading,
@@ -364,6 +408,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.primarySoft,
   },
+  phoneLink: {
+    color: colors.primary,
+    textDecorationLine: 'underline',
+  },
+  managerActions: { flexDirection: 'row', gap: spacing.sm },
+  managerAction: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  pressed: { opacity: 0.7 },
   list: { paddingVertical: 0 },
   divided: { borderTopWidth: 1, borderTopColor: colors.border },
 });

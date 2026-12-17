@@ -63,18 +63,6 @@ export function birthParts(value) {
   return { date, time: rest.join(' ').trim() };
 }
 
-// Height, Education and Profession pills for the summary card, when set.
-export function summaryStats(member) {
-  const m = member || {};
-  return [
-    ['Height', heightLabel(m.height)],
-    ['Education', display(m.education)],
-    ['Profession', display(m.occupation)],
-  ]
-    .filter(([, value]) => value)
-    .map(([label, value]) => ({ label, value }));
-}
-
 // The old app's ten sections, in order. Rows without a value are dropped;
 // sections are all kept (an empty one says "Not added yet."). `edit` names
 // the old app's edit form for the section, for when those screens exist.

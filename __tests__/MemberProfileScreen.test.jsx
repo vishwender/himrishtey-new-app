@@ -36,9 +36,15 @@ jest.mock('../src/api/memberApi', () => ({
   reportProfile: jest.fn(),
 }));
 const mockNavigate = jest.fn();
-jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => ({ navigate: mockNavigate }),
-}));
+const mockGoBack = jest.fn();
+jest.mock('@react-navigation/native', () => {
+  const { useEffect } = require('react');
+  return {
+    useNavigation: () => ({ navigate: mockNavigate }),
+    // Runs like a mount effect: the screen counts as focused once.
+    useFocusEffect: effect => useEffect(effect, [effect]),
+  };
+});
 jest.mock('../src/context/AuthContext', () => ({
   useAuth: () => ({
     user: { full_name: 'Me', email: 'me@example.com', profile_id: 'HR1' },
@@ -85,7 +91,10 @@ async function renderScreen(profileId = 'HR7') {
   await act(async () => {
     renderer = ReactTestRenderer.create(
       <SafeAreaProvider>
-        <MemberProfileScreen route={{ params: { profileId } }} />
+        <MemberProfileScreen
+          route={{ params: { profileId } }}
+          navigation={{ goBack: mockGoBack }}
+        />
       </SafeAreaProvider>,
     );
   });
@@ -116,6 +125,34 @@ async function renderScreen(profileId = 'HR7') {
   return { root, texts, find, press, answerAlert };
 }
 
+test('Go back on the photo, and on a failed load, leaves the screen', async () => {
+  let screen = await renderScreen();
+  await screen.press('Go back');
+  expect(mockGoBack).toHaveBeenCalledTimes(1);
+  act(() => mounted.unmount());
+
+  getMemberProfile.mockRejectedValueOnce({ message: 'Network error' });
+  screen = await renderScreen();
+  expect(screen.texts()).toContain('Network error');
+  await screen.press('Go back');
+  expect(mockGoBack).toHaveBeenCalledTimes(2);
+});
+
+// Drawn "Verified profile" marks (host views only).
+const verifiedMarks = root =>
+  root.findAll(
+    n =>
+      typeof n.type === 'string' &&
+      n.props.accessibilityLabel === 'Verified profile',
+  ).length;
+
+test('an unverified member shows no Verified marks', async () => {
+  getMemberProfile.mockResolvedValueOnce({ ...member, member_type: 'Free' });
+  const screen = await renderScreen();
+  expect(screen.texts()).toContain('Profile Highlights');
+  expect(verifiedMarks(screen.root)).toBe(0);
+});
+
 test('loads the profile by ID and shows summary and sections with data', async () => {
   const screen = await renderScreen();
 
@@ -123,11 +160,21 @@ test('loads the profile by ID and shows summary and sections with data', async (
   expect(getInterestStatus).toHaveBeenCalledWith(7);
   expect(getShortlistStatus).toHaveBeenCalledWith(7);
   const text = screen.texts();
-  expect(
-    screen.root.findAll(n => n.props.accessibilityLabel === 'Verified profile')
-      .length,
-  ).toBeGreaterThan(0);
+  // Verified: the icon next to the age (Profile Highlights has no pill).
+  expect(verifiedMarks(screen.root)).toBe(1);
   expect(text).toContain('HR7');
+  // The profile ID is highlighted in Profile Highlights' title row, not a
+  // badge on the photo.
+  expect(
+    screen.root.findAll(
+      n =>
+        typeof n.type === 'string' &&
+        n.props.accessibilityLabel === 'Profile ID HR7',
+    ),
+  ).toHaveLength(1);
+  expect(
+    screen.root.findAll(n => n.type === 'Text' && n.props.children === 'HR7'),
+  ).toHaveLength(1);
   expect(text).toContain('Shimla, Himachal Pradesh');
   // Profile Highlights: each fact with its label.
   expect(text).toContain('Profile Highlights');
@@ -262,8 +309,7 @@ test('like and share', async () => {
 
   await screen.press('Share profile');
   expect(Share.share).toHaveBeenCalledWith({
-    message:
-      'View Asha on HimRishtey. Profile ID: HR7. Search this ID in the app.',
+    message: 'Asha,\nShimla, Himachal Pradesh,\nProfile ID: HR7.\nHimRishtey',
   });
 });
 

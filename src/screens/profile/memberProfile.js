@@ -27,20 +27,30 @@ export function profileLocation(member) {
   return [...new Set(parts)].join(', ');
 }
 
+// Said in the member profile's About Me card when the member wrote nothing.
+export const ABOUT_ME_EMPTY =
+  'This member has not added anything about themselves yet.';
+
 // Detail sections, in screen order: My Profile's sections (the same fields
 // and formatting) without Contact Details, which ContactDetails unlocks,
 // keeping only rows with a value and sections with a description or at
-// least one row. search/profile/{id} sends what the website's profile page
-// shows another member, Partner Preferences included.
+// least one row. About Me always stays (first), with `emptyText` when the
+// member wrote nothing. search/profile/{id} sends what the website's
+// profile page shows another member, Partner Preferences included.
 export function profileSections(member, age) {
   return myProfileSections(member, age)
     .filter(section => section.key !== 'contact')
-    .filter(section => section.description || section.rows.length)
+    .map(section => ({ ...section, description: display(section.description) }))
+    .filter(
+      section =>
+        section.key === 'about' || section.description || section.rows.length,
+    )
     .map(({ key, title, description, rows }) => ({
       key,
       title,
       description,
       rows,
+      ...(key === 'about' && !description ? { emptyText: ABOUT_ME_EMPTY } : {}),
     }));
 }
 
@@ -84,11 +94,19 @@ export function interestButton(interest) {
   return interestAction(String(interest.interest?.status ?? 'sent'));
 }
 
+// The Share text: name, location (left out when there is none), profile ID
+// and the brand, one per line.
 export function shareMessage(member) {
-  const name = display(member?.full_name) || 'this member';
-  return `View ${name} on ${brand.name}. Profile ID: ${display(
-    member?.profile_id,
-  )}. Search this ID in the app.`;
+  const name = display(member?.full_name) || 'This member';
+  const location = profileLocation(member);
+  return [
+    `${name},`,
+    location ? `${location},` : null,
+    `Profile ID: ${display(member?.profile_id)}.`,
+    brand.name,
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 export const REPORT_REASONS = [

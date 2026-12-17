@@ -58,10 +58,13 @@ const navigationTheme = {
   },
 };
 
-// Header for detail screens (from Welcome, and MemberProfile): the back
-// arrow below the status bar (see BandHeader).
+// Header for detail screens: the back arrow below the status bar (see
+// BandHeader).
 const renderBandHeader = props => <BandHeader {...props} />;
 const plainHeader = { header: renderBandHeader };
+// The two profile screens have no header: their photo fills the screen and
+// carries the back button (ProfileHero, ProfileScroll).
+const noHeader = { headerShown: false };
 
 export default function AppNavigator() {
   const { user, loading } = useAuth();
@@ -99,7 +102,7 @@ function AppStack({ user }) {
             <Stack.Screen
               name="MemberProfile"
               component={MemberProfileScreen}
-              options={plainHeader}
+              options={noHeader}
             />
             <Stack.Screen
               name="ActivityProfiles"
@@ -154,7 +157,7 @@ function AppStack({ user }) {
             <Stack.Screen
               name="MyProfile"
               component={MyProfileScreen}
-              options={plainHeader}
+              options={noHeader}
             />
             <Stack.Screen
               name="MyPhotos"

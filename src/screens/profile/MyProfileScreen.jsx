@@ -1,43 +1,49 @@
 import React, { useCallback, useRef, useState } from 'react';
 import {
-  Image,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Camera, MapPin, Pencil } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Camera, Pencil } from 'lucide-react-native';
 
 import { getCurrentMember } from '../../api/authApi';
 import AppButton from '../../components/AppButton';
-import ProfileIdBadge from '../../components/ProfileIdBadge';
-import SectionTitle from '../../components/profile/SectionTitle';
+import CompletionBar from '../../components/CompletionBar';
 import Screen from '../../components/Screen';
-import VerifiedBadge from '../../components/VerifiedBadge';
-import { memberPhotoUrl } from '../../config/images';
+import PlainBackButton from '../../components/profile/PlainBackButton';
+import ProfileHero from '../../components/profile/ProfileHero';
+import ProfileScroll from '../../components/profile/ProfileScroll';
+import ProfileHighlights from '../../components/profile/ProfileHighlights';
+import ProfileSectionCard, {
+  cardStyle,
+} from '../../components/profile/ProfileSectionCard';
+import RoundButton from '../../components/profile/RoundButton';
 import { useAuth } from '../../context/AuthContext';
 import {
   colors,
   ICON_ROLES,
   iconColor,
-  radius,
   spacing,
   typography,
 } from '../../theme';
 import { completionPercent } from '../account/accountView';
-import { isVerifiedMember, memberAge } from '../home/discoverFeed';
-import { display } from './memberProfile';
+import { memberAge } from '../home/discoverFeed';
+import { display, glanceFacts } from './memberProfile';
 import { isEditReady } from './edit/editProfileForm';
-import { myProfileSections, profileLocation, summaryStats } from './myProfile';
-import MemberPlaceholder from '../../components/MemberPlaceholder';
+import { myProfileSections, profileLocation } from './myProfile';
 
-// My Profile: the signed-in member's own profile, the old app's structure
-// awaiting redesign. Photo (profile ID badge, camera button), summary
-// (name, age, Verified, location, Height/Education/Profession, completion)
-// and the ten sections of myProfileSections. Edit My Profile opens the
+// My Profile: the signed-in member's own profile, laid out like the member
+// profile (shared ProfileScroll, ProfileHero, ProfileHighlights,
+// ProfileSectionCard), with no header: the photo fills the screen above the
+// bottom bar, with the back button, badges, name, age and location over it
+// and a camera button (My Photos); Profile Highlights (its start shows
+// below the photo); the tinted Profile Completion card; and the ten sections of myProfileSections, each with
+// its pencil (an empty one says "Not added yet."). The photo is never
+// blurred here. Edit My Profile opens the
 // EditProfile hub; a section's pencil opens its form once it is built
 // (isEditReady) and is disabled with "Coming soon" until then. The camera
 // button and Manage Photos open My Photos. On focus and
@@ -47,6 +53,7 @@ import MemberPlaceholder from '../../components/MemberPlaceholder';
 export default function MyProfileScreen() {
   const { user } = useAuth();
   const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -90,7 +97,8 @@ export default function MyProfileScreen() {
 
   if (!member) {
     return (
-      <Screen edges={['left', 'right', 'bottom']} style={styles.screen}>
+      <Screen edges={['top', 'left', 'right', 'bottom']} style={styles.screen}>
+        <PlainBackButton onPress={() => navigation.goBack()} />
         <View style={styles.empty}>
           <Text style={styles.heading}>Your profile is not available yet</Text>
           <Text style={styles.muted}>Please try again later.</Text>
@@ -102,126 +110,89 @@ export default function MyProfileScreen() {
   const age = memberAge(member);
   const location = profileLocation(member);
   const completion = completionPercent(member);
-  const stats = summaryStats(member);
   const sections = myProfileSections(member, age);
-  const profileId = display(member.profile_id);
 
   return (
     <Screen edges={['left', 'right', 'bottom']} style={styles.screen}>
-      <ScrollView
-        contentContainerStyle={styles.content}
+      <ProfileScroll
         refreshControl={
           <RefreshControl
             refreshing={loading}
             onRefresh={load}
             colors={[colors.primary]}
+            progressViewOffset={insets.top}
           />
         }
+        renderHero={height => (
+          <ProfileHero
+            member={member}
+            age={age}
+            location={location}
+            photoLabel="Your profile photo"
+            fallbackName="My Profile"
+            height={height}
+            onBack={() => navigation.goBack()}
+          >
+            <RoundButton
+              label="Manage photos"
+              icon={Camera}
+              onPress={() => navigation.navigate('MyPhotos')}
+            />
+          </ProfileHero>
+        )}
       >
-        <View style={styles.hero}>
-          <HeroPhoto photo={member.photo} gender={member.gender} />
-          {isVerifiedMember(member) ? (
-            <VerifiedBadge style={styles.verified} />
-          ) : null}
-          {profileId ? (
-            <ProfileIdBadge profileId={profileId} style={styles.idBadge} />
-          ) : null}
-          <Pressable
-            onPress={() => navigation.navigate('MyPhotos')}
-            style={styles.camera}
-            accessibilityRole="button"
-            accessibilityLabel="Manage photos"
-          >
-            <Camera size={20} color={iconColor(Camera)} />
-          </Pressable>
-        </View>
+        <View style={styles.body}>
+          <ProfileHighlights
+            facts={glanceFacts(member)}
+            profileId={display(member.profile_id)}
+            style={styles.card}
+          />
 
-        <View style={styles.card}>
-          <View style={styles.nameRow}>
-            <Text style={styles.name}>
-              {[display(member.full_name) || 'My Profile', age]
-                .filter(Boolean)
-                .join(', ')}
-            </Text>
+          <View style={[styles.card, styles.completionCard]}>
+            <View style={styles.completionRow}>
+              <Text style={styles.label}>Profile Completion</Text>
+              <Text style={styles.percent}>{`${completion}%`}</Text>
+            </View>
+            <CompletionBar value={completion} />
           </View>
-          <View style={styles.locationRow}>
-            <MapPin size={16} color={iconColor(MapPin)} />
-            <Text style={styles.muted}>
-              {location || 'Location not specified'}
-            </Text>
-          </View>
-          {stats.length ? (
-            <View style={styles.stats}>
-              {stats.map(stat => (
-                <View key={stat.label} style={styles.stat}>
-                  <Text style={styles.caption}>{stat.label}</Text>
-                  <Text style={styles.label} numberOfLines={2}>
-                    {stat.value}
-                  </Text>
-                </View>
-              ))}
+
+          {error ? (
+            <View accessibilityLiveRegion="polite">
+              <Text style={styles.error}>{error}</Text>
+              <Text style={styles.muted}>
+                Showing your last available profile details.
+              </Text>
+              <Pressable
+                onPress={load}
+                disabled={loading}
+                style={styles.retry}
+                accessibilityRole="button"
+                accessibilityLabel="Retry loading your profile"
+              >
+                <Text style={styles.link}>Retry</Text>
+              </Pressable>
             </View>
           ) : null}
-          <View style={styles.completionRow}>
-            <Text style={styles.label}>Profile Completion</Text>
-            <Text style={styles.percent}>{`${completion}%`}</Text>
-          </View>
-          <View
-            style={styles.track}
-            accessible
-            accessibilityRole="progressbar"
-            accessibilityLabel="Profile completion"
-            accessibilityValue={{ min: 0, max: 100, now: completion }}
-          >
-            <View style={[styles.fillBar, { width: `${completion}%` }]} />
-          </View>
+
+          {sections.map(section => (
+            <ProfileSectionCard
+              key={section.key}
+              title={section.title}
+              description={display(section.description)}
+              rows={section.rows}
+              emptyText="Not added yet."
+              selectable
+              action={
+                <EditButton
+                  title={section.title}
+                  route={isEditReady(section.edit) ? section.edit : null}
+                  onPress={() => navigation.navigate(section.edit)}
+                />
+              }
+            />
+          ))}
         </View>
-
-        {error ? (
-          <View style={styles.errorBox} accessibilityLiveRegion="polite">
-            <Text style={styles.error}>{error}</Text>
-            <Text style={styles.muted}>
-              Showing your last available profile details.
-            </Text>
-            <Pressable
-              onPress={load}
-              disabled={loading}
-              style={styles.retry}
-              accessibilityRole="button"
-              accessibilityLabel="Retry loading your profile"
-            >
-              <Text style={styles.link}>Retry</Text>
-            </Pressable>
-          </View>
-        ) : null}
-
-        {sections.map(section => (
-          <View key={section.key} style={styles.card}>
-            <View style={styles.sectionHead}>
-              <SectionTitle title={section.title} />
-              <EditButton
-                title={section.title}
-                route={isEditReady(section.edit) ? section.edit : null}
-                onPress={() => navigation.navigate(section.edit)}
-              />
-            </View>
-            {section.description ? (
-              <Text style={styles.description}>{section.description}</Text>
-            ) : null}
-            {section.rows.map(row => (
-              <View key={row.label} style={styles.row}>
-                <Text style={styles.rowLabel}>{row.label}</Text>
-                <Text selectable style={styles.rowValue}>
-                  {row.value}
-                </Text>
-              </View>
-            ))}
-            {!section.description && !section.rows.length ? (
-              <Text style={styles.muted}>Not added yet.</Text>
-            ) : null}
-          </View>
-        ))}
-      </ScrollView>
+      </ProfileScroll>
 
       <View style={styles.bar}>
         <AppButton
@@ -261,136 +232,31 @@ function EditButton({ title, route, onPress }) {
   );
 }
 
-function HeroPhoto({ photo, gender }) {
-  const uri = memberPhotoUrl(photo);
-  const [failed, setFailed] = useState(null);
-  return uri && failed !== uri ? (
-    <Image
-      source={{ uri }}
-      style={styles.heroImage}
-      resizeMode="cover"
-      onError={() => setFailed(uri)}
-      accessibilityLabel="Your profile photo"
-    />
-  ) : (
-    <View style={styles.heroEmpty}>
-      <MemberPlaceholder gender={gender} iconSize={64} />
-    </View>
-  );
-}
-
 // Layout only: the visual design is still to come.
 const styles = StyleSheet.create({
   screen: { padding: 0 },
-  content: { padding: spacing.lg, paddingBottom: spacing.xl },
   empty: { flex: 1, padding: spacing.lg, justifyContent: 'center' },
-  hero: {
-    height: 325,
-    overflow: 'hidden',
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceSoft,
+  body: { padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
+  card: cardStyle,
+  // Tinted like the Account tab's and Edit Profile's completion cards.
+  completionCard: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.divider,
   },
-  heroImage: { width: '100%', height: '100%' },
-  heroEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  verified: { position: 'absolute', left: spacing.md, top: spacing.md },
-  idBadge: { position: 'absolute', left: spacing.md, bottom: spacing.md },
-  camera: {
-    position: 'absolute',
-    right: spacing.md,
-    bottom: spacing.md,
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-  },
-  card: {
-    marginTop: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  nameRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  name: { ...typography.title, color: colors.heading, flexShrink: 1 },
-  locationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    marginTop: spacing.xs,
-  },
-  stats: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
-  stat: {
-    flexGrow: 1,
-    flexBasis: '30%',
-    padding: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceSoft,
-  },
-  completionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: spacing.lg,
-    marginBottom: spacing.sm,
-  },
+  completionRow: { flexDirection: 'row', justifyContent: 'space-between' },
   percent: { ...typography.label, color: colors.primary },
-  track: {
-    height: 8,
-    overflow: 'hidden',
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceSoft,
-  },
-  fillBar: {
-    height: '100%',
-    borderRadius: radius.pill,
-    backgroundColor: colors.primary,
-  },
   heading: { ...typography.heading, color: colors.heading, flexShrink: 1 },
   label: { ...typography.label, color: colors.heading },
   muted: { ...typography.body, color: colors.textSecondary },
-  caption: { ...typography.caption, color: colors.textSecondary },
   link: { ...typography.label, color: colors.primary },
   error: { ...typography.body, color: colors.error },
-  errorBox: { marginTop: spacing.md },
   retry: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  sectionHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.sm,
-  },
   edit: {
     width: 44,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  description: {
-    ...typography.body,
-    color: colors.text,
-    marginBottom: spacing.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  rowLabel: { ...typography.body, color: colors.textSecondary, flex: 1 },
-  rowValue: { ...typography.label, color: colors.text, flex: 1.2 },
   bar: {
     flexDirection: 'row',
     gap: spacing.sm,

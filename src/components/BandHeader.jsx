@@ -40,7 +40,12 @@ export default function BandHeader({ navigation, back }) {
 }
 
 const styles = StyleSheet.create({
-  root: { backgroundColor: colors.background },
+  // The divider marks where scrolled content goes under the bar.
+  root: {
+    backgroundColor: colors.background,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
   bar: {
     height: BAR_HEIGHT,
     flexDirection: 'row',

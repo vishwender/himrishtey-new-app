@@ -65,6 +65,19 @@ test('validateSearch needs a Quick filter and ordered ranges', () => {
       filters({ height_from: '5.8', height_to: '5.2' }),
     ),
   ).toEqual({ height_to: 'Must be at least the minimum height.' });
+  // 5 ft 10 in is above 5 ft 9 in, though 5.10 < 5.9 as numbers.
+  expect(
+    validateSearch(
+      'advanced',
+      filters({ height_from: '5.9', height_to: '5.10' }),
+    ),
+  ).toEqual({});
+  expect(
+    validateSearch(
+      'advanced',
+      filters({ height_from: '5.11', height_to: '5.2' }),
+    ),
+  ).toEqual({ height_to: 'Must be at least the minimum height.' });
   // Quick ignores height.
   expect(
     validateSearch(

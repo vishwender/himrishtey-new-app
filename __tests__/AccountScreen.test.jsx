@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -44,6 +44,7 @@ let mounted;
 beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
   getCurrentMember.mockResolvedValue(fresh);
   mockSignOut.mockResolvedValue();
 });
@@ -194,4 +195,46 @@ test('no manager assigned says so', async () => {
   getCurrentMember.mockResolvedValue({ ...fresh, relationship_manager: null });
   const screen = await render();
   expect(screen.texts()).toContain('No relationship manager assigned yet.');
+  expect(screen.buttons('Call Asha')).toHaveLength(0);
+});
+
+test('the manager can be called or messaged on WhatsApp', async () => {
+  const screen = await render();
+
+  const number = screen.root.find(
+    n => n.type === 'Text' && n.props.accessibilityRole === 'link',
+  );
+  await act(async () => number.props.onPress());
+  expect(Linking.openURL).toHaveBeenLastCalledWith('tel:9876543210');
+
+  await act(async () => screen.buttons('Call Asha')[0].props.onPress());
+  expect(Linking.openURL).toHaveBeenLastCalledWith('tel:9876543210');
+
+  await act(async () =>
+    screen.buttons('Chat with Asha on WhatsApp')[0].props.onPress(),
+  );
+  expect(Linking.openURL).toHaveBeenLastCalledWith(
+    'https://wa.me/919876543210',
+  );
+});
+
+test('a link no app can open says so', async () => {
+  Linking.openURL.mockRejectedValue(new Error('no handler'));
+  const screen = await render();
+  await act(async () => screen.buttons('Call Asha')[0].props.onPress());
+  expect(Alert.alert).toHaveBeenLastCalledWith(
+    'Unable to open',
+    expect.stringContaining('No app could open this.'),
+  );
+});
+
+test('a manager without a number has no call buttons', async () => {
+  getCurrentMember.mockResolvedValue({
+    ...fresh,
+    relationship_manager: { name: 'Asha', contact_number: null },
+  });
+  const screen = await render();
+  expect(screen.texts()).toContain('Contact number not available');
+  expect(screen.buttons('Call Asha')).toHaveLength(0);
+  expect(screen.buttons('Chat with Asha on WhatsApp')).toHaveLength(0);
 });

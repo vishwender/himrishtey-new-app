@@ -169,6 +169,30 @@ export function missingByForm(member) {
   return result;
 }
 
+// Fields a form edits that the completion does not count, as [label,
+// EDIT_SECTIONS key]: the hub mentions them while empty, without them
+// being needed for 100%.
+const OPTIONAL_FIELDS = {
+  designation: ['Designation', 'career'],
+  about_my_career: ['About my career', 'career'],
+};
+
+// The profile's empty optional fields as labels, by EDIT_SECTIONS key
+// ({career: ['Designation', 'About my career']}). A field the profile does
+// not send is left out (its value is unknown).
+export function optionalByForm(member) {
+  const result = {};
+  for (const [field, [label, form]] of Object.entries(OPTIONAL_FIELDS)) {
+    if (!member || !(field in member)) {
+      continue;
+    }
+    if (String(member[field] ?? '').trim() === '') {
+      result[form] = [...(result[form] || []), label];
+    }
+  }
+  return result;
+}
+
 // Whether a form screen exists yet (My Profile's pencils use this).
 export function isEditReady(route) {
   return Boolean(route) && EDIT_SECTIONS.some(s => s.route === route);
@@ -868,8 +892,8 @@ export function partnerCasteChoices(castes = [], religions = []) {
   return withAny([...new Set(list)]);
 }
 
-// Inches of a heights-list value ('5.10' -> 70, '5' -> 60), or null.
-function optionInches(value) {
+// Inches of a feet.inches height ('5.10' -> 70, '5' -> 60), or null.
+export function heightInches(value) {
   const match = /^(\d+)(?:\.(\d+))?$/.exec(String(value).trim());
   return match ? Number(match[1]) * 12 + Number(match[2] || 0) : null;
 }
@@ -888,7 +912,7 @@ export function partnerHeightValue(value, heights = []) {
     return '';
   }
   const inches = partnerHeightInches(text);
-  const match = heights.find(h => optionInches(valueOf(h)) === inches);
+  const match = heights.find(h => heightInches(valueOf(h)) === inches);
   return match ? valueOf(match) : text;
 }
 
@@ -900,7 +924,7 @@ const PARTNER_HEIGHT_INCHES = { min: 54, max: 81 };
 // labelled like My Profile.
 export function partnerHeightChoices(heights = [], current) {
   const offered = heights.filter(h => {
-    const inches = optionInches(valueOf(h));
+    const inches = heightInches(valueOf(h));
     return (
       inches !== null &&
       inches >= PARTNER_HEIGHT_INCHES.min &&
@@ -914,7 +938,7 @@ export function partnerHeightChoices(heights = [], current) {
 // 5 ft); anything else is a kept stored value ('5' is slider position 5).
 function formHeightInches(value, heights = []) {
   return heights.some(h => valueOf(h) === value)
-    ? optionInches(value)
+    ? heightInches(value)
     : partnerHeightInches(value);
 }
 

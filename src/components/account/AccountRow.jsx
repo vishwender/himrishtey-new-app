@@ -20,8 +20,11 @@ import {
 // One row of the Account tab's link lists: icon, title, subtitle and a
 // chevron. Without onPress the row is not built yet: it shows "Coming soon"
 // and is announced as disabled. `danger` colours the title (Log out);
-// `loading` swaps the chevron for a spinner; `note` adds a highlighted line
-// under the subtitle (Edit Profile: what is still missing).
+// `loading` swaps the chevron for a spinner; `note` adds a softly
+// highlighted line under the subtitle, starting with `noteLabel` in bold
+// (Edit Profile: "To complete: …", what is still missing), and
+// `optionalNote` a plain grey line under that (fields worth filling that are
+// not needed).
 export default function AccountRow({
   icon: Icon,
   title,
@@ -30,6 +33,8 @@ export default function AccountRow({
   danger = false,
   loading = false,
   note,
+  noteLabel,
+  optionalNote,
 }) {
   const available = typeof onPress === 'function';
   // The icon keeps its own colour (iconColors) and a matching tint; a row
@@ -43,7 +48,15 @@ export default function AccountRow({
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityHint={
-        available ? [subtitle, note].filter(Boolean).join('. ') : 'Coming soon'
+        available
+          ? [
+              subtitle,
+              note && [noteLabel, note].filter(Boolean).join(': '),
+              optionalNote,
+            ]
+              .filter(Boolean)
+              .join('. ')
+          : 'Coming soon'
       }
       accessibilityState={{ disabled: !available || loading, busy: loading }}
     >
@@ -77,7 +90,19 @@ export default function AccountRow({
         ) : (
           <Text style={styles.subtitle}>Coming soon</Text>
         )}
-        {available && note ? <Text style={styles.note}>{note}</Text> : null}
+        {available && note ? (
+          <View style={styles.noteBox}>
+            <Text style={styles.note}>
+              {noteLabel ? (
+                <Text style={styles.noteLabel}>{`${noteLabel}: `}</Text>
+              ) : null}
+              {note}
+            </Text>
+          </View>
+        ) : null}
+        {available && optionalNote ? (
+          <Text style={styles.optional}>{optionalNote}</Text>
+        ) : null}
       </View>
       {loading ? (
         <ActivityIndicator color={colors.primary} />
@@ -115,10 +140,19 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: spacing.xs,
   },
-  note: {
+  noteBox: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.sm,
+    backgroundColor: colors.accentSoft,
+  },
+  note: { ...typography.caption, color: colors.text },
+  noteLabel: { fontFamily: typography.label.fontFamily },
+  optional: {
     ...typography.caption,
-    fontFamily: typography.label.fontFamily,
-    color: colors.primary,
+    color: colors.textSecondary,
     marginTop: spacing.xs,
   },
 });
