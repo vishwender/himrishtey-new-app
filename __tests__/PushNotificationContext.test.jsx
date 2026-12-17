@@ -14,7 +14,9 @@ import {
   usePushNotifications,
 } from '../src/context/PushNotificationContext';
 import { navigationRef } from '../src/navigation/navigationRef';
-import { savePushEnabled } from '../src/services/pushNotifications';
+import * as pushNotifications from '../src/services/pushNotifications';
+
+const { savePushEnabled } = pushNotifications;
 
 jest.mock('../src/api/devicesApi', () => ({
   registerDevice: jest.fn(),
@@ -115,16 +117,22 @@ test('a tapped notification opens its screen', async () => {
 });
 
 test('without Firebase set up it does nothing', async () => {
+  const prepare = jest.spyOn(pushNotifications, 'preparePushChannel');
   getApps.mockReturnValue([]);
   await render();
   expect(push.available).toBe(false);
+  expect(prepare).not.toHaveBeenCalled();
   expect(getToken).not.toHaveBeenCalled();
   expect(registerDevice).not.toHaveBeenCalled();
+  prepare.mockRestore();
 });
 
-test('signed out it provides nothing', async () => {
+test('signed out it provides nothing, but prepares the channel', async () => {
+  const prepare = jest.spyOn(pushNotifications, 'preparePushChannel');
   mockAuth.user = null;
   await render();
+  expect(prepare).toHaveBeenCalledTimes(1);
+  prepare.mockRestore();
   expect(push).toEqual(
     expect.objectContaining({ available: false, enabled: false }),
   );

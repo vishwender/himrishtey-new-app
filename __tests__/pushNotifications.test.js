@@ -65,3 +65,31 @@ test('a message received while open is shown with its data', async () => {
   await showForegroundNotification({ data: {} });
   expect(notifee.displayNotification).not.toHaveBeenCalled();
 });
+
+test('the channel is prepared at startup once, and retried after a failure', async () => {
+  // A fresh copy of the module: the channel is cached per module.
+  let prepare;
+  let freshNotifee;
+  jest.isolateModules(() => {
+    prepare = require('../src/services/pushNotifications').preparePushChannel;
+    freshNotifee = require('@notifee/react-native').default;
+  });
+  const flush = () => new Promise(resolve => setImmediate(resolve));
+  freshNotifee.createChannel.mockClear();
+
+  freshNotifee.createChannel.mockRejectedValueOnce(new Error('no channel'));
+  prepare();
+  await flush();
+  expect(freshNotifee.createChannel).toHaveBeenCalledTimes(1);
+
+  prepare();
+  await flush();
+  prepare();
+  await flush();
+  expect(freshNotifee.createChannel).toHaveBeenCalledTimes(2);
+  expect(freshNotifee.createChannel).toHaveBeenLastCalledWith({
+    id: 'general',
+    name: 'Notifications',
+    importance: 4,
+  });
+});

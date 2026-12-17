@@ -117,6 +117,14 @@ function ensureChannel() {
   return channelReady;
 }
 
+// Creates the app's channel when the app starts, so pushes that arrive
+// while it is closed use it (with its banner) instead of Firebase's
+// "Miscellaneous" fallback. Failures are ignored: the next foreground
+// push tries again.
+export function preparePushChannel() {
+  ensureChannel().catch(() => {});
+}
+
 // Shows a message that arrived while the app is open. Tapping it is
 // reported to Notifee's foreground event handler with its data.
 export async function showForegroundNotification(message) {

@@ -23,6 +23,7 @@ import {
   getDeviceToken,
   isPushAvailable,
   loadPushEnabled,
+  preparePushChannel,
   pushRoute,
   requestPushPermission,
   savePushEnabled,
@@ -158,6 +159,7 @@ export function PushNotificationProvider({ children }) {
     if (!available) {
       return undefined;
     }
+    preparePushChannel();
     const messaging = getMessaging();
     const stopMessages = onMessage(messaging, message => {
       showForegroundNotification(message).catch(() => {});
