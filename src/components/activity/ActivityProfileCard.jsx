@@ -20,8 +20,9 @@ import {
 } from '../../theme';
 import MemberPlaceholder from '../MemberPlaceholder';
 
-// Member card for the Activities lists: a 112×140 photo, then the name and
-// age with the profile ID pill in the top-right corner, Verified (only for a
+// Member card for the Activities lists: a 112×140 photo, then the name (up
+// to 2 lines) and below it the age ("30 years", its own line so a long name
+// never hides it) with the profile ID pill in the top-right corner, Verified (only for a
 // verified member), the location and the activity
 // (`description`, with an optional lucide `icon`, drawn solid with
 // `iconFilled`) as a pill tinted in the icon's colour. Tapping the top part
@@ -72,9 +73,14 @@ export default function ActivityProfileCard({
         </View>
         <View style={styles.info}>
           <View style={styles.top}>
-            <Text style={styles.name} numberOfLines={2}>
-              {title}
-            </Text>
+            {/* The age has its own line, so a long name cut at 2 lines
+            never hides it. */}
+            <View style={styles.nameBlock}>
+              <Text style={styles.name} numberOfLines={2}>
+                {name}
+              </Text>
+              {age ? <Text style={styles.age}>{`${age} years`}</Text> : null}
+            </View>
             {member?.profile_id ? (
               <ProfileIdBadge
                 profileId={member.profile_id}
@@ -154,7 +160,13 @@ const styles = StyleSheet.create({
   info: { flex: 1, gap: spacing.sm },
   // Name on the left, the profile ID pill in the top-right corner.
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  name: { ...typography.heading, color: colors.heading, flex: 1 },
+  nameBlock: { flex: 1 },
+  name: { ...typography.heading, color: colors.heading },
+  age: {
+    ...typography.label,
+    fontFamily: typography.body.fontFamily,
+    color: colors.textSecondary,
+  },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   detail: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   detailText: {
