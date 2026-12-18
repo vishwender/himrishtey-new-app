@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { ChevronRight, MapPin } from 'lucide-react-native';
+import { MapPin } from 'lucide-react-native';
 
 import ProfileIdBadge from '../ProfileIdBadge';
 import VerifiedBadge from '../VerifiedBadge';
@@ -12,19 +12,21 @@ import {
 } from '../../screens/home/discoverFeed';
 import {
   colors,
-  ICON_ROLES,
   iconColor,
+  iconTone,
   radius,
   spacing,
   typography,
 } from '../../theme';
 import MemberPlaceholder from '../MemberPlaceholder';
 
-// Compact member row for the Activities lists: small photo, name and age,
-// Verified and profile ID tags, location and a line about the activity
+// Member card for the Activities lists: a 112×140 photo, then the name and
+// age with the profile ID pill in the top-right corner, Verified (only for a
+// verified member), the location and the activity
 // (`description`, with an optional lucide `icon`, drawn solid with
-// `iconFilled`). Tapping the row calls
-// onOpenProfile(profileId). `children` (status, buttons) go below the row.
+// `iconFilled`) as a pill tinted in the icon's colour. Tapping the top part
+// calls onOpenProfile(profileId). `children` (status, buttons; use small
+// buttons) go below a divider.
 export default function ActivityProfileCard({
   member,
   description,
@@ -40,6 +42,7 @@ export default function ActivityProfileCard({
   const title = age ? `${name}, ${age}` : name;
   const location = memberLocation(member);
   const canOpen = Boolean(member?.profile_id && onOpenProfile);
+  const tone = Icon ? iconTone(Icon) : null;
 
   return (
     <View style={styles.card}>
@@ -60,14 +63,18 @@ export default function ActivityProfileCard({
               onError={() => setFailedPhoto(uri)}
             />
           ) : (
-            <MemberPlaceholder gender={member?.gender} iconSize={32} />
+            <MemberPlaceholder
+              gender={member?.gender}
+              iconSize={40}
+              resizeMode="cover"
+            />
           )}
         </View>
         <View style={styles.info}>
-          <Text style={styles.name} numberOfLines={2}>
-            {title}
-          </Text>
-          <View style={styles.tags}>
+          <View style={styles.top}>
+            <Text style={styles.name} numberOfLines={2}>
+              {title}
+            </Text>
             {member?.profile_id ? (
               <ProfileIdBadge
                 profileId={member.profile_id}
@@ -75,51 +82,68 @@ export default function ActivityProfileCard({
                 tinted
               />
             ) : null}
-            {isVerifiedMember(member) ? <VerifiedBadge /> : null}
           </View>
+          {isVerifiedMember(member) ? (
+            <View style={styles.tags}>
+              <VerifiedBadge />
+            </View>
+          ) : null}
           <View style={styles.detail}>
-            <MapPin size={14} color={iconColor(MapPin)} />
+            <MapPin size={16} color={iconColor(MapPin)} />
             <Text style={styles.detailText} numberOfLines={2}>
               {location || 'Location not specified'}
             </Text>
           </View>
           {description ? (
-            <View style={styles.detail}>
+            <View
+              style={[
+                styles.activity,
+                tone && { backgroundColor: tone.soft },
+              ]}
+            >
               {Icon ? (
                 <Icon
                   size={14}
-                  color={iconColor(Icon)}
-                  fill={iconFilled ? iconColor(Icon) : 'none'}
+                  color={tone.color}
+                  fill={iconFilled ? tone.color : 'none'}
                 />
               ) : null}
-              <Text style={styles.detailText}>{description}</Text>
+              <Text style={styles.activityText} numberOfLines={2}>
+                {description}
+              </Text>
             </View>
           ) : null}
         </View>
-        {canOpen ? (
-          <ChevronRight size={20} color={ICON_ROLES.navigation} />
-        ) : null}
       </Pressable>
-      {children}
+      {children ? (
+        <View style={styles.footer}>
+          <View style={styles.divider} />
+          {children}
+        </View>
+      ) : null}
     </View>
   );
 }
 
-// Layout only: the visual design is still to come.
 const styles = StyleSheet.create({
   card: {
-    gap: spacing.md,
-    marginBottom: spacing.md,
-    padding: spacing.md,
+    gap: spacing.lg,
+    marginBottom: spacing.lg,
+    padding: spacing.lg,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    shadowColor: colors.shadow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 12,
+    elevation: 2,
   },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.lg },
   photo: {
-    width: 80,
-    height: 96,
+    width: 112,
+    height: 140,
     borderRadius: radius.md,
     overflow: 'hidden',
     alignItems: 'center',
@@ -127,9 +151,34 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceSoft,
   },
   photoImage: { width: '100%', height: '100%' },
-  info: { flex: 1, gap: spacing.xs },
-  name: { ...typography.label, color: colors.heading },
+  info: { flex: 1, gap: spacing.sm },
+  // Name on the left, the profile ID pill in the top-right corner.
+  top: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  name: { ...typography.heading, color: colors.heading, flex: 1 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   detail: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  detailText: { ...typography.caption, color: colors.textSecondary, flex: 1 },
+  detailText: {
+    ...typography.label,
+    fontFamily: typography.body.fontFamily,
+    color: colors.textSecondary,
+    flex: 1,
+  },
+  activity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceSoft,
+  },
+  activityText: {
+    ...typography.caption,
+    fontFamily: typography.label.fontFamily,
+    color: colors.text,
+    flexShrink: 1,
+  },
+  footer: { gap: spacing.md },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
 });

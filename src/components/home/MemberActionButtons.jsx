@@ -14,6 +14,8 @@ const INTEREST_ICONS = { send: Send, cancel: X };
 // the shortlist button Shortlist or Shortlisted, or Remove when
 // `removeLabel` is set (the Shortlisted list). `onPhoto` draws them small
 // for a photo card: Send Interest stays crimson, the rest are glass.
+// `size` ('regular' or 'small') overrides the button size, e.g. small on
+// the Activities cards.
 export default function MemberActionButtons({
   state,
   busy = false,
@@ -21,10 +23,11 @@ export default function MemberActionButtons({
   onInterest,
   onShortlist,
   onPhoto = false,
+  size: sizeProp,
   style,
 }) {
   const quiet = onPhoto ? 'glass' : 'secondary';
-  const size = onPhoto ? 'small' : 'regular';
+  const size = sizeProp || (onPhoto ? 'small' : 'regular');
   const interest = interestAction(state?.interestStatus);
   const shortlist = shortlistAction(Boolean(state?.shortlisted));
   const removing = shortlist.action === 'remove';

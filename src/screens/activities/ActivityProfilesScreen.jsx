@@ -164,6 +164,7 @@ export default function ActivityProfilesScreen({ route }) {
             <MemberActionButtons
               state={stateFor(item)}
               busy={busyMember !== null}
+              size="small"
               removeLabel={isShortlist ? 'Remove' : undefined}
               onInterest={() => toggleInterest(item)}
               onShortlist={() => toggleShortlist(item)}

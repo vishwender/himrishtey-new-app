@@ -180,6 +180,7 @@ export default function InterestsScreen({ route }) {
           <View style={styles.actions}>
             <AppButton
               title="Accept"
+              size="small"
               onPress={() => confirm(item, 'accept')}
               disabled={busyId !== null}
               loading={itemBusy}
@@ -188,6 +189,7 @@ export default function InterestsScreen({ route }) {
             <AppButton
               title="Reject"
               variant="secondary"
+              size="small"
               onPress={() => confirm(item, 'reject')}
               disabled={busyId !== null}
               style={styles.action}
@@ -198,6 +200,7 @@ export default function InterestsScreen({ route }) {
           <AppButton
             title="Cancel interest"
             variant="secondary"
+            size="small"
             onPress={() => confirm(item, 'cancel')}
             disabled={busyId !== null}
             loading={itemBusy}
