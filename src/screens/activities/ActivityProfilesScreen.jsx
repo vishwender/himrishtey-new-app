@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -15,6 +15,7 @@ import Screen from '../../components/Screen';
 import ActivityProfileCard from '../../components/activity/ActivityProfileCard';
 import MemberActionButtons from '../../components/home/MemberActionButtons';
 import useMemberActions from '../../hooks/useMemberActions';
+import { profileIds, registerProfileList } from '../../services/profileQueue';
 import { colors, spacing, typography } from '../../theme';
 import { memberKey, mergeProfiles } from '../home/discoverFeed';
 import { SECTIONS } from './activityFeed';
@@ -97,6 +98,20 @@ export default function ActivityProfilesScreen({ route }) {
     [section, reset],
   );
 
+  // Mirrors the list for the member profile's Next button.
+  const listRef = useRef({ profiles, cursor });
+  listRef.current = { profiles, cursor };
+  const listKey = `activity:${section}`;
+  useEffect(
+    () =>
+      registerProfileList(listKey, {
+        ids: () => profileIds(listRef.current.profiles),
+        hasMore: () => Boolean(listRef.current.cursor),
+        loadMore: () => load(listRef.current.cursor),
+      }),
+    [listKey, load],
+  );
+
   useFocusEffect(
     useCallback(() => {
       load();
@@ -158,7 +173,7 @@ export default function ActivityProfilesScreen({ route }) {
             iconFilled={FILLED.has(section)}
             description={info.description}
             onOpenProfile={profileId =>
-              navigation.navigate('MemberProfile', { profileId })
+              navigation.navigate('MemberProfile', { profileId, listKey })
             }
           >
             <MemberActionButtons

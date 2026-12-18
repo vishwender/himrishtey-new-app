@@ -1,6 +1,7 @@
 import React from 'react';
 import { Alert, FlatList } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
+import { profileList } from '../src/services/profileQueue';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
@@ -110,7 +111,7 @@ test('loads Matches first and shows each card with its match badge', async () =>
   });
   const text = screen.texts();
   expect(text).toContain(
-    'Matches for You | Ranked by how well they fit your partner preferences',
+    'Matches for You | Ranked by your partner preferences and your city',
   );
   expect(text).toContain('Member 1, 25');
   expect(
@@ -343,7 +344,11 @@ test('tapping a card opens the member profile', async () => {
   await screen.press('button', 'View profile of Member 1');
   expect(mockNavigate).toHaveBeenCalledWith('MemberProfile', {
     profileId: 'HR1',
+    listKey: 'discover:matches',
   });
+  // The open tab's feed is the Next button's list.
+  expect(profileList('discover:matches').ids()).toEqual(['HR1']);
+  expect(profileList('discover:matches').hasMore()).toBe(false);
 });
 
 test('an action on the profile view removes the card', async () => {

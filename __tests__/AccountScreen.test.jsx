@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Linking } from 'react-native';
+import { AccessibilityInfo, Alert, Animated, Linking } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -47,6 +47,17 @@ beforeEach(() => {
   jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
   getCurrentMember.mockResolvedValue(fresh);
   mockSignOut.mockResolvedValue();
+  jest
+    .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+    .mockResolvedValue(false);
+  // The completion count-up finishes at once (Jest runs no frames).
+  jest.spyOn(Animated, 'timing').mockImplementation((value, config) => ({
+    start: done => {
+      value.setValue(config.toValue);
+      done?.({ finished: true });
+    },
+    stop: () => {},
+  }));
 });
 afterEach(() => {
   act(() => mounted?.unmount());
@@ -250,4 +261,27 @@ test('a manager without a number has no call buttons', async () => {
   expect(screen.texts()).toContain('Contact number not available');
   expect(screen.buttons('Call Asha')).toHaveLength(0);
   expect(screen.buttons('Chat with Asha on WhatsApp')).toHaveLength(0);
+});
+
+test('the completion bar fills from empty as its percentage counts up', async () => {
+  const screen = await render();
+  // Started from 0 on showing, and ended on the refreshed value.
+  const targets = Animated.timing.mock.calls.map(([, config]) => config);
+  expect(targets.at(-1)).toMatchObject({
+    toValue: 72,
+    duration: 1000,
+    useNativeDriver: true,
+  });
+  expect(screen.texts()).toContain('72%');
+  const bar = screen.root.find(
+    n => n.props.accessibilityRole === 'progressbar',
+  );
+  expect(bar.props.accessibilityValue.now).toBe(72);
+});
+
+test('with Remove animations on, the completion shows at once', async () => {
+  AccessibilityInfo.isReduceMotionEnabled.mockResolvedValue(true);
+  const screen = await render();
+  expect(Animated.timing).not.toHaveBeenCalled();
+  expect(screen.texts()).toContain('72%');
 });

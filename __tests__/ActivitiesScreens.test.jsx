@@ -1,6 +1,7 @@
 import React from 'react';
 import { Alert } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
+import { profileList } from '../src/services/profileQueue';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
@@ -194,7 +195,11 @@ describe('ActivityProfilesScreen', () => {
     await screen.press('button', 'View profile of Member 1');
     expect(mockNavigate).toHaveBeenCalledWith('MemberProfile', {
       profileId: 'HR1',
+      listKey: 'activity:viewed_you',
     });
+    // The list is the Next button's list.
+    expect(profileList('activity:viewed_you').ids()).toEqual(['HR1', 'HR2']);
+    expect(profileList('activity:viewed_you').hasMore()).toBe(false);
   });
 
   test("cards show the API's state and toggle it", async () => {
@@ -332,6 +337,13 @@ describe('InterestsScreen', () => {
     await screen.press('tab', 'Accepted');
     expect(screen.texts()).toContain('Member 1');
     expect(screen.texts()).toContain('Member 3');
+    // Next on the profile goes through the open tab only.
+    expect(profileList('interests:received').ids()).toEqual(['HR1', 'HR3']);
+    await screen.press('button', 'View profile of Member 3');
+    expect(mockNavigate).toHaveBeenCalledWith('MemberProfile', {
+      profileId: 'HR3',
+      listKey: 'interests:received',
+    });
   });
 
   test('received: reject failure shows the message and keeps the card', async () => {

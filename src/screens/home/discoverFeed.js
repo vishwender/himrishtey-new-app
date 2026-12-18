@@ -12,7 +12,7 @@ export const TABS = [
     id: 'matches',
     section: 'matches',
     title: 'Matches for You',
-    subtitle: 'Ranked by how well they fit your partner preferences',
+    subtitle: 'Ranked by your partner preferences and your city',
     short: 'Matches',
   },
   {

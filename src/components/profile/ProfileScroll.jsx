@@ -34,12 +34,14 @@ const DIRECTION_STEP = 8;
 // colour covers the status bar and the icons turn dark again. With `onBack`,
 // once the photo's back button has scrolled out of view, scrolling up shows
 // a floating back button at the same place (scrolling down hides it), so
-// the member need not scroll back to the top to leave.
+// the member need not scroll back to the top to leave. `onScrollY(y)` is
+// told the scroll position on every scroll.
 export default function ProfileScroll({
   renderHero,
   children,
   refreshControl,
   onBack,
+  onScrollY,
 }) {
   const insets = useSafeAreaInsets();
   const [viewport, setViewport] = useState(null);
@@ -52,6 +54,7 @@ export default function ProfileScroll({
 
   const onScroll = event => {
     const y = event.nativeEvent.contentOffset.y;
+    onScrollY?.(y);
     setOverPhoto(height == null || y < height - insets.top);
     if (y < PHOTO_BACK_GONE) {
       setShowBack(false);
@@ -109,12 +112,7 @@ function FloatingBack({ top, onPress }) {
   }, [opacity]);
   return (
     <Animated.View style={[styles.floatingBack, { top, opacity }]}>
-      <RoundButton
-        label="Go back"
-        icon={ArrowLeft}
-        primary
-        onPress={onPress}
-      />
+      <RoundButton label="Go back" icon={ArrowLeft} primary onPress={onPress} />
     </Animated.View>
   );
 }

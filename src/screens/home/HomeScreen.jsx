@@ -27,6 +27,7 @@ import CategoryTabs from '../../components/home/CategoryTabs';
 import MemberCard from '../../components/home/MemberCard';
 import { useAuth } from '../../context/AuthContext';
 import { subscribeMemberActed } from '../../services/memberEvents';
+import { profileIds, registerProfileList } from '../../services/profileQueue';
 import { colors, iconColor, spacing, typography } from '../../theme';
 import {
   PAGE_SIZE,
@@ -235,9 +236,27 @@ export default function HomeScreen() {
     [hideMember],
   );
 
+  // Each tab's feed, for the member profile's Next button.
+  useEffect(() => {
+    const removers = TABS.map(item =>
+      registerProfileList(`discover:${item.id}`, {
+        ids: () => profileIds(tabStatesRef.current[item.id]?.profiles),
+        hasMore: () => {
+          const current = tabStatesRef.current[item.id];
+          return Boolean(current?.loaded && current.nextCursor);
+        },
+        loadMore: () => loadProfiles(item.id, 'more'),
+      }),
+    );
+    return () => removers.forEach(remove => remove());
+  }, [loadProfiles]);
+
   const openMember = member => {
     if (member?.profile_id) {
-      navigation.navigate('MemberProfile', { profileId: member.profile_id });
+      navigation.navigate('MemberProfile', {
+        profileId: member.profile_id,
+        listKey: `discover:${selectedTab}`,
+      });
     }
   };
 

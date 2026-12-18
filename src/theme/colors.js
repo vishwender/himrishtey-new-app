@@ -48,6 +48,10 @@ const colors = {
   photoGlass: withAlpha('#ffffff', 0.14),
   photoGlassPressed: withAlpha('#ffffff', 0.28),
   photoGlassBorder: withAlpha('#ffffff', 0.6),
+  // The member profile's Previous and Next buttons: see-through black with
+  // white text, floating over the page or the photo.
+  stepButton: withAlpha('#000000', 0.55),
+  stepButtonPressed: withAlpha('#000000', 0.72),
 };
 
 export default colors;

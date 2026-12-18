@@ -1,4 +1,10 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -23,6 +29,7 @@ import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
 import ActivityProfileCard from '../../components/activity/ActivityProfileCard';
 import { notifyMemberActed } from '../../services/memberEvents';
+import { profileIds, registerProfileList } from '../../services/profileQueue';
 import { colors, radius, spacing, typography } from '../../theme';
 import {
   INTEREST_TABS,
@@ -99,6 +106,21 @@ export default function InterestsScreen({ route }) {
     [interests, status],
   );
 
+  // The open tab's list, for the member profile's Next button (the whole
+  // list is loaded at once, so there is never more to load).
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+  const listKey = `interests:${direction}`;
+  useEffect(
+    () =>
+      registerProfileList(listKey, {
+        ids: () => profileIds(shownRef.current.map(item => item.member)),
+        hasMore: () => false,
+        loadMore: async () => {},
+      }),
+    [listKey],
+  );
+
   const run = async (item, action) => {
     if (action === 'cancel') {
       if (!(await cancelInterest(item.id))) {
@@ -169,7 +191,7 @@ export default function InterestsScreen({ route }) {
         icon={Icon}
         description={interestDescription(item, direction)}
         onOpenProfile={profileId =>
-          navigation.navigate('MemberProfile', { profileId })
+          navigation.navigate('MemberProfile', { profileId, listKey })
         }
       >
         <View style={styles.statusRow}>

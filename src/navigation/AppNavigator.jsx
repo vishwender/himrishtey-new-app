@@ -65,6 +65,12 @@ const plainHeader = { header: renderBandHeader };
 // The two profile screens have no header: their photo fills the screen and
 // carries the back button (ProfileHero, ProfileScroll).
 const noHeader = { headerShown: false };
+// The member profile's Previous replaces it like going back (sliding in
+// from the left); Next and every other opening like going forward.
+const memberProfileOptions = ({ route }) => ({
+  ...noHeader,
+  animationTypeForReplace: route.params?.step === 'previous' ? 'pop' : 'push',
+});
 
 export default function AppNavigator() {
   const { user, loading } = useAuth();
@@ -102,7 +108,7 @@ function AppStack({ user }) {
             <Stack.Screen
               name="MemberProfile"
               component={MemberProfileScreen}
-              options={noHeader}
+              options={memberProfileOptions}
             />
             <Stack.Screen
               name="ActivityProfiles"

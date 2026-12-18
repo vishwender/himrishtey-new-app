@@ -40,6 +40,7 @@ import { cardStyle } from '../../components/profile/ProfileSectionCard';
 import SectionTitle from '../../components/profile/SectionTitle';
 import useMemberActions from '../../hooks/useMemberActions';
 import usePlaces from '../../hooks/usePlaces';
+import { profileIds, registerProfileList } from '../../services/profileQueue';
 import { colors, radius, spacing, typography } from '../../theme';
 import { ownMaritalStatuses } from '../auth/signup/signupForm';
 import { memberKey, mergeProfiles } from '../home/discoverFeed';
@@ -57,6 +58,9 @@ import {
   validateSearch,
   withNoFilter,
 } from './searchForm';
+
+// The search results, for the member profile's Next button.
+const SEARCH_LIST = 'search';
 
 const MODE_ICONS = {
   quick: Search,
@@ -99,6 +103,9 @@ export default function SearchScreen() {
   // Set by a new search: once its results heading is laid out, the list
   // scrolls to it.
   const scrollPendingRef = useRef(false);
+  // Mirrors results so the Next button's list source reads the latest.
+  const resultsRef = useRef(results);
+  resultsRef.current = results;
 
   const states = usePlaces(
     getStates,
@@ -299,6 +306,32 @@ export default function SearchScreen() {
     runPage(search, results.page + 1, 'more');
   };
 
+  // The results, for the member profile's Next button. Loading more from
+  // there also retries a page that failed before.
+  useEffect(
+    () =>
+      registerProfileList(SEARCH_LIST, {
+        ids: () => profileIds(resultsRef.current?.members),
+        hasMore: () => {
+          const current = resultsRef.current;
+          return Boolean(current && current.page < current.lastPage);
+        },
+        loadMore: async () => {
+          const search = lastSearchRef.current;
+          const current = resultsRef.current;
+          if (
+            search &&
+            current &&
+            !pageBusyRef.current &&
+            current.page < current.lastPage
+          ) {
+            await runPage(search, current.page + 1, 'more');
+          }
+        },
+      }),
+    [runPage],
+  );
+
   const refresh = () => {
     if (lastSearchRef.current && !pageBusyRef.current) {
       runPage(lastSearchRef.current, 1, 'refresh');
@@ -307,7 +340,10 @@ export default function SearchScreen() {
 
   const openMember = member => {
     if (member?.profile_id) {
-      navigation.navigate('MemberProfile', { profileId: member.profile_id });
+      navigation.navigate('MemberProfile', {
+        profileId: member.profile_id,
+        listKey: SEARCH_LIST,
+      });
     }
   };
 

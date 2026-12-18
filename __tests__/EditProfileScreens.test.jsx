@@ -180,9 +180,13 @@ async function render(Component) {
 }
 
 describe('EditProfile hub', () => {
-  test('shows completion and opens every form', async () => {
+  test('has no completion card and opens every form', async () => {
     const screen = await render(EditProfileScreen);
-    expect(screen.texts()).toContain('78%');
+    expect(screen.texts()).not.toContain('Profile Completion');
+    expect(screen.texts()).not.toContain('78%');
+    expect(
+      screen.root.findAll(n => n.props.accessibilityRole === 'progressbar'),
+    ).toHaveLength(0);
     expect(screen.texts()).toContain(
       'Changes to each section are saved separately.',
     );
@@ -227,6 +231,15 @@ describe('EditProfile hub', () => {
     expect(text).toContain('To complete: ');
     expect(text).toContain('About my education');
     expect(text).toContain('Optional: Designation, About my career');
+  });
+
+  test('lists fields no form here edits below the rows', async () => {
+    getCurrentMember.mockResolvedValueOnce({
+      ...fresh,
+      profile_completion_sections: [{ key: 'new', missing: ['pan_number'] }],
+    });
+    const screen = await render(EditProfileScreen);
+    expect(screen.texts()).toContain('Also needed: Pan number.');
   });
 });
 

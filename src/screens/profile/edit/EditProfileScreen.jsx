@@ -21,11 +21,9 @@ import {
 
 import { getCurrentMember } from '../../../api/authApi';
 import Screen from '../../../components/Screen';
-import CompletionBar from '../../../components/CompletionBar';
 import AccountRow from '../../../components/account/AccountRow';
 import { useAuth } from '../../../context/AuthContext';
 import { colors, radius, shadows, spacing, typography } from '../../../theme';
-import { completionPercent } from '../../account/accountView';
 import {
   EDIT_SECTIONS,
   missingByForm,
@@ -43,14 +41,15 @@ const ICONS = {
   heart: Heart,
 };
 
-// Edit My Profile: the old app's hub awaiting redesign. Profile Completion
-// and one row per section (EDIT_SECTIONS); rows whose form is not built yet
-// say "Coming soon". Each row lists the fields it still needs for 100%
-// (missingByForm, from the API's profile_completion_sections), and under it
-// the empty fields that do not count (optionalByForm), as "Optional: …".
-// Each form saves on its own. The completion is read
-// with getCurrentMember on focus (read only, never refreshUser), so it
-// updates after a form saves; the session's `user` is shown until then.
+// Edit My Profile: the old app's hub awaiting redesign. One row per section
+// (EDIT_SECTIONS); rows whose form is not built yet say "Coming soon". Each
+// row lists the fields it still needs for 100% (missingByForm, from the
+// API's profile_completion_sections), and under it the empty fields that do
+// not count (optionalByForm), as "Optional: …"; fields no form here edits
+// are listed below the rows as "Also needed: …". Each form saves on its
+// own. The profile is read with getCurrentMember on focus (read only, never
+// refreshUser), so the notes update after a form saves; the session's
+// `user` is shown until then.
 export default function EditProfileScreen() {
   const { user } = useAuth();
   const navigation = useNavigation();
@@ -93,10 +92,8 @@ export default function EditProfileScreen() {
     }, [load]),
   );
 
-  const completion = completionPercent(profile || user);
   const missing = missingByForm(profile || user);
   const optional = optionalByForm(profile || user);
-  const hasMissing = Object.keys(missing).length > 0;
 
   return (
     <Screen edges={['left', 'right', 'bottom']} style={styles.screen}>
@@ -116,26 +113,6 @@ export default function EditProfileScreen() {
         <Text style={styles.muted}>
           Keep your matrimonial profile complete and up to date.
         </Text>
-
-        <View style={[styles.card, styles.cardTinted]}>
-          <View style={styles.completionRow}>
-            <Text style={styles.label}>Profile Completion</Text>
-            <Text style={styles.percent}>{`${completion}%`}</Text>
-          </View>
-          <CompletionBar value={completion} />
-          {completion >= 100 ? (
-            <Text style={styles.hint}>Your profile is complete.</Text>
-          ) : hasMissing ? (
-            <Text style={styles.hint}>
-              Fill in the details listed under each section below to reach 100%.
-            </Text>
-          ) : null}
-          {missing.other ? (
-            <Text style={styles.hint}>
-              {`Also needed: ${missing.other.join(', ')}.`}
-            </Text>
-          ) : null}
-        </View>
 
         {error ? (
           <View style={styles.errorBox} accessibilityLiveRegion="polite">
@@ -178,6 +155,11 @@ export default function EditProfileScreen() {
             </View>
           ))}
         </View>
+        {missing.other ? (
+          <Text style={styles.hint}>
+            {`Also needed: ${missing.other.join(', ')}.`}
+          </Text>
+        ) : null}
 
         <Text style={styles.footer}>
           Changes to each section are saved separately.
@@ -197,7 +179,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: spacing.xs,
   },
-  label: { ...typography.label, color: colors.heading },
   link: { ...typography.label, color: colors.primary },
   error: { ...typography.body, color: colors.error },
   errorBox: { marginTop: spacing.md },
@@ -211,18 +192,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     ...shadows.card,
   },
-  // The completion card stands out with the soft crimson tint (as the
-  // Account tab's profile card).
-  cardTinted: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.divider,
-  },
-  completionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: spacing.sm,
-  },
-  percent: { ...typography.label, color: colors.primary },
   hint: {
     ...typography.caption,
     color: colors.textSecondary,

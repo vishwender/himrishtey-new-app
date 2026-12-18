@@ -1,6 +1,7 @@
 import React from 'react';
 import { Alert, FlatList, ToastAndroid } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
+import { profileList } from '../src/services/profileQueue';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { addShortlist, sendInterest } from '../src/api/discoverApi';
@@ -427,7 +428,11 @@ test('result buttons toggle and tell the Discover feed', async () => {
   await screen.press('button', 'View profile of Member 1');
   expect(mockNavigate).toHaveBeenCalledWith('MemberProfile', {
     profileId: 'HR1',
+    listKey: 'search',
   });
+  // The results are the Next button's list.
+  expect(profileList('search').ids()).toEqual(['HR1']);
+  expect(profileList('search').hasMore()).toBe(false);
   unsubscribe();
 });
 

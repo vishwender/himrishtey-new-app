@@ -17,6 +17,7 @@ import {
   unlockContact,
 } from '../src/api/memberApi';
 import { subscribeMemberActed } from '../src/services/memberEvents';
+import { registerProfileList } from '../src/services/profileQueue';
 import MemberProfileScreen from '../src/screens/profile/MemberProfileScreen';
 
 jest.mock('../src/api/discoverApi', () => ({
@@ -37,6 +38,7 @@ jest.mock('../src/api/memberApi', () => ({
 }));
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
+const mockReplace = jest.fn();
 jest.mock('@react-navigation/native', () => {
   const { useEffect } = require('react');
   return {
@@ -86,14 +88,14 @@ afterEach(() => {
   mounted = null;
 });
 
-async function renderScreen(profileId = 'HR7') {
+async function renderScreen(profileId = 'HR7', listKey) {
   let renderer;
   await act(async () => {
     renderer = ReactTestRenderer.create(
       <SafeAreaProvider>
         <MemberProfileScreen
-          route={{ params: { profileId } }}
-          navigation={{ goBack: mockGoBack }}
+          route={{ params: { profileId, listKey } }}
+          navigation={{ goBack: mockGoBack, replace: mockReplace }}
         />
       </SafeAreaProvider>,
     );
@@ -485,4 +487,113 @@ test('report form checks fields, then sends to support', async () => {
     profileId: 'HR7',
   });
   expect(screen.texts()).toContain('Report received');
+});
+
+describe('Previous and Next profile', () => {
+  let removeList;
+  afterEach(() => removeList?.());
+
+  const register = list => {
+    removeList = registerProfileList('test:list', list);
+  };
+  const list = (ids, extra = {}) => ({
+    ids: () => ids,
+    hasMore: () => false,
+    loadMore: jest.fn(),
+    ...extra,
+  });
+  const scrollTo = async (screen, y) => {
+    const scroll = screen.root.find(
+      n =>
+        typeof n.props.onScroll === 'function' && n.props.scrollEventThrottle,
+    );
+    await act(async () =>
+      scroll.props.onScroll({ nativeEvent: { contentOffset: { y } } }),
+    );
+  };
+  const step = (profileId, which) => [
+    'MemberProfile',
+    { profileId, listKey: 'test:list', step: which },
+  ];
+
+  test('are not shown without a list', async () => {
+    const screen = await renderScreen();
+    await scrollTo(screen, 400);
+    expect(() => screen.find('Next profile')).toThrow();
+    expect(() => screen.find('Previous profile')).toThrow();
+  });
+
+  test('show once the page scrolls, and hide back at the top', async () => {
+    register(list(['HR6', 'HR7', 'HR8']));
+    const screen = await renderScreen('HR7', 'test:list');
+    expect(() => screen.find('Next profile')).toThrow();
+    await scrollTo(screen, 400);
+    expect(screen.find('Next profile')).toBeTruthy();
+    expect(screen.find('Previous profile')).toBeTruthy();
+    await scrollTo(screen, 0);
+    expect(() => screen.find('Next profile')).toThrow();
+  });
+
+  test('open the next and previous profiles in place of this one', async () => {
+    register(list(['HR6', 'HR7', 'HR8']));
+    const screen = await renderScreen('HR7', 'test:list');
+    await scrollTo(screen, 400);
+    await screen.press('Next profile');
+    expect(mockReplace).toHaveBeenLastCalledWith(...step('HR8', 'next'));
+    await screen.press('Previous profile');
+    expect(mockReplace).toHaveBeenLastCalledWith(...step('HR6', 'previous'));
+  });
+
+  test('Previous is left out on the first profile', async () => {
+    register(list(['HR7', 'HR8']));
+    const screen = await renderScreen('HR7', 'test:list');
+    await scrollTo(screen, 400);
+    expect(() => screen.find('Previous profile')).toThrow();
+    expect(screen.find('Next profile')).toBeTruthy();
+  });
+
+  test('Next still goes on after this member left the list', async () => {
+    let ids = ['HR6', 'HR7', 'HR8'];
+    register({ ids: () => ids, hasMore: () => false, loadMore: jest.fn() });
+    const screen = await renderScreen('HR7', 'test:list');
+    await scrollTo(screen, 400);
+    // An interest sent here drops the member from the Discover feed.
+    ids = ['HR6', 'HR8'];
+    await screen.press('Next profile');
+    expect(mockReplace).toHaveBeenLastCalledWith(...step('HR8', 'next'));
+    await screen.press('Previous profile');
+    expect(mockReplace).toHaveBeenLastCalledWith(...step('HR6', 'previous'));
+  });
+
+  test('Next loads the next page at the end of the list', async () => {
+    let ids = ['HR6', 'HR7'];
+    let more = true;
+    const loadMore = jest.fn(async () => {
+      ids = [...ids, 'HR9'];
+      more = false;
+    });
+    register({ ids: () => ids, hasMore: () => more, loadMore });
+    const screen = await renderScreen('HR7', 'test:list');
+    await scrollTo(screen, 400);
+    await screen.press('Next profile');
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenLastCalledWith(...step('HR9', 'next'));
+  });
+
+  test('says when the list has no more profiles', async () => {
+    register(list(['HR6', 'HR7']));
+    const screen = await renderScreen('HR7', 'test:list');
+    await scrollTo(screen, 400);
+    const ended = screen.find('No more profiles');
+    expect(ended.props.accessibilityState.disabled).toBe(true);
+    expect(() => screen.find('Next profile')).toThrow();
+  });
+
+  test('show at once on a profile that failed to load', async () => {
+    register(list(['HR7', 'HR8']));
+    getMemberProfile.mockRejectedValueOnce({ message: 'Network error' });
+    const screen = await renderScreen('HR7', 'test:list');
+    await screen.press('Next profile');
+    expect(mockReplace).toHaveBeenLastCalledWith(...step('HR8', 'next'));
+  });
 });

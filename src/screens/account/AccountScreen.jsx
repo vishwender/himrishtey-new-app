@@ -30,12 +30,14 @@ import {
 
 import { getCurrentMember } from '../../api/authApi';
 import AppButton from '../../components/AppButton';
+import AnimatedPercent from '../../components/AnimatedPercent';
 import AppHeader from '../../components/AppHeader';
 import Screen from '../../components/Screen';
 import CompletionBar from '../../components/CompletionBar';
 import AccountRow from '../../components/account/AccountRow';
 import { memberPhotoUrl } from '../../config/images';
 import { useAuth } from '../../context/AuthContext';
+import useCountUp from '../../hooks/useCountUp';
 import {
   colors,
   iconColor,
@@ -99,7 +101,9 @@ function ManagerAction({ icon: Icon, label, url }) {
 // whose screen is not built yet show "Coming soon"), with Log out. On focus
 // and pull to refresh it reads the profile with getCurrentMember (read only:
 // it never replaces the session's `user`, which is shown until then); a
-// failed read keeps the last details and offers Retry.
+// failed read keeps the last details and offers Retry. Each time the tab is
+// shown, the completion bar fills from empty while its percentage counts up
+// (useCountUp).
 export default function AccountScreen() {
   const { user, signOut } = useAuth();
   const navigation = useNavigation();
@@ -107,6 +111,8 @@ export default function AccountScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
+  // Bumped on every focus, so the completion animation plays again.
+  const [shownCount, setShownCount] = useState(0);
   const version = useRef(0);
   const memberId = user?.id;
 
@@ -136,6 +142,7 @@ export default function AccountScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      setShownCount(count => count + 1);
       load();
       return () => {
         version.current += 1;
@@ -164,6 +171,7 @@ export default function AccountScreen() {
 
   const member = profile || user;
   const completion = completionPercent(member);
+  const { progress: completionProgress } = useCountUp(completion, shownCount);
   const location = memberLocation(member);
   const manager = relationshipManager(member?.relationship_manager);
   const managerLink = manager.name ? managerLinks(manager.phone) : null;
@@ -213,9 +221,13 @@ export default function AccountScreen() {
           </View>
           <View style={styles.completionRow}>
             <Text style={styles.label}>Profile Completion</Text>
-            <Text style={styles.percent}>{`${completion}%`}</Text>
+            {/* The screen reader reads the bar's final value instead. */}
+            <AnimatedPercent
+              progress={completionProgress}
+              style={styles.percent}
+            />
           </View>
-          <CompletionBar value={completion} />
+          <CompletionBar value={completion} progress={completionProgress} />
           <AppButton
             title="View My Profile"
             onPress={() => navigation.navigate('MyProfile')}
