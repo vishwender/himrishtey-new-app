@@ -105,14 +105,15 @@ test('shows the refreshed profile, summary and sections', async () => {
   expect(text).toContain('Palampur, Himachal Pradesh');
   expect(text).toContain('5 ft 7 in');
   expect(text).toContain('MBA');
-  expect(text).toContain('78%');
   expect(text).toContain('I like hills.');
   expect(text).toContain('Hindu');
   expect(text).toContain('me@example.com');
   // Sections with nothing in them stay, saying so.
   expect(text).toContain('Family Details');
   expect(text).toContain('Not added yet.');
-  // Laid out like the member profile: highlights, and the completion bar.
+  // Laid out like the member profile: highlights, and no completion card.
+  expect(text).not.toContain('Profile Completion');
+  expect(text).not.toContain('78%');
   expect(text).toContain('Profile Highlights');
   expect(
     screen.root.findAll(
@@ -122,12 +123,8 @@ test('shows the refreshed profile, summary and sections', async () => {
     ).length,
   ).toBeGreaterThan(0);
   expect(
-    screen.root.findAll(
-      n =>
-        n.props.accessibilityRole === 'progressbar' &&
-        n.props.accessibilityValue?.now === 78,
-    ).length,
-  ).toBeGreaterThan(0);
+    screen.root.findAll(n => n.props.accessibilityRole === 'progressbar'),
+  ).toHaveLength(0);
 });
 
 test('Go back on the photo leaves the screen', async () => {
