@@ -16,16 +16,25 @@ import { getRecentPurchases } from '../../api/membershipApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
 import { useAuth } from '../../context/AuthContext';
-import { colors, iconColor, radius, spacing, typography } from '../../theme';
 import {
-  currentMembership,
-  membershipName,
-  purchaseLine,
-} from './membershipFeed';
+  brand,
+  colors,
+  ICON_TONES,
+  iconColor,
+  iconTone,
+  radius,
+  shadows,
+  spacing,
+  typography,
+} from '../../theme';
+import { currentMembership, purchaseView } from './membershipFeed';
+import { tierIcon } from './tierIcon';
 
 // "Your Membership" (signed-in stack; opened from the header's photo menu
-// and the membership-expiry reminder): the current plan from the profile
-// and the last verified purchases, plus View Membership Plans. On every
+// and the membership-expiry reminder): one card with the current plan from
+// the profile (its tier icon, status pill, a note when 7 days or fewer are
+// left, dates and days remaining) and
+// the last verified purchases, then View Membership Plans. On every
 // focus and pull to refresh it reads the profile with getCurrentMember (read
 // only: it never replaces the session's `user`, which is shown until the
 // first read) and memberships/purchases, each on its own: a failed one
@@ -80,6 +89,8 @@ export default function MembershipScreen() {
   );
 
   const details = currentMembership(profile || user);
+  // The plan's tier icon, as on Membership Plans; the crown without a plan.
+  const PlanIcon = details.hasPlan ? tierIcon(details.name) : Crown;
 
   const retry = (key, label) =>
     errors[key] ? (
@@ -124,23 +135,38 @@ export default function MembershipScreen() {
 
         <View style={styles.card}>
           <View style={styles.heading}>
-            <Crown size={26} color={iconColor(Crown)} />
-            <Text style={styles.planName}>
-              {details.hasPlan
-                ? details.name
-                : details.hasPlan === false
-                ? 'No membership plan'
-                : 'Membership details unavailable'}
-            </Text>
+            <View
+              style={[
+                styles.planIcon,
+                { backgroundColor: iconTone(PlanIcon).soft },
+              ]}
+            >
+              <PlanIcon size={22} color={iconColor(PlanIcon)} />
+            </View>
+            <View style={styles.fill}>
+              <Text style={styles.planName}>
+                {details.hasPlan
+                  ? details.name
+                  : details.hasPlan === false
+                  ? 'No membership plan'
+                  : 'Membership details unavailable'}
+              </Text>
+            </View>
+            {details.hasPlan ? <StatusPill status={details.status} /> : null}
           </View>
+
+          {details.notice ? (
+            <View style={styles.notice} accessibilityLiveRegion="polite">
+              <Text style={styles.noticeText}>{details.notice}</Text>
+            </View>
+          ) : null}
+
           {details.hasPlan ? (
-            <>
-              <Detail label="Status" value={details.status} />
-              <Detail label="Activation date" value={details.activation} />
-              <Detail label="Expiry date" value={details.expiry} />
+            <View style={styles.dates}>
+              <Detail label="Activated" value={details.activation} />
+              <Detail label="Expires" value={details.expiry} />
               <Detail label="Days remaining" value={details.remaining} />
-              <Text style={styles.caption}>Dates use India Standard Time.</Text>
-            </>
+            </View>
           ) : (
             <Text style={styles.muted}>
               {details.hasPlan === false
@@ -148,28 +174,38 @@ export default function MembershipScreen() {
                 : 'Refresh to check your current membership details.'}
             </Text>
           )}
-        </View>
 
-        <View style={styles.card}>
+          <View style={styles.divider} />
           <Text style={styles.sectionTitle}>Recent verified purchases</Text>
           {retry('purchases', 'Retry purchases')}
           {purchases === null && loading ? (
             <ActivityIndicator
               color={colors.primary}
+              style={styles.loader}
               accessibilityLabel="Loading purchases"
             />
           ) : null}
           {purchases && !purchases.length ? (
             <Text style={styles.muted}>No verified purchases yet.</Text>
           ) : null}
-          {(purchases || []).map((purchase, index) => (
-            <View key={String(purchase?.id ?? index)} style={styles.row}>
-              <Text style={styles.value}>
-                {membershipName(purchase?.plan_name) || 'Membership plan'}
-              </Text>
-              <Text style={styles.muted}>{purchaseLine(purchase)}</Text>
-            </View>
-          ))}
+          {(purchases || []).map((purchase, index) => {
+            const view = purchaseView(purchase);
+            return (
+              <View key={String(purchase?.id ?? index)} style={styles.purchase}>
+                <View style={styles.purchaseTop}>
+                  <Text style={styles.value}>{view.name}</Text>
+                  <Text style={styles.amount}>{view.amount}</Text>
+                </View>
+                <Text style={styles.caption}>
+                  {`Activated ${view.activated}`}
+                </Text>
+              </View>
+            );
+          })}
+
+          {details.hasPlan ? (
+            <Text style={styles.footnote}>Dates use India Standard Time.</Text>
+          ) : null}
         </View>
 
         <AppButton
@@ -185,38 +221,54 @@ export default function MembershipScreen() {
 
 function Detail({ label, value }) {
   return (
-    <View style={styles.row}>
-      <Text style={styles.label}>{label}</Text>
+    <View style={styles.fill}>
+      <Text style={styles.caption}>{label}</Text>
       <Text style={styles.value}>{value}</Text>
     </View>
   );
 }
+
+// ACTIVE in green or INACTIVE in red, as in the header's photo menu; grey
+// text when the profile lacks the dates.
+function StatusPill({ status }) {
+  const tone = STATUS_TONES[status];
+  if (!tone) {
+    return <Text style={styles.caption}>{status}</Text>;
+  }
+  return (
+    <View
+      style={[styles.pill, { backgroundColor: tone.background }]}
+      accessibilityLabel={`Membership ${status.toLowerCase()}`}
+    >
+      <Text style={[styles.pillText, { color: tone.color }]}>
+        {status.toUpperCase()}
+      </Text>
+    </View>
+  );
+}
+
+const STATUS_TONES = {
+  Active: { color: colors.success, background: ICON_TONES.verified.soft },
+  Inactive: { color: colors.error, background: colors.errorSoft },
+};
 
 // Layout only: the visual design is still to come.
 const styles = StyleSheet.create({
   screen: { padding: 0 },
   content: { padding: spacing.lg, paddingBottom: spacing.xl },
   title: { ...typography.title, color: colors.heading },
-  sectionTitle: {
-    ...typography.heading,
-    color: colors.heading,
-    marginBottom: spacing.sm,
-  },
+  sectionTitle: { ...typography.label, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,
     marginTop: spacing.xs,
   },
-  caption: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    marginTop: spacing.sm,
-  },
-  label: { ...typography.label, color: colors.textSecondary },
-  value: { ...typography.button, color: colors.text },
+  caption: { ...typography.caption, color: colors.textSecondary },
+  value: { ...typography.label, color: colors.text },
+  amount: { ...typography.label, color: colors.primary },
   link: { ...typography.label, color: colors.primary },
   error: { ...typography.body, color: colors.error },
-  errorBox: { marginTop: spacing.md },
+  errorBox: { marginTop: spacing.sm },
   retry: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   card: {
     marginTop: spacing.lg,
@@ -225,19 +277,50 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadows.card,
   },
-  heading: {
-    flexDirection: 'row',
+  heading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  planIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.sm,
     alignItems: 'center',
+    justifyContent: 'center',
+  },
+  fill: { flex: 1 },
+  planName: { ...typography.heading, color: colors.heading },
+  pill: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+  },
+  pillText: { ...typography.caption, fontFamily: brand.fonts.semibold },
+  // The 7-day warning, in the soft gold box Edit Profile uses for notes.
+  notice: {
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.sm,
+    backgroundColor: colors.accentSoft,
+  },
+  noticeText: { ...typography.label, color: colors.text },
+  dates: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.border,
+    marginVertical: spacing.md,
+  },
+  loader: { marginTop: spacing.sm },
+  purchase: { marginTop: spacing.sm, gap: 2 },
+  purchaseTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     gap: spacing.md,
-    marginBottom: spacing.md,
   },
-  planName: { ...typography.title, color: colors.heading, flex: 1 },
-  row: {
-    gap: spacing.xs,
-    paddingVertical: spacing.md,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
+  footnote: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    marginTop: spacing.md,
   },
-  button: { marginTop: spacing.xl },
+  button: { marginTop: spacing.lg },
 });

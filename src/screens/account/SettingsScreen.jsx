@@ -5,7 +5,7 @@ import DeviceInfo from 'react-native-device-info';
 import {
   BadgeCheck,
   BellRing,
-  Crown,
+  CalendarClock,
   Eye,
   FileText,
   Info,
@@ -30,6 +30,7 @@ import {
   iconColor,
   iconTone,
   radius,
+  shadows,
   spacing,
   typography,
 } from '../../theme';
@@ -51,7 +52,7 @@ const ICONS = {
   delete: Trash2,
   logout: LogOut,
   wallet: Wallet,
-  crown: Crown,
+  calendarClock: CalendarClock,
   bell: BellRing,
 };
 
@@ -267,6 +268,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadows.card,
   },
   divided: { borderTopWidth: 1, borderTopColor: colors.border },
   switchRow: {

@@ -47,7 +47,10 @@ export function rupees(value) {
 // `plan_activation_date`, `membership_expires_on`,
 // `membership_days_remaining`). hasPlan: true, false (plan_id 0 or null) or
 // null (the profile does not say). The profile does not send `active`, so
-// the status comes from the expiry alone.
+// the status comes from the expiry alone: Active until the end of the
+// expiry day (0 days remaining), then Inactive; Unavailable when the profile
+// lacks the dates. `remaining` is the Days remaining value, and `notice`
+// warns when 7 days or fewer are left (null otherwise).
 export function currentMembership(member) {
   const id = member?.plan_id;
   if (
@@ -67,15 +70,19 @@ export function currentMembership(member) {
   const known = expiry !== 'Unavailable' && days !== null;
   let status = 'Unavailable';
   let remaining = 'Unavailable';
+  let notice = null;
   if (known && days < 0) {
-    status = 'Expired';
+    status = 'Inactive';
     remaining = 'Expired';
   } else if (known && days === 0) {
-    status = 'Expires today';
-    remaining = 'Expires today';
-  } else if (known) {
     status = 'Active';
-    remaining = `${days} ${days === 1 ? 'day' : 'days'}`;
+    remaining = 'Last day';
+    notice = 'Membership expires today.';
+  } else if (known) {
+    const count = `${days} ${days === 1 ? 'day' : 'days'}`;
+    status = 'Active';
+    remaining = count;
+    notice = days <= 7 ? `Membership expires in ${count}.` : null;
   }
   const name =
     typeof member.plan_name === 'string'
@@ -88,14 +95,22 @@ export function currentMembership(member) {
     activation: membershipDate(member.plan_activation_date),
     expiry,
     remaining,
+    notice,
   };
 }
 
-// '₹1,999 · Activated 5 Dec 2026' for a recent purchase.
-export function purchaseLine(purchase) {
+// A recent purchase: plan name, amount ('₹1,999', '—' when missing) and
+// activation date.
+export function purchaseView(purchase) {
   const paise = Number(purchase?.amount_in_paise);
-  const amount = Number.isFinite(paise) ? rupees(paise / 100) : '—';
-  return `${amount} · Activated ${membershipDate(purchase?.activated_on)}`;
+  return {
+    name: membershipName(purchase?.plan_name) || 'Membership plan',
+    amount:
+      purchase?.amount_in_paise != null && Number.isFinite(paise)
+        ? rupees(paise / 100)
+        : '—',
+    activated: membershipDate(purchase?.activated_on),
+  };
 }
 
 // One plan card: price, discount ('20% OFF' and the regular price, only

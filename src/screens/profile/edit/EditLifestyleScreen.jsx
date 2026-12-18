@@ -6,6 +6,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
@@ -15,6 +16,7 @@ import AppButton from '../../../components/AppButton';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppTextInput from '../../../components/AppTextInput';
 import Screen from '../../../components/Screen';
+import { cardStyle } from '../../../components/profile/ProfileSectionCard';
 import { useAuth } from '../../../context/AuthContext';
 import { colors, spacing, typography } from '../../../theme';
 import {
@@ -161,68 +163,71 @@ export default function EditLifestyleScreen() {
       </Text>
       <Text style={styles.muted}>Your introduction, diet and habits.</Text>
 
-      <AppTextInput
-        label="About Me"
-        value={form.about_me}
-        onChangeText={setField('about_me')}
-        placeholder="Your personality, interests and hobbies"
-        maxLength={3000}
-        multiline
-        textAlignVertical="top"
-        editable={!saving}
-        error={fieldErrors.about_me}
-      />
-      <AppChipGroup
-        label="Diet"
-        value={form.diet}
-        options={withCurrent(DIETS, original.diet)}
-        onChange={setField('diet')}
-        error={fieldErrors.diet}
-      />
-      <AppChipGroup
-        label="Do You Drink?"
-        value={form.is_drinking}
-        options={withCurrent(YES_NO, original.is_drinking)}
-        onChange={setField('is_drinking')}
-        error={fieldErrors.is_drinking}
-      />
-      <AppChipGroup
-        label="Do You Smoke?"
-        value={form.is_smoking}
-        options={withCurrent(YES_NO, original.is_smoking)}
-        onChange={setField('is_smoking')}
-        error={fieldErrors.is_smoking}
-      />
-      <AppChipGroup
-        label="Any Disability?"
-        value={form.has_disability}
-        options={YES_NO}
-        onChange={value => {
-          setField('has_disability')(value);
-          setFieldErrors(current => {
-            const next = { ...current };
-            delete next.any_disability;
-            return next;
-          });
-        }}
-        error={
-          form.has_disability === 'Yes' ? undefined : fieldErrors.any_disability
-        }
-      />
-      {form.has_disability === 'Yes' ? (
+      <View style={styles.card}>
         <AppTextInput
-          label="Describe the Disability"
-          value={form.any_disability}
-          onChangeText={setField('any_disability')}
-          placeholder="For example, low vision"
-          maxLength={1000}
+          label="About Me"
+          value={form.about_me}
+          onChangeText={setField('about_me')}
+          placeholder="Your personality, interests and hobbies"
+          maxLength={3000}
           multiline
           textAlignVertical="top"
           editable={!saving}
-          error={fieldErrors.any_disability}
+          error={fieldErrors.about_me}
         />
-      ) : null}
-
+        <AppChipGroup
+          label="Diet"
+          value={form.diet}
+          options={withCurrent(DIETS, original.diet)}
+          onChange={setField('diet')}
+          error={fieldErrors.diet}
+        />
+        <AppChipGroup
+          label="Do You Drink?"
+          value={form.is_drinking}
+          options={withCurrent(YES_NO, original.is_drinking)}
+          onChange={setField('is_drinking')}
+          error={fieldErrors.is_drinking}
+        />
+        <AppChipGroup
+          label="Do You Smoke?"
+          value={form.is_smoking}
+          options={withCurrent(YES_NO, original.is_smoking)}
+          onChange={setField('is_smoking')}
+          error={fieldErrors.is_smoking}
+        />
+        <AppChipGroup
+          label="Any Disability?"
+          value={form.has_disability}
+          options={YES_NO}
+          onChange={value => {
+            setField('has_disability')(value);
+            setFieldErrors(current => {
+              const next = { ...current };
+              delete next.any_disability;
+              return next;
+            });
+          }}
+          error={
+            form.has_disability === 'Yes'
+              ? undefined
+              : fieldErrors.any_disability
+          }
+        />
+        {form.has_disability === 'Yes' ? (
+          <AppTextInput
+            label="Describe the Disability"
+            value={form.any_disability}
+            onChangeText={setField('any_disability')}
+            placeholder="For example, low vision"
+            maxLength={1000}
+            multiline
+            textAlignVertical="top"
+            editable={!saving}
+            error={fieldErrors.any_disability}
+          />
+        ) : null}
+      </View>
       {error ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
           {error}
@@ -262,5 +267,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retry: { minHeight: 44, justifyContent: 'center' },
-  button: { marginTop: spacing.lg },
+  // The fields sit in cards (cardStyle, with its shadow). The cards' own gap
+  // is dropped: each field already has its margin.
+  card: {
+    ...cardStyle,
+    gap: 0,
+    paddingBottom: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  button: { marginTop: spacing.sm },
 });

@@ -6,6 +6,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
@@ -21,6 +22,7 @@ import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
 import PlaceField from '../../../components/PlaceField';
 import Screen from '../../../components/Screen';
+import { cardStyle } from '../../../components/profile/ProfileSectionCard';
 import { useAuth } from '../../../context/AuthContext';
 import usePlaces from '../../../hooks/usePlaces';
 import { colors, spacing, typography } from '../../../theme';
@@ -178,73 +180,74 @@ export default function EditLocationScreen() {
       </Text>
       <Text style={styles.muted}>Where you live and your native place.</Text>
 
-      <AppSelect
-        label="Country"
-        value={form.country_living_in}
-        options={withCurrent(
-          countries.map(c => c.name),
-          original.country_living_in,
-        )}
-        onChange={value => {
-          setForm(current => withCountry(current, value));
-          clear('country_living_in', 'state_living_in', 'city_living_in');
-        }}
-        error={fieldErrors.country_living_in}
-      />
-      {form.country_living_in ? (
-        <PlaceField
-          label="State"
-          value={form.state_living_in}
-          list={placesWithCurrent(states.places, original.state_living_in)}
-          loading={states.loading}
-          onSelect={value => {
-            setForm(current => withState(current, value));
-            clear('state_living_in', 'city_living_in');
+      <View style={styles.card}>
+        <AppSelect
+          label="Country"
+          value={form.country_living_in}
+          options={withCurrent(
+            countries.map(c => c.name),
+            original.country_living_in,
+          )}
+          onChange={value => {
+            setForm(current => withCountry(current, value));
+            clear('country_living_in', 'state_living_in', 'city_living_in');
           }}
-          onType={value => {
-            setForm(current => withState(current, value));
-            clear('state_living_in', 'city_living_in');
-          }}
-          error={fieldErrors.state_living_in}
+          error={fieldErrors.country_living_in}
         />
-      ) : null}
-      {form.state_living_in ? (
-        <PlaceField
-          label="City"
-          value={form.city_living_in}
-          list={
-            stateId
-              ? placesWithCurrent(cities.places, original.city_living_in)
-              : []
-          }
-          loading={states.loading || cities.loading}
-          onSelect={setField('city_living_in')}
-          onType={setField('city_living_in')}
-          error={fieldErrors.city_living_in}
+        {form.country_living_in ? (
+          <PlaceField
+            label="State"
+            value={form.state_living_in}
+            list={placesWithCurrent(states.places, original.state_living_in)}
+            loading={states.loading}
+            onSelect={value => {
+              setForm(current => withState(current, value));
+              clear('state_living_in', 'city_living_in');
+            }}
+            onType={value => {
+              setForm(current => withState(current, value));
+              clear('state_living_in', 'city_living_in');
+            }}
+            error={fieldErrors.state_living_in}
+          />
+        ) : null}
+        {form.state_living_in ? (
+          <PlaceField
+            label="City"
+            value={form.city_living_in}
+            list={
+              stateId
+                ? placesWithCurrent(cities.places, original.city_living_in)
+                : []
+            }
+            loading={states.loading || cities.loading}
+            onSelect={setField('city_living_in')}
+            onType={setField('city_living_in')}
+            error={fieldErrors.city_living_in}
+          />
+        ) : null}
+        <AppTextInput
+          label="Residential Address"
+          value={form.address_living_in}
+          onChangeText={setField('address_living_in')}
+          placeholder="Enter your address"
+          maxLength={1000}
+          multiline
+          textAlignVertical="top"
+          editable={!saving}
+          error={fieldErrors.address_living_in}
         />
-      ) : null}
-      <AppTextInput
-        label="Residential Address"
-        value={form.address_living_in}
-        onChangeText={setField('address_living_in')}
-        placeholder="Enter your address"
-        maxLength={1000}
-        multiline
-        textAlignVertical="top"
-        editable={!saving}
-        error={fieldErrors.address_living_in}
-      />
-      <AppTextInput
-        label="Native Place"
-        value={form.native_place}
-        onChangeText={setField('native_place')}
-        placeholder="e.g. Palampur"
-        autoCapitalize="words"
-        maxLength={255}
-        editable={!saving}
-        error={fieldErrors.native_place}
-      />
-
+        <AppTextInput
+          label="Native Place"
+          value={form.native_place}
+          onChangeText={setField('native_place')}
+          placeholder="e.g. Palampur"
+          autoCapitalize="words"
+          maxLength={255}
+          editable={!saving}
+          error={fieldErrors.native_place}
+        />
+      </View>
       {error ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
           {error}
@@ -284,5 +287,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retry: { minHeight: 44, justifyContent: 'center' },
-  button: { marginTop: spacing.lg },
+  // The fields sit in cards (cardStyle, with its shadow). The cards' own gap
+  // is dropped: each field already has its margin.
+  card: {
+    ...cardStyle,
+    gap: 0,
+    paddingBottom: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  button: { marginTop: spacing.sm },
 });

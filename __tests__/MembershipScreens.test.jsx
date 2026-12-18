@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, ScrollView } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -132,15 +132,62 @@ describe('MembershipScreen', () => {
 
     expect(getCurrentMember).toHaveBeenCalledTimes(1);
     expect(text).toContain('Gold');
-    expect(text).toContain('Active');
+    expect(text).toContain('ACTIVE');
     expect(text).toContain('1 Oct 2026');
     expect(text).toContain('31 Dec 2026');
+    expect(text).toContain('Days remaining');
     expect(text).toContain('19 days');
+    expect(text).not.toContain('Membership expires');
     expect(text).toContain('Gold 90');
-    expect(text).toContain('₹1,999 · Activated 1 Oct 2026');
+    expect(text).toContain('₹1,999');
+    expect(text).toContain('Activated 1 Oct 2026');
 
     await screen.press('View Membership Plans');
     expect(mockNavigate).toHaveBeenCalledWith('MembershipPlans');
+  });
+
+  test('7 days or fewer left shows a note; an expired plan is INACTIVE', async () => {
+    getCurrentMember.mockResolvedValue({
+      ...mockUser,
+      membership_days_remaining: 5,
+    });
+    let screen = await render(<MembershipScreen />);
+    expect(screen.texts()).toContain('Membership expires in 5 days.');
+    expect(screen.texts()).toContain('ACTIVE');
+    expect(screen.texts()).not.toContain('INACTIVE');
+    act(() => mounted.unmount());
+
+    getCurrentMember.mockResolvedValue({
+      ...mockUser,
+      membership_days_remaining: -3,
+    });
+    screen = await render(<MembershipScreen />);
+    expect(screen.texts()).toContain('INACTIVE');
+    expect(screen.texts()).toContain('Expired');
+    expect(screen.texts()).not.toContain('Membership expires');
+  });
+
+  test("the plan shows its tier's icon; no plan shows the crown", async () => {
+    // The lucide mock draws each icon as a component named after it.
+    const icons = screen =>
+      screen.root
+        .findAll(n => typeof n.type === 'function' && n.type.displayName)
+        .map(n => n.type.displayName);
+
+    getCurrentMember.mockResolvedValue({ ...mockUser, plan_name: 'Premium+' });
+    let screen = await render(<MembershipScreen />);
+    expect(icons(screen)).toContain('Gem');
+    expect(icons(screen)).not.toContain('Crown');
+    act(() => mounted.unmount());
+
+    getCurrentMember.mockResolvedValue({
+      ...mockUser,
+      plan_id: '0',
+      plan_name: null,
+    });
+    screen = await render(<MembershipScreen />);
+    expect(icons(screen)).toContain('Crown');
+    expect(icons(screen)).not.toContain('Gem');
   });
 
   test('a failed profile read keeps the session details and offers Retry', async () => {
@@ -190,14 +237,38 @@ describe('MembershipScreen', () => {
 });
 
 describe('MembershipPlansScreen', () => {
-  test('opening a type loads its plans once and shows them', async () => {
+  test('selecting a type tile loads its plans once and shows them', async () => {
     const screen = await render(<MembershipPlansScreen />);
+    const tile = name => screen.find(name)[0];
     expect(screen.texts()).toContain('Premium');
+    expect(screen.texts()).toContain(
+      'Choose a membership type to see its plans.',
+    );
     expect(screen.texts()).not.toContain('Best for families');
     expect(screen.texts()).not.toContain('Gold 90');
+    expect(tile('Premium').props.accessibilityState).toEqual({
+      selected: false,
+    });
 
     await screen.press('Premium');
     expect(getMembershipPlans).toHaveBeenCalledWith(1);
+    expect(tile('Premium').props.accessibilityState).toEqual({
+      selected: true,
+    });
+    expect(tile('Basic').props.accessibilityState).toEqual({
+      selected: false,
+    });
+    expect(screen.texts()).not.toContain('Choose a membership type');
+    const checks = () =>
+      screen.root.findAll(
+        n => n.type === 'View' && n.props.testID === 'selected-check',
+      );
+    expect(checks()).toHaveLength(1);
+    expect(
+      tile('Premium').findAll(
+        n => n.type === 'View' && n.props.testID === 'selected-check',
+      ),
+    ).toHaveLength(1);
     const text = screen.texts();
     // In order: description, services (each its own Text after a heading),
     // the plan card, then the terms as sentences.
@@ -215,8 +286,75 @@ describe('MembershipPlansScreen', () => {
     await screen.press('Premium');
     expect(screen.texts()).not.toContain('₹2,000');
     expect(screen.texts()).not.toContain('Best for families');
+    expect(screen.texts()).toContain(
+      'Choose a membership type to see its plans.',
+    );
+    expect(
+      screen.root.findAll(
+        n => n.type === 'View' && n.props.testID === 'selected-check',
+      ),
+    ).toHaveLength(0);
     await screen.press('Premium');
     expect(getMembershipPlans).toHaveBeenCalledTimes(1);
+  });
+
+  test('selecting a type scrolls to its card, once', async () => {
+    const screen = await render(<MembershipPlansScreen />);
+    // The details card calls the ScrollView's scrollTo through its ref.
+    const details = () =>
+      screen.root.findAll(
+        n =>
+          typeof n.props.onLayout === 'function' &&
+          n.findAll(
+            t => t.type === 'Text' && t.props.children === 'More contacts',
+          ).length > 0,
+      )[0];
+    const scrollTo = jest
+      .spyOn(ScrollView.prototype, 'scrollTo')
+      .mockImplementation(() => {});
+
+    await screen.press('Premium');
+    act(() =>
+      details().props.onLayout({ nativeEvent: { layout: { y: 900 } } }),
+    );
+    expect(scrollTo).toHaveBeenCalledWith({ y: 888, animated: true });
+
+    // A second layout (e.g. the plans arriving) does not scroll again.
+    act(() =>
+      details().props.onLayout({ nativeEvent: { layout: { y: 900 } } }),
+    );
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    scrollTo.mockRestore();
+  });
+
+  test('each tier tile has its own icon', async () => {
+    getMemberships.mockResolvedValueOnce(
+      ['Premium Plus', 'Free', 'Gold Club', 'Premium', 'Normal'].map(
+        (name, id) => ({ id: id + 1, name }),
+      ),
+    );
+    const screen = await render(<MembershipPlansScreen />);
+    // The lucide mock draws each icon as a component named after it.
+    const iconOf = name =>
+      screen
+        .find(name)[0]
+        .findAll(n => typeof n.type === 'function' && n.type.displayName)
+        .map(n => n.type.displayName)
+        .find(icon => icon !== 'View');
+    expect(iconOf('Free')).toBe('Ticket');
+    expect(iconOf('Normal')).toBe('Award');
+    expect(iconOf('Premium')).toBe('Crown');
+    expect(iconOf('Premium + Membership')).toBe('Gem');
+    expect(iconOf('Gold Club')).toBe('Crown');
+
+    // The selected type's card shows the same icon before its name.
+    await screen.press('Premium + Membership');
+    const cardTitle = screen.root.find(
+      n =>
+        n.props.title === 'Premium + Membership' &&
+        typeof n.props.icon === 'function',
+    );
+    expect(cardTitle.props.icon.displayName).toBe('Gem');
   });
 
   test('Buy says buying a membership is not available yet', async () => {
@@ -286,6 +424,12 @@ describe('MembershipPlansScreen', () => {
       });
       const screen = await render(<MembershipPlansScreen />);
       expect(screen.texts()).toContain('Need Help Choosing?');
+      const helpTitle = screen.root.find(
+        n =>
+          n.props.title === 'Need Help Choosing?' &&
+          typeof n.props.icon === 'function',
+      );
+      expect(helpTitle.props.icon.displayName).toBe('LifeBuoy');
 
       await screen.press('Request a Callback');
       expect(Alert.alert).toHaveBeenLastCalledWith(

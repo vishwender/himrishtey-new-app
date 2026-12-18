@@ -13,7 +13,14 @@ import { Circle, CircleCheck, Eye, EyeOff } from 'lucide-react-native';
 import { getProfileVisibility, setProfileHidden } from '../../api/accountApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
-import { colors, iconColor, radius, spacing, typography } from '../../theme';
+import {
+  colors,
+  iconColor,
+  radius,
+  shadows,
+  spacing,
+  typography,
+} from '../../theme';
 import { visibilityStatus } from './profileVisibility';
 
 const OPTIONS = [
@@ -265,6 +272,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadows.card,
   },
   status: {
     ...typography.heading,
@@ -283,6 +291,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadows.card,
   },
   optionSelected: { borderColor: colors.primary },
   optionPressed: { backgroundColor: colors.primarySoft },

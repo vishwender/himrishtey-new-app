@@ -98,7 +98,7 @@ export const ACCOUNT_SECTIONS = [
       },
       {
         key: 'plans',
-        icon: 'crown',
+        icon: 'layers',
         title: 'Membership Plans',
         subtitle: 'Explore and buy membership plans',
         route: 'MembershipPlans',

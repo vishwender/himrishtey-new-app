@@ -3,4 +3,6 @@
     <color name="splash_background">#fffaf9</color>
     <!-- App icon background: brand.page as well. -->
     <color name="ic_launcher_background">#fffaf9</color>
+    <!-- Notification small icon tint: brand.primary (crimson). -->
+    <color name="notification_color">#b92c3d</color>
 </resources>

@@ -11,6 +11,7 @@ import {
 import AppButton from '../../../components/AppButton';
 import BorderBand from '../../../components/BorderBand';
 import Screen from '../../../components/Screen';
+import { cardStyle } from '../../../components/profile/ProfileSectionCard';
 import { colors, radius, spacing, typography } from '../../../theme';
 import PhotoStep from './PhotoStep';
 import { initialForm, stepPayload, validateStep } from './signupForm';
@@ -224,21 +225,23 @@ export default function SignUpScreen({ navigation }) {
       </Text>
       <Text style={styles.subtitle}>{subtitle}</Text>
 
-      {step === PHOTO_STEP ? (
-        <PhotoStep
-          photo={photo}
-          onChange={p => {
-            setPhoto(p);
-            setError('');
-            setErrors({});
-          }}
-          error={errors.photo}
-        />
-      ) : (
-        <Component form={form} set={set} errors={errors} options={options} />
-      )}
+      <View style={styles.card}>
+        {step === PHOTO_STEP ? (
+          <PhotoStep
+            photo={photo}
+            onChange={p => {
+              setPhoto(p);
+              setError('');
+              setErrors({});
+            }}
+            error={errors.photo}
+          />
+        ) : (
+          <Component form={form} set={set} errors={errors} options={options} />
+        )}
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+      </View>
 
       <AppButton
         title={
@@ -290,5 +293,14 @@ const styles = StyleSheet.create({
   },
   profileId: { ...typography.label, color: colors.primary },
   error: { ...typography.label, color: colors.error, marginBottom: spacing.md },
+  // The step's fields (or photo) and the form error are one card with the
+  // soft shadow; the buttons sit below it. Its own gap is dropped: each field
+  // already has its margin.
+  card: {
+    ...cardStyle,
+    gap: 0,
+    paddingBottom: spacing.xs,
+    marginBottom: spacing.lg,
+  },
   back: { marginTop: spacing.md },
 });

@@ -33,6 +33,7 @@ import {
   iconColor,
   iconTone,
   radius,
+  shadows,
   spacing,
   typography,
 } from '../../theme';
@@ -398,7 +399,7 @@ export default function MyPhotosScreen() {
         ) : (
           <View style={styles.grid}>
             {photos.map((photo, index) => (
-              <View key={photo.id} style={styles.tile}>
+              <View key={photo.id} style={[styles.tile, styles.photoTile]}>
                 <PhotoImage
                   photo={photo.photo}
                   label={`Photo ${index + 1}`}
@@ -553,6 +554,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadows.card,
   },
   mainPhoto: {
     width: 200,
@@ -593,6 +595,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.surfaceSoft,
   },
+  // Photo tiles only: the dashed Add Photo tile is an empty slot, and it
+  // fades when pressed, which would show the shadow through it.
+  photoTile: { ...shadows.card },
   tileFooter: {
     position: 'absolute',
     left: 0,

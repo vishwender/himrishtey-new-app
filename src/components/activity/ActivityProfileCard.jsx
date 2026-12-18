@@ -15,6 +15,7 @@ import {
   iconColor,
   iconTone,
   radius,
+  shadows,
   spacing,
   typography,
 } from '../../theme';
@@ -140,11 +141,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 1,
-    shadowRadius: 12,
-    elevation: 2,
+    ...shadows.card,
   },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.lg },
   photo: {

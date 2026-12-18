@@ -12,7 +12,14 @@ import {
   memberAge,
   memberLocation,
 } from '../../screens/home/discoverFeed';
-import { colors, iconColor, radius, spacing, typography } from '../../theme';
+import {
+  colors,
+  iconColor,
+  radius,
+  shadows,
+  spacing,
+  typography,
+} from '../../theme';
 import MemberActionButtons from './MemberActionButtons';
 import { memberActionState } from './memberActions';
 import MemberPlaceholder from '../MemberPlaceholder';
@@ -188,9 +195,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     overflow: 'hidden',
     backgroundColor: colors.surfaceSoft,
+    // On Android overflow: 'hidden' does not clip the card's own shadow (on
+    // iOS it would: wrap the card if iOS is ever built).
+    ...shadows.card,
   },
-  // Without a height (Search results): a portrait card.
-  cardRatio: { aspectRatio: 3 / 4 },
+  // Without a height (Search results): a portrait card. The width is set,
+  // as with aspectRatio alone Yoga made the card 12 dp narrower than the
+  // list, leaving it off centre.
+  cardRatio: { width: '100%', aspectRatio: 3 / 4 },
   photo: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',

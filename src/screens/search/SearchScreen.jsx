@@ -10,7 +10,18 @@ import {
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Hash, Search, SlidersHorizontal } from 'lucide-react-native';
+import {
+  GraduationCap,
+  Hash,
+  IdCard,
+  Leaf,
+  MapPin,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  User,
+  Users,
+} from 'lucide-react-native';
 
 import { getMemberProfile } from '../../api/memberApi';
 import {
@@ -25,13 +36,18 @@ import AppSelect from '../../components/AppSelect';
 import AppTextInput from '../../components/AppTextInput';
 import Screen from '../../components/Screen';
 import MemberCard from '../../components/home/MemberCard';
+import { cardStyle } from '../../components/profile/ProfileSectionCard';
+import SectionTitle from '../../components/profile/SectionTitle';
 import useMemberActions from '../../hooks/useMemberActions';
 import usePlaces from '../../hooks/usePlaces';
 import { colors, radius, spacing, typography } from '../../theme';
 import { ownMaritalStatuses } from '../auth/signup/signupForm';
 import { memberKey, mergeProfiles } from '../home/discoverFeed';
 import {
+  FAMILY_STATUSES,
+  FAMILY_TYPES,
   INITIAL_FILTERS,
+  JOB_LOCATION_MAX,
   MODES,
   YES_NO,
   ageOptions,
@@ -79,6 +95,10 @@ export default function SearchScreen() {
   const lastSearchRef = useRef(null); // {mode, params}
   const pageBusyRef = useRef(false);
   const alive = useRef(true);
+  const listRef = useRef(null);
+  // Set by a new search: once its results heading is laid out, the list
+  // scrolls to it.
+  const scrollPendingRef = useRef(false);
 
   const states = usePlaces(
     getStates,
@@ -154,6 +174,7 @@ export default function SearchScreen() {
     requestRef.current += 1;
     pageBusyRef.current = false;
     lastSearchRef.current = null;
+    scrollPendingRef.current = false;
     setMode(next);
     setResults(null);
     setErrors({});
@@ -197,6 +218,7 @@ export default function SearchScreen() {
       if (kind === 'more') {
         setMoreError(err?.message || 'Unable to load more profiles.');
       } else {
+        scrollPendingRef.current = false;
         const fields = err?.fieldErrors || {};
         const firstOf = key =>
           fields[key] ? [].concat(fields[key])[0] : undefined;
@@ -250,7 +272,7 @@ export default function SearchScreen() {
       findProfile();
       return;
     }
-    const found = validateSearch(mode, filters);
+    const found = validateSearch(mode, filters, options?.annual_incomes || []);
     const { form, ...fieldErrors } = found;
     setErrors(fieldErrors);
     setFormError(form || '');
@@ -259,6 +281,7 @@ export default function SearchScreen() {
     }
     const search = { mode, params: searchParams(mode, filters) };
     lastSearchRef.current = search;
+    scrollPendingRef.current = true;
     runPage(search, 1, 'new');
   };
 
@@ -291,20 +314,22 @@ export default function SearchScreen() {
   const renderFilters = () => {
     if (mode === 'profile') {
       return (
-        <AppTextInput
-          label="Profile ID"
-          value={profileId}
-          onChangeText={value => {
-            setProfileId(value);
-            setErrors({});
-          }}
-          placeholder="e.g. HIM12345"
-          autoCapitalize="characters"
-          autoCorrect={false}
-          returnKeyType="search"
-          onSubmitEditing={runSearch}
-          error={errors.profile_id}
-        />
+        <FilterSection title="Search by Profile ID" icon={IdCard}>
+          <AppTextInput
+            label="Profile ID"
+            value={profileId}
+            onChangeText={value => {
+              setProfileId(value);
+              setErrors({});
+            }}
+            placeholder="e.g. HIM12345"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            returnKeyType="search"
+            onSubmitEditing={runSearch}
+            error={errors.profile_id}
+          />
+        </FilterSection>
       );
     }
     if (!options) {
@@ -320,128 +345,173 @@ export default function SearchScreen() {
     const advanced = mode === 'advanced';
     return (
       <>
-        <Range
-          label="Age"
-          from={filters.age_from}
-          to={filters.age_to}
-          options={AGES}
-          onFrom={v => set('age_from', v)}
-          onTo={v => set('age_to', v)}
-          error={errors.age_to}
-        />
-        {advanced ? (
+        <FilterSection title="Basic Details" icon={User}>
           <Range
-            label="Height"
-            from={filters.height_from}
-            to={filters.height_to}
-            options={withNoFilter(options.heights)}
-            onFrom={v => set('height_from', v)}
-            onTo={v => set('height_to', v)}
-            error={errors.height_to}
+            label="Age"
+            from={filters.age_from}
+            to={filters.age_to}
+            options={AGES}
+            onFrom={v => set('age_from', v)}
+            onTo={v => set('age_to', v)}
+            error={errors.age_to}
           />
-        ) : null}
-        <AppSelect
-          label="Religion"
-          value={filters.religion}
-          options={withNoFilter(options.religions)}
-          onChange={chooseReligion}
-        />
-        <AppSelect
-          label="Caste"
-          value={filters.cast}
-          options={withNoFilter(casteOptions(options.castes, filters.religion))}
-          onChange={v => set('cast', v)}
-        />
-        <AppSelect
-          label="Marital status"
-          value={filters.marital_status}
-          options={withNoFilter(ownMaritalStatuses(options.marital_statuses))}
-          onChange={v => set('marital_status', v)}
-        />
+          {advanced ? (
+            <Range
+              label="Height"
+              from={filters.height_from}
+              to={filters.height_to}
+              options={withNoFilter(options.heights)}
+              onFrom={v => set('height_from', v)}
+              onTo={v => set('height_to', v)}
+              error={errors.height_to}
+            />
+          ) : null}
+          <AppSelect
+            label="Religion"
+            value={filters.religion}
+            options={withNoFilter(options.religions)}
+            onChange={chooseReligion}
+          />
+          <AppSelect
+            label="Caste"
+            value={filters.cast}
+            options={withNoFilter(
+              casteOptions(options.castes, filters.religion),
+            )}
+            onChange={v => set('cast', v)}
+          />
+          <AppSelect
+            label="Marital status"
+            value={filters.marital_status}
+            options={withNoFilter(ownMaritalStatuses(options.marital_statuses))}
+            onChange={v => set('marital_status', v)}
+          />
+        </FilterSection>
         {advanced ? (
           <>
-            <Text style={styles.section}>Community</Text>
-            <AppSelect
-              label="Mother tongue"
-              value={filters.mother_tongue}
-              options={withNoFilter(options.mother_tongues)}
-              onChange={v => set('mother_tongue', v)}
-            />
-            <AppSelect
-              label="Manglik"
-              value={filters.manglik}
-              options={withNoFilter(options.manglik)}
-              onChange={v => set('manglik', v)}
-            />
-            <Text style={styles.section}>Location</Text>
-            <AppSelect
-              label="Country"
-              value={filters.country_living_in}
-              options={withNoFilter(options.countries.map(c => c.name))}
-              onChange={chooseCountry}
-            />
-            {filters.country_id && (states.loading || states.places?.length) ? (
+            <FilterSection title="Community" icon={Sparkles}>
               <AppSelect
+                label="Mother tongue"
+                value={filters.mother_tongue}
+                options={withNoFilter(options.mother_tongues)}
+                onChange={v => set('mother_tongue', v)}
+              />
+              <AppSelect
+                label="Manglik"
+                value={filters.manglik}
+                options={withNoFilter(options.manglik)}
+                onChange={v => set('manglik', v)}
+              />
+            </FilterSection>
+            <FilterSection title="Location" icon={MapPin}>
+              <AppSelect
+                label="Country"
+                value={filters.country_living_in}
+                options={withNoFilter(options.countries.map(c => c.name))}
+                onChange={chooseCountry}
+              />
+              <PlaceSelect
                 label="State"
+                parent="country"
+                hasParent={Boolean(filters.country_id)}
+                list={states}
                 value={filters.state_living_in}
-                options={withNoFilter((states.places || []).map(s => s.name))}
                 onChange={chooseState}
-                disabled={states.loading}
-                placeholder={states.loading ? 'Loading...' : 'Select'}
               />
-            ) : null}
-            {filters.state_id && (cities.loading || cities.places?.length) ? (
-              <AppSelect
+              <PlaceSelect
                 label="City"
+                parent="state"
+                hasParent={Boolean(filters.state_id)}
+                list={cities}
                 value={filters.city_living_in}
-                options={withNoFilter((cities.places || []).map(c => c.name))}
                 onChange={v => set('city_living_in', v)}
-                disabled={cities.loading}
-                placeholder={cities.loading ? 'Loading...' : 'Select'}
               />
-            ) : null}
-            <Text style={styles.section}>Education & Career</Text>
-            <AppSelect
-              label="Education"
-              value={filters.education}
-              options={withNoFilter(options.educations)}
-              onChange={v => set('education', v)}
-            />
-            <AppSelect
-              label="Occupation"
-              value={filters.occupation}
-              options={withNoFilter(options.occupations)}
-              onChange={v => set('occupation', v)}
-            />
-            <AppSelect
-              label="Employed in"
-              value={filters.employed_in}
-              options={withNoFilter(options.employed_in)}
-              onChange={v => set('employed_in', v)}
-            />
-            <AppSelect
-              label="Annual income"
-              value={filters.annual_income}
-              options={withNoFilter(options.annual_incomes)}
-              onChange={v => set('annual_income', v)}
-            />
-            <Text style={styles.section}>Lifestyle</Text>
-            <AppSelect
-              label="Smoking"
-              value={filters.is_smoking}
-              options={withNoFilter(YES_NO)}
-              onChange={v => set('is_smoking', v)}
-            />
-            <AppSelect
-              label="Drinking"
-              value={filters.is_drinking}
-              options={withNoFilter(YES_NO)}
-              onChange={v => set('is_drinking', v)}
-            />
+            </FilterSection>
+            <FilterSection title="Education & Career" icon={GraduationCap}>
+              <AppSelect
+                label="Education"
+                value={filters.education}
+                options={withNoFilter(options.educations)}
+                onChange={v => set('education', v)}
+              />
+              <AppSelect
+                label="Occupation"
+                value={filters.occupation}
+                options={withNoFilter(options.occupations)}
+                onChange={v => set('occupation', v)}
+              />
+              <AppSelect
+                label="Employed in"
+                value={filters.employed_in}
+                options={withNoFilter(options.employed_in)}
+                onChange={v => set('employed_in', v)}
+              />
+              <AppTextInput
+                label="Job location"
+                value={filters.job_location}
+                onChangeText={v => set('job_location', v)}
+                placeholder="Any, e.g. Chandigarh"
+                maxLength={JOB_LOCATION_MAX}
+                autoCapitalize="words"
+                returnKeyType="search"
+                onSubmitEditing={runSearch}
+              />
+              <Range
+                label="Annual income"
+                from={filters.annual_income_from}
+                to={filters.annual_income_to}
+                options={withNoFilter(options.annual_incomes)}
+                onFrom={v => set('annual_income_from', v)}
+                onTo={v => set('annual_income_to', v)}
+                error={errors.annual_income_to}
+              />
+            </FilterSection>
+            <FilterSection title="Family" icon={Users}>
+              <AppSelect
+                label="Family type"
+                value={filters.family_type}
+                options={withNoFilter(FAMILY_TYPES)}
+                onChange={v => set('family_type', v)}
+              />
+              <AppSelect
+                label="Family status"
+                value={filters.family_status}
+                options={withNoFilter(FAMILY_STATUSES)}
+                onChange={v => set('family_status', v)}
+              />
+            </FilterSection>
+            <FilterSection title="Lifestyle" icon={Leaf}>
+              <AppSelect
+                label="Smoking"
+                value={filters.is_smoking}
+                options={withNoFilter(YES_NO)}
+                onChange={v => set('is_smoking', v)}
+              />
+              <AppSelect
+                label="Drinking"
+                value={filters.is_drinking}
+                options={withNoFilter(YES_NO)}
+                onChange={v => set('is_drinking', v)}
+              />
+            </FilterSection>
           </>
         ) : null}
       </>
     );
+  };
+
+  // The heading sits in the list's header, at the top of its content, so
+  // its y is its offset in the list.
+  const scrollToResults = event => {
+    if (!scrollPendingRef.current) {
+      return;
+    }
+    scrollPendingRef.current = false;
+    const y = event?.nativeEvent?.layout?.y ?? 0;
+    listRef.current?.scrollToOffset({
+      offset: Math.max(0, y - spacing.md),
+      animated: true,
+    });
   };
 
   const showResults = mode !== 'profile' && (results || loading);
@@ -463,7 +533,7 @@ export default function SearchScreen() {
         disabled={mode !== 'profile' && !options}
       />
       {showResults && results ? (
-        <View style={styles.resultsHeader}>
+        <View style={styles.resultsHeader} onLayout={scrollToResults}>
           <Text style={styles.resultsTitle}>Search Results</Text>
           <Text style={styles.muted}>{`${results.total} matches`}</Text>
         </View>
@@ -531,6 +601,7 @@ export default function SearchScreen() {
         })}
       </View>
       <FlatList
+        ref={listRef}
         data={members}
         keyExtractor={(item, index) => memberKey(item) || String(index)}
         renderItem={({ item }) => (
@@ -601,6 +672,44 @@ function Range({ label, from, to, options, onFrom, onTo, error }) {
   );
 }
 
+// One group of filters: a card with its title and icon (as on the profile
+// screens), so each section stands apart.
+function FilterSection({ title, icon, children }) {
+  return (
+    <View style={styles.card}>
+      <SectionTitle title={title} icon={icon} style={styles.cardTitle} />
+      {children}
+    </View>
+  );
+}
+
+// State or City: always shown, greyed out with a hint until its parent
+// (country or state) is picked and its list has loaded.
+function PlaceSelect({ label, parent, hasParent, list, value, onChange }) {
+  const names = (list.places || []).map(place => place.name);
+  const noun = label === 'State' ? 'states' : 'cities';
+  let hint = null;
+  if (!hasParent) {
+    hint = `Choose a ${parent} first`;
+  } else if (list.loading || list.places === null) {
+    hint = 'Loading...';
+  } else if (list.failed) {
+    hint = `Unable to load ${noun}`;
+  } else if (!names.length) {
+    hint = `No ${noun} listed`;
+  }
+  return (
+    <AppSelect
+      label={label}
+      value={hint ? '' : value}
+      options={hint ? [] : withNoFilter(names)}
+      onChange={onChange}
+      disabled={Boolean(hint)}
+      placeholder={hint || 'Select'}
+    />
+  );
+}
+
 // Layout only: the visual design is still to come.
 const styles = StyleSheet.create({
   screen: { padding: 0 },
@@ -630,12 +739,13 @@ const styles = StyleSheet.create({
   label: { ...typography.label, color: colors.text, marginBottom: spacing.xs },
   row: { flexDirection: 'row', gap: spacing.sm },
   half: { flex: 1 },
-  section: {
-    ...typography.heading,
-    color: colors.heading,
-    marginTop: spacing.sm,
-    marginBottom: spacing.md,
+  card: {
+    ...cardStyle,
+    gap: 0,
+    paddingBottom: spacing.xs,
+    marginBottom: spacing.lg,
   },
+  cardTitle: { marginBottom: spacing.md },
   resultsHeader: {
     flexDirection: 'row',
     alignItems: 'baseline',

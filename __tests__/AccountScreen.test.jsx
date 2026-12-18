@@ -126,6 +126,19 @@ test('every row opens its screen', async () => {
   expect(mockNavigate).toHaveBeenCalledTimes(6);
 });
 
+test("My Membership shows the plan's tier icon; Membership Plans has layers", async () => {
+  getCurrentMember.mockResolvedValue({ ...fresh, plan_name: 'Premium+' });
+  const screen = await render();
+  // The lucide mock names each icon component after the icon.
+  const rowIcon = title =>
+    screen.root.find(
+      n => n.props.title === title && typeof n.props.icon === 'function',
+    ).props.icon.displayName;
+
+  expect(rowIcon('My Membership')).toBe('Gem');
+  expect(rowIcon('Membership Plans')).toBe('Layers');
+});
+
 test('View My Profile opens My Profile', async () => {
   const screen = await render();
   const button = screen.root.find(

@@ -1,11 +1,24 @@
 package com.himrishtey.newapp
 
+import android.os.Bundle
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
+import com.swmansion.rnscreens.fragment.restoration.RNScreensFragmentFactory
 
 class MainActivity : ReactActivity() {
+
+  /**
+   * react-native-screens' required setup: when Android restores the app after
+   * its process was killed (reopened from recent apps, or a notification
+   * tapped), the screens' fragments are recreated through this factory
+   * instead of crashing ("Unable to instantiate fragment ScreenStackFragment").
+   */
+  override fun onCreate(savedInstanceState: Bundle?) {
+    supportFragmentManager.fragmentFactory = RNScreensFragmentFactory()
+    super.onCreate(savedInstanceState)
+  }
 
   /**
    * Returns the name of the main component registered from JavaScript. This is used to schedule

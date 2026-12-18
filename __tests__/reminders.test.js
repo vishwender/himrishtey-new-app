@@ -8,6 +8,7 @@ test('low wallet below ₹10', () => {
       message:
         'Your balance is ₹9.50. Add money to keep using wallet services.',
       route: 'Wallet',
+      icon: 'wallet',
     },
   ]);
   expect(buildReminders({ balance: 10 }, null)).toEqual([]);
@@ -26,6 +27,7 @@ test('membership expiring within 7 days', () => {
       message:
         'Your membership expires in 3 days. Renew to keep your benefits.',
       route: 'Membership',
+      icon: 'calendarClock',
     },
   ]);
   expect(buildReminders(null, member(1))[0].message).toContain('in 1 day.');

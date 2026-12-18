@@ -16,7 +16,6 @@ import {
   Bell,
   ChevronDown,
   ChevronRight,
-  Crown,
   LifeBuoy,
   LogOut,
   Settings,
@@ -29,6 +28,7 @@ import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import { accountStatus, planLabel } from '../screens/home/discoverFeed';
 import { formatMoney } from '../screens/wallet/walletFeed';
+import { tierIcon } from '../screens/membership/tierIcon';
 import { getAccountStatus } from '../api/accountApi';
 import {
   brand,
@@ -77,6 +77,8 @@ export default function AppHeader({ variant = 'compact', title }) {
   const accountCheck = useRef(0);
   const memberId = user?.id;
   const status = accountStatus(account);
+  // The plan's tier icon, as on the Membership screens (a crown without one).
+  const PlanIcon = tierIcon(user?.plan_name);
 
   useEffect(() => {
     const current = ++accountCheck.current;
@@ -255,7 +257,7 @@ export default function AppHeader({ variant = 'compact', title }) {
             )}, ${status.text.toLowerCase()}`}
             accessibilityHint="Opens your membership"
           >
-            <Crown size={20} color={iconColor(Crown)} />
+            <PlanIcon size={20} color={iconColor(PlanIcon)} />
             <Text style={[styles.value, styles.fill]} numberOfLines={1}>
               {planLabel(user)}
             </Text>

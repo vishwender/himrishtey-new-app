@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Keyboard, StyleSheet, Text } from 'react-native';
+import { Alert, Keyboard, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { KeyRound, Lock } from 'lucide-react-native';
 
@@ -7,6 +7,7 @@ import { changePassword } from '../../api/accountApi';
 import AppButton from '../../components/AppButton';
 import AppTextInput from '../../components/AppTextInput';
 import Screen from '../../components/Screen';
+import { cardStyle } from '../../components/profile/ProfileSectionCard';
 import { colors, spacing, typography } from '../../theme';
 import { MIN_PASSWORD_LENGTH } from '../auth/signup/signupForm';
 import { firstFieldErrors } from '../profile/edit/editProfileForm';
@@ -17,7 +18,8 @@ import { EMPTY_PASSWORDS, validatePasswordChange } from './changePassword';
 // PUT change-password. Errors go under their field: the API's field errors,
 // and a 422 without any (the wrong current password) under Current
 // Password. On success the fields clear, the API's message is shown and OK
-// goes back. Other sessions stay signed in.
+// goes back. Other sessions stay signed in. The three fields sit in one
+// card (cardStyle, with its shadow), the button below it.
 export default function ChangePasswordScreen() {
   const navigation = useNavigation();
   const [form, setForm] = useState(EMPTY_PASSWORDS);
@@ -97,42 +99,44 @@ export default function ChangePasswordScreen() {
         Update your password to keep your account secure.
       </Text>
 
-      <AppTextInput
-        label="Current Password"
-        placeholder="Enter your current password"
-        icon={KeyRound}
-        value={form.current_password}
-        onChangeText={setField('current_password')}
-        secureTextEntry
-        textContentType="password"
-        autoComplete="current-password"
-        editable={!saving}
-        error={fieldErrors.current_password}
-      />
-      <AppTextInput
-        label="New Password"
-        placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
-        icon={Lock}
-        value={form.new_password}
-        onChangeText={setField('new_password')}
-        secureTextEntry
-        textContentType="newPassword"
-        autoComplete="new-password"
-        editable={!saving}
-        error={fieldErrors.new_password}
-      />
-      <AppTextInput
-        label="Confirm New Password"
-        placeholder="Re-enter your new password"
-        icon={Lock}
-        value={form.new_password_confirmation}
-        onChangeText={setField('new_password_confirmation')}
-        secureTextEntry
-        textContentType="newPassword"
-        editable={!saving}
-        error={fieldErrors.new_password_confirmation}
-        onSubmitEditing={save}
-      />
+      <View style={styles.card}>
+        <AppTextInput
+          label="Current Password"
+          placeholder="Enter your current password"
+          icon={KeyRound}
+          value={form.current_password}
+          onChangeText={setField('current_password')}
+          secureTextEntry
+          textContentType="password"
+          autoComplete="current-password"
+          editable={!saving}
+          error={fieldErrors.current_password}
+        />
+        <AppTextInput
+          label="New Password"
+          placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+          icon={Lock}
+          value={form.new_password}
+          onChangeText={setField('new_password')}
+          secureTextEntry
+          textContentType="newPassword"
+          autoComplete="new-password"
+          editable={!saving}
+          error={fieldErrors.new_password}
+        />
+        <AppTextInput
+          label="Confirm New Password"
+          placeholder="Re-enter your new password"
+          icon={Lock}
+          value={form.new_password_confirmation}
+          onChangeText={setField('new_password_confirmation')}
+          secureTextEntry
+          textContentType="newPassword"
+          editable={!saving}
+          error={fieldErrors.new_password_confirmation}
+          onSubmitEditing={save}
+        />
+      </View>
 
       {error ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
@@ -158,6 +162,13 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: spacing.xs,
     marginBottom: spacing.lg,
+  },
+  // The card's own gap is dropped: each field already has its margin.
+  card: {
+    ...cardStyle,
+    gap: 0,
+    paddingBottom: spacing.xs,
+    marginBottom: spacing.md,
   },
   error: {
     ...typography.body,

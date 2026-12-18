@@ -114,6 +114,7 @@ jest.mock('@notifee/react-native', () => ({
     displayNotification: jest.fn(async () => 'notification-id'),
     onForegroundEvent: jest.fn(() => () => {}),
     onBackgroundEvent: jest.fn(),
+    getInitialNotification: jest.fn(async () => null),
   },
   AndroidImportance: { HIGH: 4 },
   EventType: { DISMISSED: 0, PRESS: 1 },

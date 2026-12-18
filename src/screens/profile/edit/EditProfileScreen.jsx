@@ -24,7 +24,7 @@ import Screen from '../../../components/Screen';
 import CompletionBar from '../../../components/CompletionBar';
 import AccountRow from '../../../components/account/AccountRow';
 import { useAuth } from '../../../context/AuthContext';
-import { colors, radius, spacing, typography } from '../../../theme';
+import { colors, radius, shadows, spacing, typography } from '../../../theme';
 import { completionPercent } from '../../account/accountView';
 import {
   EDIT_SECTIONS,
@@ -209,6 +209,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadows.card,
   },
   // The completion card stands out with the soft crimson tint (as the
   // Account tab's profile card).

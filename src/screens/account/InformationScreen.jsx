@@ -11,7 +11,7 @@ import {
 import { getInformationPage } from '../../api/informationApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
-import { colors, radius, spacing, typography } from '../../theme';
+import { colors, radius, shadows, spacing, typography } from '../../theme';
 import { membershipDate } from '../membership/membershipFeed';
 import { informationPage } from './information';
 
@@ -151,6 +151,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadows.card,
   },
   body: { ...typography.body, color: colors.text },
   // Body size in the semibold font (Android needs the weight's own file).

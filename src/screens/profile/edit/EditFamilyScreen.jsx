@@ -6,8 +6,10 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { HeartHandshake, Info, Users, UsersRound } from 'lucide-react-native';
 
 import { getCurrentMember } from '../../../api/authApi';
 import { updateFamilyProfile } from '../../../api/profileApi';
@@ -16,6 +18,8 @@ import AppChipGroup from '../../../components/AppChipGroup';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
 import Screen from '../../../components/Screen';
+import { cardStyle } from '../../../components/profile/ProfileSectionCard';
+import SectionTitle from '../../../components/profile/SectionTitle';
 import { useAuth } from '../../../context/AuthContext';
 import { colors, spacing, typography } from '../../../theme';
 import {
@@ -190,74 +194,87 @@ export default function EditFamilyScreen() {
       </Text>
       <Text style={styles.muted}>Your parents and family background.</Text>
 
-      <Text style={styles.group} accessibilityRole="header">
-        Family
-      </Text>
-      <AppChipGroup
-        label="Family Type"
-        value={form.family_type}
-        options={withCurrent(FAMILY_TYPES, original.family_type)}
-        onChange={setField('family_type')}
-        error={fieldErrors.family_type}
-      />
-      <AppChipGroup
-        label="Family Status"
-        value={form.family_status}
-        options={withCurrent(FAMILY_STATUSES, original.family_status)}
-        onChange={setField('family_status')}
-        error={fieldErrors.family_status}
-      />
-      {text('family_income', 'Family Income', {
-        placeholder: 'e.g. 10 Lakh',
-        maxLength: 100,
-      })}
+      <View style={styles.card}>
+        <SectionTitle title="Family" icon={Users} style={styles.cardTitle} />
+        <AppChipGroup
+          label="Family Type"
+          value={form.family_type}
+          options={withCurrent(FAMILY_TYPES, original.family_type)}
+          onChange={setField('family_type')}
+          error={fieldErrors.family_type}
+        />
+        <AppChipGroup
+          label="Family Status"
+          value={form.family_status}
+          options={withCurrent(FAMILY_STATUSES, original.family_status)}
+          onChange={setField('family_status')}
+          error={fieldErrors.family_status}
+        />
+        {text('family_income', 'Family Income', {
+          placeholder: 'e.g. 10 Lakh',
+          maxLength: 100,
+        })}
+      </View>
 
-      <Text style={styles.group} accessibilityRole="header">
-        Parents
-      </Text>
-      {text('father_name', "Father's Name", { autoCapitalize: 'words' })}
-      {text('father_occupation', "Father's Occupation")}
-      {text('mother_name', "Mother's Name", { autoCapitalize: 'words' })}
-      {text('mother_occupation', "Mother's Occupation")}
+      <View style={styles.card}>
+        <SectionTitle
+          title="Parents"
+          icon={HeartHandshake}
+          style={styles.cardTitle}
+        />
+        {text('father_name', "Father's Name", { autoCapitalize: 'words' })}
+        {text('father_occupation', "Father's Occupation")}
+        {text('mother_name', "Mother's Name", { autoCapitalize: 'words' })}
+        {text('mother_occupation', "Mother's Occupation")}
+      </View>
 
-      <Text style={styles.group} accessibilityRole="header">
-        Siblings
-      </Text>
-      {SIBLING_FIELDS.map(
-        ([totalKey, totalLabel, marriedKey, marriedLabel]) => (
-          <React.Fragment key={totalKey}>
-            <AppSelect
-              label={totalLabel}
-              value={form[totalKey]}
-              options={withCurrent(SIBLING_COUNTS, original[totalKey])}
-              onChange={value => {
-                setForm(current => withSiblingTotal(current, totalKey, value));
-                clear(totalKey, marriedKey);
-              }}
-              error={fieldErrors[totalKey]}
-            />
-            <AppSelect
-              label={marriedLabel}
-              value={form[marriedKey]}
-              options={marriedChoices(form[totalKey], form[marriedKey])}
-              disabled={form[totalKey] === '0'}
-              onChange={setField(marriedKey)}
-              error={fieldErrors[marriedKey]}
-            />
-          </React.Fragment>
-        ),
-      )}
+      <View style={styles.card}>
+        <SectionTitle
+          title="Siblings"
+          icon={UsersRound}
+          style={styles.cardTitle}
+        />
+        {SIBLING_FIELDS.map(
+          ([totalKey, totalLabel, marriedKey, marriedLabel]) => (
+            <React.Fragment key={totalKey}>
+              <AppSelect
+                label={totalLabel}
+                value={form[totalKey]}
+                options={withCurrent(SIBLING_COUNTS, original[totalKey])}
+                onChange={value => {
+                  setForm(current =>
+                    withSiblingTotal(current, totalKey, value),
+                  );
+                  clear(totalKey, marriedKey);
+                }}
+                error={fieldErrors[totalKey]}
+              />
+              <AppSelect
+                label={marriedLabel}
+                value={form[marriedKey]}
+                options={marriedChoices(form[totalKey], form[marriedKey])}
+                disabled={form[totalKey] === '0'}
+                onChange={setField(marriedKey)}
+                error={fieldErrors[marriedKey]}
+              />
+            </React.Fragment>
+          ),
+        )}
+      </View>
 
-      <Text style={styles.group} accessibilityRole="header">
-        About Family
-      </Text>
-      {text('about_family', 'About My Family', {
-        placeholder: 'Tell others about your family',
-        maxLength: 3000,
-        multiline: true,
-        textAlignVertical: 'top',
-      })}
-
+      <View style={styles.card}>
+        <SectionTitle
+          title="About Family"
+          icon={Info}
+          style={styles.cardTitle}
+        />
+        {text('about_family', 'About My Family', {
+          placeholder: 'Tell others about your family',
+          maxLength: 3000,
+          multiline: true,
+          textAlignVertical: 'top',
+        })}
+      </View>
       {error ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
           {error}
@@ -289,12 +306,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     marginBottom: spacing.md,
   },
-  group: {
-    ...typography.heading,
-    color: colors.heading,
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
-  },
   link: { ...typography.label, color: colors.primary },
   error: {
     ...typography.body,
@@ -303,5 +314,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retry: { minHeight: 44, justifyContent: 'center' },
-  button: { marginTop: spacing.lg },
+  // The fields sit in cards (cardStyle, with its shadow). The cards' own gap
+  // is dropped: each field already has its margin.
+  card: {
+    ...cardStyle,
+    gap: 0,
+    paddingBottom: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  cardTitle: { marginBottom: spacing.md },
+  button: { marginTop: spacing.sm },
 });

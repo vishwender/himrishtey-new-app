@@ -75,6 +75,9 @@ const brand = {
     rate: '#a16207', // amber
     wallet: '#854d0e', // dark gold
     membership: '#b7791f', // gold
+    tierFree: '#047857', // emerald (Free membership)
+    tierNormal: '#0369a1', // sapphire (Normal membership)
+    tierPremiumPlus: '#86198f', // plum (Premium + membership)
     gift: '#be185d', // magenta
     verified: '#15803d', // green
     danger: '#dc2626', // red

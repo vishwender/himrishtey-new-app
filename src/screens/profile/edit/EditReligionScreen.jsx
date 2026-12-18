@@ -6,6 +6,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
@@ -17,6 +18,7 @@ import AppChipGroup from '../../../components/AppChipGroup';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
 import Screen from '../../../components/Screen';
+import { cardStyle } from '../../../components/profile/ProfileSectionCard';
 import { useAuth } from '../../../context/AuthContext';
 import { colors, spacing, typography } from '../../../theme';
 import {
@@ -168,65 +170,66 @@ export default function EditReligionScreen() {
       </Text>
       <Text style={styles.muted}>Religion, caste and mother tongue.</Text>
 
-      <AppSelect
-        label="Religion"
-        value={form.religion}
-        options={withCurrent(options.religions || [], original.religion)}
-        onChange={value => {
-          setForm(current =>
-            withReligion(current, value, options.castes || [], original),
-          );
-          clear('religion', 'cast');
-        }}
-        error={fieldErrors.religion}
-      />
-      <AppSelect
-        label="Caste"
-        value={form.cast}
-        options={castes}
-        disabled={!form.religion}
-        placeholder={form.religion ? 'Select' : 'Choose a religion first'}
-        onChange={setField('cast')}
-        error={fieldErrors.cast}
-      />
-      <AppTextInput
-        label="Sub-Caste"
-        value={form.sub_cast}
-        onChangeText={setField('sub_cast')}
-        placeholder="Enter your sub-caste"
-        autoCapitalize="words"
-        maxLength={100}
-        editable={!saving}
-        error={fieldErrors.sub_cast}
-      />
-      <AppTextInput
-        label="Gotra"
-        value={form.gotra}
-        onChangeText={setField('gotra')}
-        placeholder="Enter your gotra"
-        autoCapitalize="words"
-        maxLength={100}
-        editable={!saving}
-        error={fieldErrors.gotra}
-      />
-      <AppSelect
-        label="Mother Tongue"
-        value={form.mother_tongue}
-        options={withCurrent(
-          options.mother_tongues || [],
-          original.mother_tongue,
-        )}
-        onChange={setField('mother_tongue')}
-        error={fieldErrors.mother_tongue}
-      />
-      <AppChipGroup
-        label="Manglik"
-        value={form.manglik}
-        options={withCurrent(options.manglik || [], original.manglik)}
-        onChange={setField('manglik')}
-        error={fieldErrors.manglik}
-      />
-
+      <View style={styles.card}>
+        <AppSelect
+          label="Religion"
+          value={form.religion}
+          options={withCurrent(options.religions || [], original.religion)}
+          onChange={value => {
+            setForm(current =>
+              withReligion(current, value, options.castes || [], original),
+            );
+            clear('religion', 'cast');
+          }}
+          error={fieldErrors.religion}
+        />
+        <AppSelect
+          label="Caste"
+          value={form.cast}
+          options={castes}
+          disabled={!form.religion}
+          placeholder={form.religion ? 'Select' : 'Choose a religion first'}
+          onChange={setField('cast')}
+          error={fieldErrors.cast}
+        />
+        <AppTextInput
+          label="Sub-Caste"
+          value={form.sub_cast}
+          onChangeText={setField('sub_cast')}
+          placeholder="Enter your sub-caste"
+          autoCapitalize="words"
+          maxLength={100}
+          editable={!saving}
+          error={fieldErrors.sub_cast}
+        />
+        <AppTextInput
+          label="Gotra"
+          value={form.gotra}
+          onChangeText={setField('gotra')}
+          placeholder="Enter your gotra"
+          autoCapitalize="words"
+          maxLength={100}
+          editable={!saving}
+          error={fieldErrors.gotra}
+        />
+        <AppSelect
+          label="Mother Tongue"
+          value={form.mother_tongue}
+          options={withCurrent(
+            options.mother_tongues || [],
+            original.mother_tongue,
+          )}
+          onChange={setField('mother_tongue')}
+          error={fieldErrors.mother_tongue}
+        />
+        <AppChipGroup
+          label="Manglik"
+          value={form.manglik}
+          options={withCurrent(options.manglik || [], original.manglik)}
+          onChange={setField('manglik')}
+          error={fieldErrors.manglik}
+        />
+      </View>
       {error ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
           {error}
@@ -266,5 +269,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retry: { minHeight: 44, justifyContent: 'center' },
-  button: { marginTop: spacing.lg },
+  // The fields sit in cards (cardStyle, with its shadow). The cards' own gap
+  // is dropped: each field already has its margin.
+  card: {
+    ...cardStyle,
+    gap: 0,
+    paddingBottom: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  button: { marginTop: spacing.sm },
 });

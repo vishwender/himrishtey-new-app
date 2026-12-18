@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors, radius, spacing, typography } from '../../theme';
+import { colors, radius, shadows, spacing, typography } from '../../theme';
 import SectionTitle from './SectionTitle';
 
 // One detail card of a profile (the member profile and My Profile): the
@@ -53,6 +53,7 @@ export const cardStyle = {
   borderWidth: 1,
   borderColor: colors.border,
   backgroundColor: colors.surface,
+  ...shadows.card,
 };
 
 const styles = StyleSheet.create({

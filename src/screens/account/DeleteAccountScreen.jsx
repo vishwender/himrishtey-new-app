@@ -19,7 +19,7 @@ import AppCheckbox from '../../components/AppCheckbox';
 import AppChipGroup from '../../components/AppChipGroup';
 import AppTextInput from '../../components/AppTextInput';
 import Screen from '../../components/Screen';
-import { colors, radius, spacing, typography } from '../../theme';
+import { colors, radius, shadows, spacing, typography } from '../../theme';
 import { firstFieldErrors } from '../profile/edit/editProfileForm';
 import {
   DELETE_REASONS,
@@ -323,6 +323,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadows.card,
   },
   cardTitle: {
     ...typography.heading,

@@ -16,6 +16,7 @@ import {
   Camera,
   Crown,
   Eye,
+  Layers,
   Lock,
   LogOut,
   MessageCircle,
@@ -39,6 +40,7 @@ import {
   colors,
   iconColor,
   radius,
+  shadows,
   spacing,
   typography,
 } from '../../theme';
@@ -50,6 +52,7 @@ import {
   relationshipManager,
 } from './accountView';
 import MemberPlaceholder from '../../components/MemberPlaceholder';
+import { tierIcon } from '../membership/tierIcon';
 
 const ICONS = {
   edit: Pencil,
@@ -57,6 +60,7 @@ const ICONS = {
   camera: Camera,
   lock: Lock,
   crown: Crown,
+  layers: Layers,
   wallet: Wallet,
   eye: Eye,
   delete: Trash2,
@@ -293,7 +297,13 @@ export default function AccountScreen() {
               {section.rows.map((row, index) => (
                 <View key={row.key} style={index ? styles.divided : null}>
                   <AccountRow
-                    icon={ICONS[row.icon]}
+                    icon={
+                      // My Membership shows the plan's tier icon, as in the
+                      // header's photo menu.
+                      row.key === 'membership'
+                        ? tierIcon(member?.plan_name)
+                        : ICONS[row.icon]
+                    }
                     title={row.title}
                     subtitle={row.subtitle}
                     onPress={
@@ -370,6 +380,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadows.card,
   },
   // The profile card with its completion bar stands out with the soft
   // crimson tint (as Edit Profile's completion card).

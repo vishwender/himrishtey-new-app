@@ -6,8 +6,10 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { Briefcase, GraduationCap } from 'lucide-react-native';
 
 import { getCurrentMember } from '../../../api/authApi';
 import { getRegistrationOptions } from '../../../api/optionsApi';
@@ -16,6 +18,8 @@ import AppButton from '../../../components/AppButton';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
 import Screen from '../../../components/Screen';
+import { cardStyle } from '../../../components/profile/ProfileSectionCard';
+import SectionTitle from '../../../components/profile/SectionTitle';
 import { useAuth } from '../../../context/AuthContext';
 import { colors, spacing, typography } from '../../../theme';
 import {
@@ -186,24 +190,31 @@ export default function EditEducationCareerScreen() {
       </Text>
       <Text style={styles.muted}>Qualifications, occupation and income.</Text>
 
-      <Text style={styles.sectionTitle} accessibilityRole="header">
-        Education
-      </Text>
-      {select('education', 'Highest Qualification', 'educations')}
-      {text('any_other_qualifications', 'Other Qualifications', 2000)}
-      {text('about_my_education', 'About My Education', 3000, true)}
+      <View style={styles.card}>
+        <SectionTitle
+          title="Education"
+          icon={GraduationCap}
+          style={styles.cardTitle}
+        />
+        {select('education', 'Highest Qualification', 'educations')}
+        {text('any_other_qualifications', 'Other Qualifications', 2000)}
+        {text('about_my_education', 'About My Education', 3000, true)}
+      </View>
 
-      <Text style={styles.sectionTitle} accessibilityRole="header">
-        Career
-      </Text>
-      {select('employed_in', 'Employed In', 'employed_in')}
-      {select('occupation', 'Occupation', 'occupations')}
-      {text('designation', 'Designation', 255)}
-      {text('organization_name', 'Organization Name', 255)}
-      {text('job_location', 'Job Location', 255)}
-      {select('annual_income', 'Annual Income', 'annual_incomes')}
-      {text('about_my_career', 'About My Career', 3000, true)}
-
+      <View style={styles.card}>
+        <SectionTitle
+          title="Career"
+          icon={Briefcase}
+          style={styles.cardTitle}
+        />
+        {select('employed_in', 'Employed In', 'employed_in')}
+        {select('occupation', 'Occupation', 'occupations')}
+        {text('designation', 'Designation', 255)}
+        {text('organization_name', 'Organization Name', 255)}
+        {text('job_location', 'Job Location', 255)}
+        {select('annual_income', 'Annual Income', 'annual_incomes')}
+        {text('about_my_career', 'About My Career', 3000, true)}
+      </View>
       {error ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
           {error}
@@ -243,10 +254,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retry: { minHeight: 44, justifyContent: 'center' },
-  sectionTitle: {
-    ...typography.heading,
-    color: colors.heading,
+  // The fields sit in cards (cardStyle, with its shadow). The cards' own gap
+  // is dropped: each field already has its margin.
+  card: {
+    ...cardStyle,
+    gap: 0,
+    paddingBottom: spacing.xs,
     marginBottom: spacing.md,
   },
-  button: { marginTop: spacing.lg },
+  cardTitle: { marginBottom: spacing.md },
+  button: { marginTop: spacing.sm },
 });

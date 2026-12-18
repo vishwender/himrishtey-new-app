@@ -2,10 +2,12 @@
 //
 // Firebase needs android/app/google-services.json; without it the native
 // app is not set up, isPushAvailable() is false and everything here does
-// nothing. Messages are shown by Android when the app is in the
-// background; while it is open, showForegroundNotification draws them with
-// Notifee (Firebase does not). A message's `data.type` (set by the backend)
-// says which screen a tap opens (pushRoute).
+// nothing. The backend sends data-only messages (title and body in
+// `data`), so Android never draws them itself: showPushNotification draws
+// them with Notifee, with the large icon, both while the app is open
+// (onMessage) and in the background (handleBackgroundMessage, from
+// index.js). A message's `data.type` says which screen a tap opens
+// (pushRoute).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { PermissionsAndroid, Platform } from 'react-native';
 import { getApps } from '@react-native-firebase/app';
@@ -16,7 +18,10 @@ import {
   getToken,
   requestPermission,
 } from '@react-native-firebase/messaging';
-import notifee, { AndroidImportance } from '@notifee/react-native';
+import notifee, { AndroidImportance, EventType } from '@notifee/react-native';
+
+import { colors } from '../theme';
+import { markUnreadRead, saveUnreadMessage } from './unreadNotifications';
 
 export const PUSH_CHANNEL_ID = 'general';
 
@@ -45,6 +50,24 @@ export function pushRoute(data) {
     default:
       return null;
   }
+}
+
+// The icon name of a push's card in the bell (NotificationsPanel maps names
+// to lucide icons), from its data.type; any other type gets the bell.
+const PUSH_ICONS = {
+  interest_received: 'inbox',
+  interest_accepted: 'send',
+  interest_rejected: 'send',
+  profile_viewed: 'eye',
+  profile_liked: 'heart',
+  contact_viewed: 'lockOpen',
+  membership_expiry: 'calendarClock',
+  low_wallet: 'wallet',
+};
+
+export function pushIcon(type) {
+  const key = String(type ?? '').trim();
+  return Object.hasOwn(PUSH_ICONS, key) ? PUSH_ICONS[key] : 'bell';
 }
 
 // Whether push is on for an account (Settings' switch), saved on the phone.
@@ -125,10 +148,10 @@ export function preparePushChannel() {
   ensureChannel().catch(() => {});
 }
 
-// Shows a message that arrived while the app is open. Tapping it is
-// reported to Notifee's event handlers with its data; its id is the
-// message id, which the bell's unread list uses.
-export async function showForegroundNotification(message) {
+// Draws a message as a notification. Tapping it is reported to Notifee's
+// event handlers with its data; its id is the message id, which the bell's
+// unread list uses.
+export async function showPushNotification(message) {
   const title = message?.notification?.title || message?.data?.title;
   const body = message?.notification?.body || message?.data?.body;
   if (!title && !body) {
@@ -142,8 +165,60 @@ export async function showForegroundNotification(message) {
     data: message?.data || {},
     android: {
       channelId,
-      smallIcon: 'ic_launcher',
+      // The emblem's shape, tinted crimson, and the emblem in colour beside
+      // the text (android/app/src/main/res drawables, made by
+      // scripts/make-app-icons.py).
+      smallIcon: 'ic_notification',
+      color: colors.primary,
+      largeIcon: 'ic_notification_large',
       pressAction: { id: 'default' },
     },
   });
+}
+
+// A message that arrived in the background (index.js): kept for the bell
+// until read, and drawn, unless it carries a `notification` part, which
+// Android has already shown itself. Failures are ignored.
+export async function handleBackgroundMessage(message) {
+  await saveUnreadMessage(message).catch(() => {});
+  if (!message?.notification) {
+    await showPushNotification(message).catch(() => {});
+  }
+}
+
+// Taps on notifications reach Notifee's background handler (index.js) when
+// the app was not open. A tap marks the push read and is handed to the
+// app's subscriber (PushNotificationContext), or kept until it subscribes.
+let pressedListener = null;
+let pressedWaiting = [];
+
+export async function handleBackgroundEvent({ type, detail }) {
+  if (type !== EventType.PRESS) {
+    return;
+  }
+  await markUnreadRead(detail?.notification?.id).catch(() => {});
+  notePressed(detail?.notification);
+}
+
+export function notePressed(notification) {
+  if (!notification) {
+    return;
+  }
+  if (pressedListener) {
+    pressedListener(notification);
+  } else {
+    pressedWaiting.push(notification);
+  }
+}
+
+export function subscribePressed(listener) {
+  pressedListener = listener;
+  const waiting = pressedWaiting;
+  pressedWaiting = [];
+  waiting.forEach(notification => listener(notification));
+  return () => {
+    if (pressedListener === listener) {
+      pressedListener = null;
+    }
+  };
 }

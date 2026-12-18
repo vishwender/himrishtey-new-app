@@ -6,7 +6,7 @@ import { Crown, Lock, Wallet } from 'lucide-react-native';
 import AppButton from '../AppButton';
 import SectionTitle from './SectionTitle';
 import { getContactQuote, unlockContact } from '../../api/memberApi';
-import { colors, radius, spacing, typography } from '../../theme';
+import { colors, radius, shadows, spacing, typography } from '../../theme';
 
 const FIELDS = [
   ['Phone Number', 'mobile_number'],
@@ -317,6 +317,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadows.card,
   },
   title: { ...typography.heading, color: colors.heading },
   row: {

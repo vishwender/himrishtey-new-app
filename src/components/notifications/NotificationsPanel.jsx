@@ -12,12 +12,44 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { X } from 'lucide-react-native';
+import {
+  BellRing,
+  CalendarClock,
+  Eye,
+  Heart,
+  Inbox,
+  LockOpen,
+  Send,
+  Wallet,
+  X,
+} from 'lucide-react-native';
 
 import { useNotifications } from '../../context/NotificationContext';
 import { pushRoute } from '../../services/pushNotifications';
 import { timeAgo } from '../../services/unreadNotifications';
-import { colors, ICON_ROLES, radius, spacing, typography } from '../../theme';
+import {
+  colors,
+  ICON_ROLES,
+  iconColor,
+  iconTone,
+  radius,
+  shadows,
+  spacing,
+  typography,
+} from '../../theme';
+
+// Each card's `icon` name: a reminder's from buildReminders, a push's from
+// pushIcon (by its type).
+const CARD_ICONS = {
+  wallet: Wallet,
+  calendarClock: CalendarClock,
+  inbox: Inbox,
+  send: Send,
+  eye: Eye,
+  heart: Heart,
+  lockOpen: LockOpen,
+  bell: BellRing,
+};
 
 // Dropdown panel under the AppHeader listing the reminders, then the push
 // notifications not read yet (with when they arrived). `top` is where the
@@ -155,28 +187,50 @@ export default function NotificationsPanel({ visible, onClose, top = 0 }) {
                   accessibilityLabel="Checking reminders"
                 />
               ) : null}
-              {items.map(item => (
-                <Pressable
-                  key={item.id}
-                  onPress={() => open(item)}
-                  style={[styles.card, !item.read && styles.cardUnread]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${item.read ? '' : 'New. '}${
-                    item.title
-                  }. ${item.message}${
-                    item.receivedAt ? `. ${timeAgo(item.receivedAt)}` : ''
-                  }`}
-                >
-                  <View style={styles.cardHeading}>
-                    <Text style={styles.cardTitle}>{item.title}</Text>
-                    {!item.read ? <Text style={styles.new}>New</Text> : null}
-                  </View>
-                  <Text style={styles.message}>{item.message}</Text>
-                  {item.receivedAt ? (
-                    <Text style={styles.time}>{timeAgo(item.receivedAt)}</Text>
-                  ) : null}
-                </Pressable>
-              ))}
+              {items.map(item => {
+                const Icon = CARD_ICONS[item.icon];
+                return (
+                  <Pressable
+                    key={item.id}
+                    onPress={() => open(item)}
+                    style={[styles.card, !item.read && styles.cardUnread]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${item.read ? '' : 'New. '}${
+                      item.title
+                    }. ${item.message}${
+                      item.receivedAt ? `. ${timeAgo(item.receivedAt)}` : ''
+                    }`}
+                  >
+                    {Icon ? (
+                      <View
+                        testID="card-icon"
+                        style={[
+                          styles.cardIcon,
+                          { backgroundColor: iconTone(Icon).soft },
+                        ]}
+                        importantForAccessibility="no-hide-descendants"
+                        accessibilityElementsHidden
+                      >
+                        <Icon size={22} color={iconColor(Icon)} />
+                      </View>
+                    ) : null}
+                    <View style={styles.cardBody}>
+                      <View style={styles.cardHeading}>
+                        <Text style={styles.cardTitle}>{item.title}</Text>
+                        {!item.read ? (
+                          <Text style={styles.new}>New</Text>
+                        ) : null}
+                      </View>
+                      <Text style={styles.message}>{item.message}</Text>
+                      {item.receivedAt ? (
+                        <Text style={styles.time}>
+                          {timeAgo(item.receivedAt)}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
               {!loading && !errors.length && !items.length ? (
                 <Text style={styles.empty}>No new notifications.</Text>
               ) : null}
@@ -221,14 +275,26 @@ const styles = StyleSheet.create({
   errors: { gap: spacing.xs },
   error: { ...typography.body, color: colors.error },
   card: {
-    gap: spacing.xs,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.md,
     padding: spacing.lg,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    // The panel itself has none: over the scrim it would barely show.
+    ...shadows.card,
   },
   cardUnread: { backgroundColor: colors.primarySoft },
+  cardIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardBody: { flex: 1, gap: spacing.xs },
   cardHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   cardTitle: { ...typography.label, color: colors.heading, flex: 1 },
   new: { ...typography.caption, color: colors.primary },

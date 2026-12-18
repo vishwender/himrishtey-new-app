@@ -14,6 +14,7 @@ import {
   onNotificationOpenedApp,
   onTokenRefresh,
 } from '@react-native-firebase/messaging';
+import { AppState } from 'react-native';
 import notifee, { EventType } from '@notifee/react-native';
 
 import { registerDevice, unregisterDevice } from '../api/devicesApi';
@@ -27,7 +28,8 @@ import {
   pushRoute,
   requestPushPermission,
   savePushEnabled,
-  showForegroundNotification,
+  showPushNotification,
+  subscribePressed,
 } from '../services/pushNotifications';
 import {
   markUnreadRead,
@@ -172,18 +174,45 @@ export function PushNotificationProvider({ children }) {
       markUnreadRead(id).catch(() => {});
       openFromData(data);
     };
+    // A notification Notifee drew can be reported more than once (its
+    // press event, the background handler, the one that launched the app):
+    // each opens its screen once.
+    const openedIds = new Set();
+    const openNotifee = notification => {
+      const id = notification?.id;
+      if (!id || openedIds.has(id)) {
+        return;
+      }
+      openedIds.add(id);
+      openMessage(id, notification.data);
+    };
     const stopMessages = onMessage(messaging, message => {
       saveUnreadMessage(message).catch(() => {});
-      showForegroundNotification(message).catch(() => {});
+      showPushNotification(message).catch(() => {});
     });
     const stopOpened = onNotificationOpenedApp(messaging, message =>
       openMessage(message?.messageId, message?.data),
     );
     const stopNotifee = notifee.onForegroundEvent(({ type, detail }) => {
       if (type === EventType.PRESS) {
-        openMessage(detail?.notification?.id, detail?.notification?.data);
+        openNotifee(detail?.notification);
       }
     });
+    // Taps while the app was in the background (index.js hands them on).
+    const stopPressed = subscribePressed(openNotifee);
+    // The notification that launched the app, or brought it back.
+    const checkInitial = () =>
+      notifee
+        .getInitialNotification()
+        .then(initial => initial && openNotifee(initial.notification))
+        .catch(() => {});
+    checkInitial();
+    const appState = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        checkInitial();
+      }
+    });
+    // Pushes with a `notification` part, which Android shows itself.
     getInitialNotification(messaging)
       .then(message => message && openMessage(message.messageId, message.data))
       .catch(() => {});
@@ -191,6 +220,8 @@ export function PushNotificationProvider({ children }) {
       stopMessages();
       stopOpened();
       stopNotifee();
+      stopPressed();
+      appState.remove();
     };
   }, [available, openFromData]);
 

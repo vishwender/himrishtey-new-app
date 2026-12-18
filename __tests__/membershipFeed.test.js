@@ -5,7 +5,7 @@ import {
   membershipName,
   planServices,
   planView,
-  purchaseLine,
+  purchaseView,
   rupees,
   sortMembershipTypes,
   termsPoints,
@@ -34,22 +34,34 @@ const plan = days => ({
 });
 
 test('the current plan comes from the profile; status from the expiry', () => {
-  expect(currentMembership(plan(3))).toEqual({
+  expect(currentMembership(plan(30))).toEqual({
     hasPlan: true,
     name: 'Gold',
     status: 'Active',
     activation: '1 Nov 2026',
     expiry: '15 Dec 2026',
-    remaining: '3 days',
+    remaining: '30 days',
+    notice: null,
   });
-  expect(currentMembership(plan(1)).remaining).toBe('1 day');
+  expect(currentMembership(plan(8)).notice).toBeNull();
+  expect(currentMembership(plan(7))).toMatchObject({
+    status: 'Active',
+    remaining: '7 days',
+    notice: 'Membership expires in 7 days.',
+  });
+  expect(currentMembership(plan(1))).toMatchObject({
+    remaining: '1 day',
+    notice: 'Membership expires in 1 day.',
+  });
   expect(currentMembership(plan(0))).toMatchObject({
-    status: 'Expires today',
-    remaining: 'Expires today',
+    status: 'Active',
+    remaining: 'Last day',
+    notice: 'Membership expires today.',
   });
   expect(currentMembership(plan(-2))).toMatchObject({
-    status: 'Expired',
+    status: 'Inactive',
     remaining: 'Expired',
+    notice: null,
   });
   expect(
     currentMembership({ ...plan(null), membership_expires_on: null }),
@@ -57,6 +69,7 @@ test('the current plan comes from the profile; status from the expiry', () => {
     status: 'Unavailable',
     expiry: 'Unavailable',
     remaining: 'Unavailable',
+    notice: null,
   });
   expect(currentMembership({ ...plan(3), plan_name: null }).name).toBe(
     'Plan details unavailable',
@@ -71,11 +84,23 @@ test('no plan, or a profile that does not say', () => {
   expect(currentMembership({ plan_id: 'abc' })).toEqual({ hasPlan: null });
 });
 
-test('a purchase line shows the amount and activation date', () => {
+test('a purchase shows its plan, amount and activation date', () => {
   expect(
-    purchaseLine({ amount_in_paise: 199900, activated_on: '2026-11-01' }),
-  ).toBe('₹1,999 · Activated 1 Nov 2026');
-  expect(purchaseLine({})).toBe('— · Activated Unavailable');
+    purchaseView({
+      plan_name: 'Premium Plus',
+      amount_in_paise: 199900,
+      activated_on: '2026-11-01',
+    }),
+  ).toEqual({
+    name: 'Premium + Membership',
+    amount: '₹1,999',
+    activated: '1 Nov 2026',
+  });
+  expect(purchaseView({})).toEqual({
+    name: 'Membership plan',
+    amount: '—',
+    activated: 'Unavailable',
+  });
 });
 
 test('a plan card shows price, discount and details', () => {

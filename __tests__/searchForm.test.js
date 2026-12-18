@@ -87,6 +87,56 @@ test('validateSearch needs a Quick filter and ordered ranges', () => {
   ).toEqual({});
 });
 
+test('Advanced sends the job location trimmed, the income range and family filters', () => {
+  const values = filters({
+    job_location: '  Palampur ',
+    annual_income_from: '2 Lakh',
+    annual_income_to: 'More Than 50 Lakh',
+    family_type: 'Joint',
+    family_status: 'Upper Middle Class',
+    employed_in: 'Private Sector',
+  });
+  expect(searchParams('advanced', values)).toEqual({
+    job_location: 'Palampur',
+    annual_income_from: '2 Lakh',
+    annual_income_to: 'More Than 50 Lakh',
+    family_type: 'Joint',
+    family_status: 'Upper Middle Class',
+    employed_in: 'Private Sector',
+  });
+  // Quick sends none of them; a blank job location is not sent.
+  expect(searchParams('quick', values)).toEqual({});
+  expect(searchParams('advanced', filters({ job_location: '   ' }))).toEqual(
+    {},
+  );
+  expect(INITIAL_FILTERS).not.toHaveProperty('annual_income');
+});
+
+test('validateSearch orders the income range by the list, not the text', () => {
+  const incomes = ['1 Lakh', '2 Lakh', '10 Lakh', 'More Than 50 Lakh'];
+  const range = (from, to) =>
+    validateSearch(
+      'advanced',
+      filters({ annual_income_from: from, annual_income_to: to }),
+      incomes,
+    );
+  // '10 Lakh' sorts before '2 Lakh' as text, but comes after it in the list.
+  expect(range('2 Lakh', '10 Lakh')).toEqual({});
+  expect(range('10 Lakh', '2 Lakh')).toEqual({
+    annual_income_to: 'Must be at least the minimum income.',
+  });
+  expect(range('2 Lakh', '2 Lakh')).toEqual({});
+  expect(range('', '1 Lakh')).toEqual({});
+  expect(range('More Than 50 Lakh', '')).toEqual({});
+  // Without the list (options not loaded) the API checks the order.
+  expect(
+    validateSearch(
+      'advanced',
+      filters({ annual_income_from: '10 Lakh', annual_income_to: '2 Lakh' }),
+    ),
+  ).toEqual({});
+});
+
 test('validateProfileId', () => {
   expect(validateProfileId('  ')).toBe('Enter a profile ID.');
   expect(validateProfileId('HR1')).toBe('');

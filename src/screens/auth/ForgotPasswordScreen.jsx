@@ -11,6 +11,7 @@ import AppButton from '../../components/AppButton';
 import BorderBand from '../../components/BorderBand';
 import AppTextInput from '../../components/AppTextInput';
 import Screen from '../../components/Screen';
+import { cardStyle } from '../../components/profile/ProfileSectionCard';
 import { MIN_PASSWORD_LENGTH } from './signup/signupForm';
 import { colors, radius, spacing, typography } from '../../theme';
 
@@ -161,6 +162,23 @@ export default function ForgotPasswordScreen({ navigation }) {
 
   const stepIndex = STEPS.indexOf(step);
 
+  // Each step's title and subtitle, above its card; null when done.
+  const heading = {
+    mobile: {
+      title: 'Forgot password?',
+      subtitle:
+        'Enter the mobile number registered with your profile. We will send you an OTP to reset your password.',
+    },
+    otp: {
+      title: 'Enter OTP',
+      subtitle: `We sent a 4-digit code to ${maskedMobile}. It is valid for 5 minutes.`,
+    },
+    password: {
+      title: 'Set a new password',
+      subtitle: `Use at least ${MIN_PASSWORD_LENGTH} characters. You will be logged out of all devices.`,
+    },
+  }[step];
+
   return (
     <Screen
       scroll
@@ -185,119 +203,144 @@ export default function ForgotPasswordScreen({ navigation }) {
         </View>
       ) : null}
 
-      {step === 'mobile' ? (
+      {heading ? (
         <>
           <Text style={styles.title} accessibilityRole="header">
-            Forgot password?
+            {heading.title}
           </Text>
-          <Text style={styles.subtitle}>
-            Enter the mobile number registered with your profile. We will send
-            you an OTP to reset your password.
-          </Text>
-          <AppTextInput
-            label="Mobile number"
-            placeholder="Enter 10-digit mobile number"
-            icon={Phone}
-            value={mobile}
-            onChangeText={text => {
-              setMobile(text.replace(/\D/g, '').slice(0, 10));
-              clearFieldError('mobile_number');
-            }}
-            keyboardType="number-pad"
-            textContentType="telephoneNumber"
-            autoComplete="tel"
-            maxLength={10}
-            error={fieldErrors.mobile_number}
-            onSubmitEditing={handleSendOtp}
-          />
-        </>
-      ) : null}
+          <Text style={styles.subtitle}>{heading.subtitle}</Text>
 
-      {step === 'otp' ? (
-        <>
-          <Text style={styles.title} accessibilityRole="header">
-            Enter OTP
-          </Text>
-          <Text style={styles.subtitle}>
-            We sent a 4-digit code to {maskedMobile}. It is valid for 5 minutes.
-          </Text>
-          <AppTextInput
-            label="OTP"
-            placeholder="Enter 4-digit OTP"
-            icon={KeyRound}
-            value={otp}
-            onChangeText={text => {
-              setOtp(text.replace(/\D/g, '').slice(0, 4));
-              clearFieldError('otp');
-            }}
-            keyboardType="number-pad"
-            textContentType="oneTimeCode"
-            autoComplete="sms-otp"
-            maxLength={4}
-            error={fieldErrors.otp}
-            onSubmitEditing={handleVerifyOtp}
-          />
-          <View style={styles.row}>
-            <Pressable
-              onPress={startOver}
-              accessibilityRole="button"
-              hitSlop={8}
-            >
-              <Text style={styles.link}>Change number</Text>
-            </Pressable>
-            {resendIn > 0 ? (
-              <Text style={styles.muted}>Resend OTP in {resendIn}s</Text>
-            ) : (
+          <View style={styles.card}>
+            {step === 'mobile' ? (
+              <AppTextInput
+                label="Mobile number"
+                placeholder="Enter 10-digit mobile number"
+                icon={Phone}
+                value={mobile}
+                onChangeText={text => {
+                  setMobile(text.replace(/\D/g, '').slice(0, 10));
+                  clearFieldError('mobile_number');
+                }}
+                keyboardType="number-pad"
+                textContentType="telephoneNumber"
+                autoComplete="tel"
+                maxLength={10}
+                error={fieldErrors.mobile_number}
+                onSubmitEditing={handleSendOtp}
+              />
+            ) : null}
+
+            {step === 'otp' ? (
+              <>
+                <AppTextInput
+                  label="OTP"
+                  placeholder="Enter 4-digit OTP"
+                  icon={KeyRound}
+                  value={otp}
+                  onChangeText={text => {
+                    setOtp(text.replace(/\D/g, '').slice(0, 4));
+                    clearFieldError('otp');
+                  }}
+                  keyboardType="number-pad"
+                  textContentType="oneTimeCode"
+                  autoComplete="sms-otp"
+                  maxLength={4}
+                  error={fieldErrors.otp}
+                  onSubmitEditing={handleVerifyOtp}
+                />
+                <View style={styles.row}>
+                  <Pressable
+                    onPress={startOver}
+                    accessibilityRole="button"
+                    hitSlop={8}
+                  >
+                    <Text style={styles.link}>Change number</Text>
+                  </Pressable>
+                  {resendIn > 0 ? (
+                    <Text style={styles.muted}>Resend OTP in {resendIn}s</Text>
+                  ) : (
+                    <Pressable
+                      onPress={() => sendOtp(true)}
+                      disabled={submitting}
+                      accessibilityRole="button"
+                      hitSlop={8}
+                    >
+                      <Text style={styles.link}>Resend OTP</Text>
+                    </Pressable>
+                  )}
+                </View>
+              </>
+            ) : null}
+
+            {step === 'password' ? (
+              <>
+                <AppTextInput
+                  label="New password"
+                  placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+                  icon={Lock}
+                  value={password}
+                  onChangeText={text => {
+                    setPassword(text);
+                    clearFieldError('password');
+                  }}
+                  secureTextEntry
+                  textContentType="newPassword"
+                  autoComplete="new-password"
+                  error={fieldErrors.password}
+                />
+                <AppTextInput
+                  label="Confirm new password"
+                  placeholder="Re-enter new password"
+                  icon={Lock}
+                  value={confirmation}
+                  onChangeText={text => {
+                    setConfirmation(text);
+                    clearFieldError('password_confirmation');
+                  }}
+                  secureTextEntry
+                  textContentType="newPassword"
+                  error={fieldErrors.password_confirmation}
+                  onSubmitEditing={handleReset}
+                />
+              </>
+            ) : null}
+
+            {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {error && /expired|invalid/i.test(error) && step !== 'mobile' ? (
               <Pressable
-                onPress={() => sendOtp(true)}
-                disabled={submitting}
+                onPress={startOver}
                 accessibilityRole="button"
                 hitSlop={8}
               >
-                <Text style={styles.link}>Resend OTP</Text>
+                <Text style={[styles.link, styles.startOver]}>Start again</Text>
               </Pressable>
-            )}
-          </View>
-        </>
-      ) : null}
+            ) : null}
 
-      {step === 'password' ? (
-        <>
-          <Text style={styles.title} accessibilityRole="header">
-            Set a new password
-          </Text>
-          <Text style={styles.subtitle}>
-            Use at least {MIN_PASSWORD_LENGTH} characters. You will be logged
-            out of all devices.
-          </Text>
-          <AppTextInput
-            label="New password"
-            placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
-            icon={Lock}
-            value={password}
-            onChangeText={text => {
-              setPassword(text);
-              clearFieldError('password');
-            }}
-            secureTextEntry
-            textContentType="newPassword"
-            autoComplete="new-password"
-            error={fieldErrors.password}
-          />
-          <AppTextInput
-            label="Confirm new password"
-            placeholder="Re-enter new password"
-            icon={Lock}
-            value={confirmation}
-            onChangeText={text => {
-              setConfirmation(text);
-              clearFieldError('password_confirmation');
-            }}
-            secureTextEntry
-            textContentType="newPassword"
-            error={fieldErrors.password_confirmation}
-            onSubmitEditing={handleReset}
-          />
+            {step === 'mobile' ? (
+              <AppButton
+                title="Send OTP"
+                icon={Send}
+                onPress={handleSendOtp}
+                loading={submitting}
+              />
+            ) : null}
+            {step === 'otp' ? (
+              <AppButton
+                title="Verify OTP"
+                icon={ShieldCheck}
+                onPress={handleVerifyOtp}
+                loading={submitting}
+              />
+            ) : null}
+            {step === 'password' ? (
+              <AppButton
+                title="Reset password"
+                onPress={handleReset}
+                loading={submitting}
+              />
+            ) : null}
+          </View>
         </>
       ) : null}
 
@@ -313,38 +356,6 @@ export default function ForgotPasswordScreen({ navigation }) {
             onPress={() => navigation.popTo('Login')}
           />
         </View>
-      ) : null}
-
-      {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      {error && /expired|invalid/i.test(error) && step !== 'mobile' ? (
-        <Pressable onPress={startOver} accessibilityRole="button" hitSlop={8}>
-          <Text style={[styles.link, styles.startOver]}>Start again</Text>
-        </Pressable>
-      ) : null}
-
-      {step === 'mobile' ? (
-        <AppButton
-          title="Send OTP"
-          icon={Send}
-          onPress={handleSendOtp}
-          loading={submitting}
-        />
-      ) : null}
-      {step === 'otp' ? (
-        <AppButton
-          title="Verify OTP"
-          icon={ShieldCheck}
-          onPress={handleVerifyOtp}
-          loading={submitting}
-        />
-      ) : null}
-      {step === 'password' ? (
-        <AppButton
-          title="Reset password"
-          onPress={handleReset}
-          loading={submitting}
-        />
       ) : null}
     </Screen>
   );
@@ -384,6 +395,9 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   error: { ...typography.label, color: colors.error, marginBottom: spacing.md },
+  // A step's fields, messages and button are one card with the soft shadow.
+  // Its own gap is dropped: each field already has its margin.
+  card: { ...cardStyle, gap: 0 },
   startOver: { marginBottom: spacing.lg },
   done: { flex: 1, justifyContent: 'center' },
 });

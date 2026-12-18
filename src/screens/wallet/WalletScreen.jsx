@@ -24,7 +24,14 @@ import AppTextInput from '../../components/AppTextInput';
 import Screen from '../../components/Screen';
 import { useAuth } from '../../context/AuthContext';
 import { walletBalance } from '../../services/reminders';
-import { colors, iconColor, radius, spacing, typography } from '../../theme';
+import {
+  colors,
+  iconColor,
+  radius,
+  shadows,
+  spacing,
+  typography,
+} from '../../theme';
 import {
   ADD_AMOUNTS,
   formatMoney,
@@ -330,6 +337,7 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     borderRadius: radius.lg,
     backgroundColor: colors.primarySoft,
+    ...shadows.card,
   },
   balanceLabel: { ...typography.label, color: colors.textSecondary },
   balance: { ...typography.title, color: colors.heading },
@@ -353,6 +361,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadows.card,
   },
   offerTop: { flexDirection: 'row', gap: spacing.md },
   cardTitle: { ...typography.label, color: colors.heading },
@@ -377,6 +386,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadows.card,
   },
   transactionIcon: {
     width: 40,

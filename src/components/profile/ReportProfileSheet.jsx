@@ -13,6 +13,7 @@ import { X } from 'lucide-react-native';
 import AppButton from '../AppButton';
 import AppChipGroup from '../AppChipGroup';
 import AppTextInput from '../AppTextInput';
+import { cardStyle } from './ProfileSectionCard';
 import { reportProfile } from '../../api/memberApi';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -121,55 +122,57 @@ export default function ReportProfileSheet({ profileId, onClose }) {
                   Please do not include passwords, payment details or identity
                   documents.
                 </Text>
-                <AppTextInput
-                  label="Your name"
-                  accessibilityLabel="Your name"
-                  value={form.name}
-                  onChangeText={update('name')}
-                  maxLength={255}
-                  editable={!sending}
-                  error={errors.name}
-                />
-                <AppTextInput
-                  label="Your email"
-                  accessibilityLabel="Your email"
-                  value={form.email}
-                  onChangeText={update('email')}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  maxLength={255}
-                  editable={!sending}
-                  error={errors.email}
-                />
-                <AppChipGroup
-                  label="Reason"
-                  value={form.reason}
-                  options={REPORT_REASONS}
-                  onChange={update('reason')}
-                  error={errors.reason}
-                />
-                <AppTextInput
-                  label="Details"
-                  accessibilityLabel="Report details"
-                  value={form.details}
-                  onChangeText={update('details')}
-                  multiline
-                  numberOfLines={4}
-                  textAlignVertical="top"
-                  maxLength={4000}
-                  editable={!sending}
-                  error={errors.details}
-                />
-                {formError ? (
-                  <Text style={styles.error} accessibilityLiveRegion="polite">
-                    {formError}
-                  </Text>
-                ) : null}
-                <AppButton
-                  title="Send report"
-                  onPress={submit}
-                  loading={sending}
-                />
+                <View style={styles.card}>
+                  <AppTextInput
+                    label="Your name"
+                    accessibilityLabel="Your name"
+                    value={form.name}
+                    onChangeText={update('name')}
+                    maxLength={255}
+                    editable={!sending}
+                    error={errors.name}
+                  />
+                  <AppTextInput
+                    label="Your email"
+                    accessibilityLabel="Your email"
+                    value={form.email}
+                    onChangeText={update('email')}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    maxLength={255}
+                    editable={!sending}
+                    error={errors.email}
+                  />
+                  <AppChipGroup
+                    label="Reason"
+                    value={form.reason}
+                    options={REPORT_REASONS}
+                    onChange={update('reason')}
+                    error={errors.reason}
+                  />
+                  <AppTextInput
+                    label="Details"
+                    accessibilityLabel="Report details"
+                    value={form.details}
+                    onChangeText={update('details')}
+                    multiline
+                    numberOfLines={4}
+                    textAlignVertical="top"
+                    maxLength={4000}
+                    editable={!sending}
+                    error={errors.details}
+                  />
+                  {formError ? (
+                    <Text style={styles.error} accessibilityLiveRegion="polite">
+                      {formError}
+                    </Text>
+                  ) : null}
+                  <AppButton
+                    title="Send report"
+                    onPress={submit}
+                    loading={sending}
+                  />
+                </View>
               </>
             )}
           </ScrollView>
@@ -186,6 +189,9 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     backgroundColor: colors.scrim,
   },
+  // The form is a card (cardStyle, with its shadow) inside the sheet. Its
+  // gap is dropped: each field already has its margin.
+  card: { ...cardStyle, gap: 0 },
   sheet: {
     maxHeight: '90%',
     borderTopLeftRadius: radius.xl,

@@ -18,6 +18,7 @@ import AppButton from '../../../components/AppButton';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppTextInput from '../../../components/AppTextInput';
 import Screen from '../../../components/Screen';
+import { cardStyle } from '../../../components/profile/ProfileSectionCard';
 import { useAuth } from '../../../context/AuthContext';
 import { colors, radius, spacing, typography } from '../../../theme';
 import { display } from '../memberProfile';
@@ -162,74 +163,75 @@ export default function EditBasicScreen() {
         Keep your basic profile information up to date.
       </Text>
 
-      <View style={styles.readonly}>
-        <Text style={styles.caption}>Profile ID</Text>
-        <Text style={styles.label}>{profileId || '—'}</Text>
-        <Text style={styles.caption}>Your Profile ID cannot be changed.</Text>
+      <View style={styles.card}>
+        <View style={styles.readonly}>
+          <Text style={styles.caption}>Profile ID</Text>
+          <Text style={styles.label}>{profileId || '—'}</Text>
+          <Text style={styles.caption}>Your Profile ID cannot be changed.</Text>
+        </View>
+
+        <AppChipGroup
+          label="Profile Created For"
+          value={form.profile_created_for}
+          options={withCurrent(createdForOptions, original.profile_created_for)}
+          onChange={setField('profile_created_for')}
+          error={fieldErrors.profile_created_for}
+        />
+        <AppTextInput
+          label="Full Name"
+          icon={User}
+          value={form.full_name}
+          onChangeText={setField('full_name')}
+          autoCapitalize="words"
+          maxLength={255}
+          editable={!saving}
+          error={fieldErrors.full_name}
+        />
+        <AppTextInput
+          label="Email"
+          icon={Mail}
+          value={form.email}
+          onChangeText={setField('email')}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoComplete="email"
+          maxLength={255}
+          editable={!saving}
+          error={fieldErrors.email}
+        />
+        <AppTextInput
+          label="Mobile Number"
+          icon={Phone}
+          value={form.mobile_number}
+          onChangeText={setField('mobile_number')}
+          keyboardType="phone-pad"
+          maxLength={30}
+          editable={!saving}
+          error={fieldErrors.mobile_number}
+        />
+        <AppTextInput
+          label="Alternate Number"
+          icon={Phone}
+          value={form.alternate_number}
+          onChangeText={setField('alternate_number')}
+          keyboardType="phone-pad"
+          maxLength={30}
+          placeholder="Optional"
+          editable={!saving}
+          error={fieldErrors.alternate_number}
+        />
+        <AppTextInput
+          label="WhatsApp Number"
+          icon={MessageCircle}
+          value={form.whatsapp_number}
+          onChangeText={setField('whatsapp_number')}
+          keyboardType="phone-pad"
+          maxLength={30}
+          placeholder="Optional"
+          editable={!saving}
+          error={fieldErrors.whatsapp_number}
+        />
       </View>
-
-      <AppChipGroup
-        label="Profile Created For"
-        value={form.profile_created_for}
-        options={withCurrent(createdForOptions, original.profile_created_for)}
-        onChange={setField('profile_created_for')}
-        error={fieldErrors.profile_created_for}
-      />
-      <AppTextInput
-        label="Full Name"
-        icon={User}
-        value={form.full_name}
-        onChangeText={setField('full_name')}
-        autoCapitalize="words"
-        maxLength={255}
-        editable={!saving}
-        error={fieldErrors.full_name}
-      />
-      <AppTextInput
-        label="Email"
-        icon={Mail}
-        value={form.email}
-        onChangeText={setField('email')}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoComplete="email"
-        maxLength={255}
-        editable={!saving}
-        error={fieldErrors.email}
-      />
-      <AppTextInput
-        label="Mobile Number"
-        icon={Phone}
-        value={form.mobile_number}
-        onChangeText={setField('mobile_number')}
-        keyboardType="phone-pad"
-        maxLength={30}
-        editable={!saving}
-        error={fieldErrors.mobile_number}
-      />
-      <AppTextInput
-        label="Alternate Number"
-        icon={Phone}
-        value={form.alternate_number}
-        onChangeText={setField('alternate_number')}
-        keyboardType="phone-pad"
-        maxLength={30}
-        placeholder="Optional"
-        editable={!saving}
-        error={fieldErrors.alternate_number}
-      />
-      <AppTextInput
-        label="WhatsApp Number"
-        icon={MessageCircle}
-        value={form.whatsapp_number}
-        onChangeText={setField('whatsapp_number')}
-        keyboardType="phone-pad"
-        maxLength={30}
-        placeholder="Optional"
-        editable={!saving}
-        error={fieldErrors.whatsapp_number}
-      />
-
       {error ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
           {error}
@@ -277,5 +279,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.surfaceSoft,
   },
-  button: { marginTop: spacing.lg },
+  // The fields sit in cards (cardStyle, with its shadow). The cards' own gap
+  // is dropped: each field already has its margin.
+  card: {
+    ...cardStyle,
+    gap: 0,
+    paddingBottom: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  button: { marginTop: spacing.sm },
 });

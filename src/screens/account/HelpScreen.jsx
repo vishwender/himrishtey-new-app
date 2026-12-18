@@ -29,6 +29,7 @@ import {
   ICON_ROLES,
   iconColor,
   radius,
+  shadows,
   spacing,
   typography,
 } from '../../theme';
@@ -169,6 +170,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadows.card,
   },
   list: { paddingVertical: 0 },
   divided: { borderTopWidth: 1, borderTopColor: colors.border },

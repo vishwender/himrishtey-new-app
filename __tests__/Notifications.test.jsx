@@ -271,6 +271,35 @@ test('unread pushes follow the reminders until read, and open their screen', asy
   expect(await loadUnread()).toEqual([]);
 });
 
+test('reminder and push cards have their icons', async () => {
+  await saveUnreadMessage({
+    messageId: 'm1',
+    notification: { title: 'New like', body: 'HIM2 liked your profile.' },
+    data: { type: 'profile_liked', profile_id: 'HIM2' },
+  });
+  const screen = await render();
+  await screen.press('Notifications, 3 unread');
+
+  // The lucide mock draws each icon as a component named after it.
+  const cardIcons = title =>
+    screen.root
+      .find(
+        n =>
+          n.props.accessibilityRole === 'button' &&
+          String(n.props.accessibilityLabel).startsWith(`New. ${title}`),
+      )
+      .findAll(n => n.props.testID === 'card-icon' && n.type === 'View')
+      .map(box =>
+        box
+          .findAll(n => typeof n.type === 'function' && n.type.displayName)
+          .map(n => n.type.displayName)
+          .find(name => name !== 'View'),
+      );
+  expect(cardIcons('Your wallet balance is low')).toEqual(['Wallet']);
+  expect(cardIcons('Your membership expires soon')).toEqual(['CalendarClock']);
+  expect(cardIcons('New like')).toEqual(['Heart']);
+});
+
 test('unread pushes are cleared before sign out', async () => {
   await saveUnreadMessage({
     messageId: 'm1',
@@ -308,6 +337,30 @@ test('the photo menu plan row opens Membership', async () => {
   await screen.press('Open profile menu');
   await screen.press('Membership plan Gold, active');
   expect(mockNavigate).toHaveBeenCalledWith('Membership');
+});
+
+test("the photo menu plan row shows the plan's tier icon", async () => {
+  // The lucide mock draws each icon as a component named after it.
+  const planIcon = async () => {
+    const screen = await render();
+    await screen.press('Open profile menu');
+    return screen.root
+      .find(
+        n =>
+          n.props.accessibilityRole === 'button' &&
+          String(n.props.accessibilityLabel).startsWith('Membership plan'),
+      )
+      .findAll(n => typeof n.type === 'function' && n.type.displayName)
+      .map(n => n.type.displayName)
+      .find(name => name !== 'View' && name !== 'ChevronRight');
+  };
+
+  mockAuth.user = { ...member, plan_name: 'Premium+' };
+  expect(await planIcon()).toBe('Gem');
+  act(() => mounted.unmount());
+
+  mockAuth.user = { ...member, plan_name: 'Gold' };
+  expect(await planIcon()).toBe('Crown');
 });
 
 test('the photo menu shows whether the account is active, checked on every opening', async () => {

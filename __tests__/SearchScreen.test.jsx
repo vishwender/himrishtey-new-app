@@ -16,6 +16,7 @@ import {
 } from '../src/api/optionsApi';
 import { advancedSearch, quickSearch } from '../src/api/searchApi';
 import AppSelect from '../src/components/AppSelect';
+import AppTextInput from '../src/components/AppTextInput';
 import { subscribeMemberActed } from '../src/services/memberEvents';
 import SearchScreen from '../src/screens/search/SearchScreen';
 
@@ -196,6 +197,150 @@ test('Advanced search sends location names and loads states for the country', as
     1,
   );
   expect(screen.texts()).toContain('No matching profiles');
+});
+
+test('filters are grouped in titled sections: one in Quick, six in Advanced, one in Profile ID', async () => {
+  const screen = await renderScreen();
+  const headers = () =>
+    screen.root
+      .findAll(n => n.type === 'Text' && n.props.accessibilityRole === 'header')
+      .map(n => n.props.children)
+      .filter(title => title !== 'Search Profiles'); // the page title
+
+  expect(headers()).toEqual(['Basic Details']);
+  await screen.press('tab', 'Advanced');
+  expect(headers()).toEqual([
+    'Basic Details',
+    'Community',
+    'Location',
+    'Education & Career',
+    'Family',
+    'Lifestyle',
+  ]);
+  await screen.press('tab', 'Profile ID');
+  expect(headers()).toEqual(['Search by Profile ID']);
+});
+
+test('State and City show greyed out until their parent is picked', async () => {
+  getCities.mockResolvedValue([{ id: 5, name: 'Palampur' }]);
+  const screen = await renderScreen();
+
+  await screen.press('tab', 'Advanced');
+  expect(screen.select('State').props).toMatchObject({
+    disabled: true,
+    placeholder: 'Choose a country first',
+    options: [],
+  });
+  expect(screen.select('City').props).toMatchObject({
+    disabled: true,
+    placeholder: 'Choose a state first',
+  });
+
+  await screen.choose('Country', 'India');
+  expect(screen.select('State').props.disabled).toBe(false);
+  expect(screen.select('City').props.disabled).toBe(true);
+
+  await screen.choose('State', 'Himachal Pradesh');
+  expect(getCities).toHaveBeenCalledWith(9);
+  expect(screen.select('City').props).toMatchObject({
+    disabled: false,
+    options: [{ value: '', label: 'Any' }, 'Palampur'],
+  });
+});
+
+test('a state with no city list says so', async () => {
+  const screen = await renderScreen();
+
+  await screen.press('tab', 'Advanced');
+  await screen.choose('Country', 'India');
+  await screen.choose('State', 'Himachal Pradesh');
+  expect(screen.select('City').props).toMatchObject({
+    disabled: true,
+    placeholder: 'No cities listed',
+  });
+});
+
+test('a new search scrolls to its results, loading more does not', async () => {
+  const scroll = jest
+    .spyOn(FlatList.prototype, 'scrollToOffset')
+    .mockImplementation(() => {});
+  quickSearch
+    .mockResolvedValueOnce(page([member(1)], 1, 2, 2))
+    .mockResolvedValueOnce(page([member(2)], 2, 2, 2));
+  const screen = await renderScreen();
+  const layoutHeading = y =>
+    act(async () =>
+      screen.root
+        // The heading row: its own children include the title.
+        .find(
+          n =>
+            typeof n.props.onLayout === 'function' &&
+            []
+              .concat(n.props.children)
+              .some(child => child?.props?.children === 'Search Results'),
+        )
+        .props.onLayout({ nativeEvent: { layout: { y } } }),
+    );
+
+  await screen.choose('Religion', 'Hindu');
+  await screen.press('button', 'Search profiles');
+  await layoutHeading(900);
+  expect(scroll).toHaveBeenCalledTimes(1);
+  // A little space (spacing.md) above the heading.
+  expect(scroll).toHaveBeenCalledWith({ offset: 888, animated: true });
+
+  // Later layouts (more pages, a resize) leave the scroll alone.
+  await act(async () => screen.root.findByType(FlatList).props.onEndReached());
+  await layoutHeading(900);
+  expect(scroll).toHaveBeenCalledTimes(1);
+  scroll.mockRestore();
+});
+
+test('Advanced search sends job location, the income range and family filters', async () => {
+  getRegistrationOptions.mockResolvedValue({
+    ...OPTIONS,
+    annual_incomes: ['1 Lakh', '2 Lakh', '10 Lakh'],
+  });
+  advancedSearch.mockResolvedValue(page([]));
+  const screen = await renderScreen();
+
+  await screen.press('tab', 'Advanced');
+  const jobLocation = screen.root.find(
+    n => n.type === AppTextInput && n.props.label === 'Job location',
+  );
+  await act(async () => jobLocation.props.onChangeText(' Chandigarh '));
+  await screen.choose('Employed in', 'Private');
+  // Age is the first From/To, height the second, income the third.
+  await screen.choose('From', '10 Lakh', 2);
+  await screen.choose('To', '2 Lakh', 2);
+  await screen.choose('Family type', 'Joint');
+  await screen.choose('Family status', 'Upper Middle Class');
+  expect(screen.select('Family type').props.options).toEqual([
+    { value: '', label: 'Any' },
+    'Nuclear',
+    'Joint',
+  ]);
+
+  // 10 Lakh is above 2 Lakh in the list.
+  await screen.press('button', 'Search profiles');
+  expect(advancedSearch).not.toHaveBeenCalled();
+  expect(screen.select('To', 2).props.error).toBe(
+    'Must be at least the minimum income.',
+  );
+
+  await screen.choose('From', '1 Lakh', 2);
+  await screen.press('button', 'Search profiles');
+  expect(advancedSearch).toHaveBeenCalledWith(
+    {
+      job_location: 'Chandigarh',
+      employed_in: 'Private',
+      annual_income_from: '1 Lakh',
+      annual_income_to: '2 Lakh',
+      family_type: 'Joint',
+      family_status: 'Upper Middle Class',
+    },
+    1,
+  );
 });
 
 test('loads the next page at the end of the results', async () => {

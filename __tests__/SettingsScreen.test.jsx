@@ -128,6 +128,16 @@ test('reminder switches show and change the saved choice', async () => {
   expect(mockSetReminderEnabled).toHaveBeenCalledWith('membershipExpiry', true);
 });
 
+test('the membership expiry switch has the calendar clock icon', async () => {
+  const screen = await render();
+  // The lucide mock names each icon component after the icon.
+  const icons = screen.root
+    .findAll(n => typeof n.type === 'function' && n.type.displayName)
+    .map(n => n.type.displayName);
+  expect(icons).toContain('CalendarClock');
+  expect(icons).not.toContain('Crown');
+});
+
 test('a reminder choice that cannot be saved says so', async () => {
   mockSetReminderEnabled.mockRejectedValue(new Error('disk'));
   const screen = await render();

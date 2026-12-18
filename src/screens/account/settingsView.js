@@ -57,7 +57,7 @@ export const SETTINGS_SECTIONS = [
       },
       {
         key: 'membershipExpiry',
-        icon: 'crown',
+        icon: 'calendarClock',
         title: 'Membership expiry',
         subtitle: `In the last ${MEMBERSHIP_WARNING_DAYS} days of my plan`,
       },

@@ -14,6 +14,7 @@ import BorderBand from '../../components/BorderBand';
 import BrandLogo from '../../components/BrandLogo';
 import Ornament from '../../components/Ornament';
 import Screen from '../../components/Screen';
+import { cardStyle } from '../../components/profile/ProfileSectionCard';
 import useIntroAnimation from '../../hooks/useIntroAnimation';
 import { brand, colors, spacing, typography } from '../../theme';
 
@@ -47,18 +48,20 @@ export default function WelcomeScreen({ navigation }) {
           </View>
 
           <Animated.View style={intro.contentStyle}>
-            <AppButton
-              title="Log in"
-              icon={LogIn}
-              onPress={() => navigation.navigate('Login')}
-            />
-            <AppButton
-              title="Sign up"
-              icon={UserPlus}
-              variant="secondary"
-              onPress={() => navigation.navigate('SignUp')}
-              style={styles.register}
-            />
+            <View style={styles.card}>
+              <AppButton
+                title="Log in"
+                icon={LogIn}
+                onPress={() => navigation.navigate('Login')}
+              />
+              <AppButton
+                title="Sign up"
+                icon={UserPlus}
+                variant="secondary"
+                onPress={() => navigation.navigate('SignUp')}
+                style={styles.register}
+              />
+            </View>
 
             <View style={styles.linkRow}>
               <TextLink title="Terms & Conditions" url={brand.links.terms} />
@@ -116,6 +119,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   ornament: { marginTop: spacing.md },
+  // The two buttons are one card with the soft shadow; the links stay below.
+  card: { ...cardStyle, gap: 0 },
   register: { marginTop: spacing.md },
   linkRow: {
     flexDirection: 'row',

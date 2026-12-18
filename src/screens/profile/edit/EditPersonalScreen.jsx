@@ -27,6 +27,7 @@ import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
 import FieldError from '../../../components/FieldError';
 import Screen from '../../../components/Screen';
+import { cardStyle } from '../../../components/profile/ProfileSectionCard';
 import { useAuth } from '../../../context/AuthContext';
 import { colors, radius, spacing, typography } from '../../../theme';
 import { dobLimits, ownMaritalStatuses } from '../../auth/signup/signupForm';
@@ -197,104 +198,105 @@ export default function EditPersonalScreen() {
         Birth details, height and marital status.
       </Text>
 
-      <View style={styles.readonly}>
-        <Text style={styles.caption}>Gender</Text>
-        <Text style={styles.label}>{form.gender || '—'}</Text>
-        <Text style={styles.caption}>
-          Gender changes are not available in this form.
-        </Text>
+      <View style={styles.card}>
+        <View style={styles.readonly}>
+          <Text style={styles.caption}>Gender</Text>
+          <Text style={styles.label}>{form.gender || '—'}</Text>
+          <Text style={styles.caption}>
+            Gender changes are not available in this form.
+          </Text>
+        </View>
+
+        <AppDateInput
+          label="Date of Birth"
+          value={form.birth_date}
+          onChange={setBirth('birth_date')}
+          minimumDate={limits.minimumDate}
+          maximumDate={limits.maximumDate}
+          defaultDate={limits.defaultDate}
+          error={fieldErrors.birth_date_time}
+        />
+
+        <Text style={styles.fieldLabel}>Time of Birth</Text>
+        <View style={styles.row}>
+          <AppSelect
+            value={form.birth_hour}
+            options={HOURS}
+            placeholder="Hour"
+            error={Boolean(fieldErrors.birth_time)}
+            onChange={setBirth('birth_hour')}
+            style={styles.third}
+          />
+          <AppSelect
+            value={form.birth_minute}
+            options={minuteChoices(original.birth_minute)}
+            placeholder="Min"
+            error={Boolean(fieldErrors.birth_time)}
+            onChange={setBirth('birth_minute')}
+            style={styles.third}
+          />
+          <AppSelect
+            value={form.birth_period}
+            options={PERIODS}
+            placeholder="AM/PM"
+            error={Boolean(fieldErrors.birth_time)}
+            onChange={setBirth('birth_period')}
+            style={styles.third}
+          />
+        </View>
+        <FieldError message={fieldErrors.birth_time} style={styles.rowError} />
+
+        <AppTextInput
+          label="Place of Birth"
+          icon={MapPin}
+          value={form.birth_place}
+          onChangeText={setField('birth_place')}
+          autoCapitalize="words"
+          maxLength={255}
+          editable={!saving}
+          error={fieldErrors.birth_place}
+        />
+        <AppSelect
+          label="Height"
+          value={form.height}
+          options={heightChoices(options.heights || [], original.height)}
+          onChange={setField('height')}
+          error={fieldErrors.height}
+        />
+        <AppSelect
+          label="Marital Status"
+          value={form.marital_status}
+          options={withCurrent(
+            ownMaritalStatuses(options.marital_statuses),
+            original.marital_status,
+          )}
+          onChange={value => {
+            setForm(current => withMaritalStatus(current, value));
+            clear('marital_status', 'no_of_child');
+          }}
+          error={fieldErrors.marital_status}
+        />
+        <AppTextInput
+          label="Number of Children"
+          icon={Users}
+          value={form.no_of_child}
+          onChangeText={value =>
+            setField('no_of_child')(value.replace(/\D/g, '').slice(0, 2))
+          }
+          keyboardType="number-pad"
+          maxLength={2}
+          editable={canSetChildren && !saving}
+          placeholder={canSetChildren ? '0' : 'Not applicable'}
+          error={fieldErrors.no_of_child}
+        />
+        <AppChipGroup
+          label="Blood Group"
+          value={form.blood_group}
+          options={withCurrent(BLOOD_GROUPS, original.blood_group)}
+          onChange={setField('blood_group')}
+          error={fieldErrors.blood_group}
+        />
       </View>
-
-      <AppDateInput
-        label="Date of Birth"
-        value={form.birth_date}
-        onChange={setBirth('birth_date')}
-        minimumDate={limits.minimumDate}
-        maximumDate={limits.maximumDate}
-        defaultDate={limits.defaultDate}
-        error={fieldErrors.birth_date_time}
-      />
-
-      <Text style={styles.fieldLabel}>Time of Birth</Text>
-      <View style={styles.row}>
-        <AppSelect
-          value={form.birth_hour}
-          options={HOURS}
-          placeholder="Hour"
-          error={Boolean(fieldErrors.birth_time)}
-          onChange={setBirth('birth_hour')}
-          style={styles.third}
-        />
-        <AppSelect
-          value={form.birth_minute}
-          options={minuteChoices(original.birth_minute)}
-          placeholder="Min"
-          error={Boolean(fieldErrors.birth_time)}
-          onChange={setBirth('birth_minute')}
-          style={styles.third}
-        />
-        <AppSelect
-          value={form.birth_period}
-          options={PERIODS}
-          placeholder="AM/PM"
-          error={Boolean(fieldErrors.birth_time)}
-          onChange={setBirth('birth_period')}
-          style={styles.third}
-        />
-      </View>
-      <FieldError message={fieldErrors.birth_time} style={styles.rowError} />
-
-      <AppTextInput
-        label="Place of Birth"
-        icon={MapPin}
-        value={form.birth_place}
-        onChangeText={setField('birth_place')}
-        autoCapitalize="words"
-        maxLength={255}
-        editable={!saving}
-        error={fieldErrors.birth_place}
-      />
-      <AppSelect
-        label="Height"
-        value={form.height}
-        options={heightChoices(options.heights || [], original.height)}
-        onChange={setField('height')}
-        error={fieldErrors.height}
-      />
-      <AppSelect
-        label="Marital Status"
-        value={form.marital_status}
-        options={withCurrent(
-          ownMaritalStatuses(options.marital_statuses),
-          original.marital_status,
-        )}
-        onChange={value => {
-          setForm(current => withMaritalStatus(current, value));
-          clear('marital_status', 'no_of_child');
-        }}
-        error={fieldErrors.marital_status}
-      />
-      <AppTextInput
-        label="Number of Children"
-        icon={Users}
-        value={form.no_of_child}
-        onChangeText={value =>
-          setField('no_of_child')(value.replace(/\D/g, '').slice(0, 2))
-        }
-        keyboardType="number-pad"
-        maxLength={2}
-        editable={canSetChildren && !saving}
-        placeholder={canSetChildren ? '0' : 'Not applicable'}
-        error={fieldErrors.no_of_child}
-      />
-      <AppChipGroup
-        label="Blood Group"
-        value={form.blood_group}
-        options={withCurrent(BLOOD_GROUPS, original.blood_group)}
-        onChange={setField('blood_group')}
-        error={fieldErrors.blood_group}
-      />
-
       {error ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
           {error}
@@ -350,5 +352,13 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.sm },
   third: { flex: 1, marginBottom: spacing.sm },
   rowError: { marginTop: -spacing.xs, marginBottom: spacing.sm },
-  button: { marginTop: spacing.lg },
+  // The fields sit in cards (cardStyle, with its shadow). The cards' own gap
+  // is dropped: each field already has its margin.
+  card: {
+    ...cardStyle,
+    gap: 0,
+    paddingBottom: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  button: { marginTop: spacing.sm },
 });

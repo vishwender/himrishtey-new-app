@@ -23,6 +23,8 @@ export function buildReminders(wallet, member) {
         2,
       )}. Add money to keep using wallet services.`,
       route: 'Wallet',
+      // Icon names; NotificationsPanel maps them to lucide icons.
+      icon: 'wallet',
     });
   }
   const days = member?.membership_days_remaining;
@@ -47,6 +49,7 @@ export function buildReminders(wallet, member) {
               days === 1 ? 'day' : 'days'
             }. Renew to keep your benefits.`,
       route: 'Membership',
+      icon: 'calendarClock',
     });
   }
   return reminders;

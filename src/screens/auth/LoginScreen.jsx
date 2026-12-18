@@ -21,6 +21,7 @@ import AppTextInput from '../../components/AppTextInput';
 import BorderBand from '../../components/BorderBand';
 import BrandLogo from '../../components/BrandLogo';
 import Ornament from '../../components/Ornament';
+import { cardStyle } from '../../components/profile/ProfileSectionCard';
 import Screen from '../../components/Screen';
 import { useAuth } from '../../context/AuthContext';
 import { brand, colors, radius, spacing, typography } from '../../theme';
@@ -224,161 +225,164 @@ export default function LoginScreen({ navigation }) {
       <Text style={styles.subtitle}>Log in to continue.</Text>
       <Ornament style={styles.ornament} />
 
-      <View style={styles.modes}>
-        {MODES.map(m => {
-          const selected = m.key === mode;
-          const ModeIcon = m.icon;
-          return (
-            <Pressable
-              key={m.key}
-              onPress={() => switchMode(m.key)}
-              disabled={submitting}
-              accessibilityRole="button"
-              accessibilityState={{ selected, disabled: submitting }}
-              style={[styles.mode, selected && styles.modeSelected]}
-            >
-              <ModeIcon
-                size={16}
-                color={selected ? colors.onPrimary : colors.textSecondary}
-              />
-              <Text
-                style={[styles.modeText, selected && styles.modeTextSelected]}
-              >
-                {m.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {verifying ? (
-        <>
-          <Text style={styles.otpInfo}>
-            We sent a 4-digit code to {maskedMobile}. It is valid for 5 minutes.
-          </Text>
-          <AppTextInput
-            label="OTP"
-            placeholder="Enter 4-digit OTP"
-            icon={KeyRound}
-            value={otp}
-            onChangeText={text => {
-              setOtp(text.replace(/\D/g, '').slice(0, 4));
-              clearFieldError('otp');
-            }}
-            keyboardType="number-pad"
-            textContentType="oneTimeCode"
-            autoComplete="sms-otp"
-            maxLength={4}
-            error={fieldErrors.otp}
-            onSubmitEditing={handleVerifyOtp}
-          />
-          <View style={styles.row}>
-            <Pressable
-              onPress={changeIdentifier}
-              disabled={submitting}
-              accessibilityRole="button"
-              hitSlop={8}
-            >
-              <Text style={styles.link}>Change</Text>
-            </Pressable>
-            {resendIn > 0 ? (
-              <Text style={styles.muted}>Resend OTP in {resendIn}s</Text>
-            ) : (
+      <View style={styles.card}>
+        <View style={styles.modes}>
+          {MODES.map(m => {
+            const selected = m.key === mode;
+            const ModeIcon = m.icon;
+            return (
               <Pressable
-                onPress={() => sendOtp(true)}
+                key={m.key}
+                onPress={() => switchMode(m.key)}
+                disabled={submitting}
+                accessibilityRole="button"
+                accessibilityState={{ selected, disabled: submitting }}
+                style={[styles.mode, selected && styles.modeSelected]}
+              >
+                <ModeIcon
+                  size={16}
+                  color={selected ? colors.onPrimary : colors.textSecondary}
+                />
+                <Text
+                  style={[styles.modeText, selected && styles.modeTextSelected]}
+                >
+                  {m.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {verifying ? (
+          <>
+            <Text style={styles.otpInfo}>
+              We sent a 4-digit code to {maskedMobile}. It is valid for 5
+              minutes.
+            </Text>
+            <AppTextInput
+              label="OTP"
+              placeholder="Enter 4-digit OTP"
+              icon={KeyRound}
+              value={otp}
+              onChangeText={text => {
+                setOtp(text.replace(/\D/g, '').slice(0, 4));
+                clearFieldError('otp');
+              }}
+              keyboardType="number-pad"
+              textContentType="oneTimeCode"
+              autoComplete="sms-otp"
+              maxLength={4}
+              error={fieldErrors.otp}
+              onSubmitEditing={handleVerifyOtp}
+            />
+            <View style={styles.row}>
+              <Pressable
+                onPress={changeIdentifier}
                 disabled={submitting}
                 accessibilityRole="button"
                 hitSlop={8}
               >
-                <Text style={styles.link}>Resend OTP</Text>
+                <Text style={styles.link}>Change</Text>
               </Pressable>
-            )}
-          </View>
-        </>
-      ) : (
-        <AppTextInput
-          label="Email, mobile or profile ID"
-          placeholder="Enter email, mobile or profile ID"
-          icon={User}
-          value={identifier}
-          onChangeText={text => {
-            setIdentifier(text);
-            clearFieldError('login');
-          }}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          textContentType="username"
-          error={fieldErrors.login}
-          onSubmitEditing={mode === 'otp' ? handleSendOtp : undefined}
-          style={mode === 'otp' ? styles.lastField : undefined}
-        />
-      )}
-
-      {mode === 'password' ? (
-        <>
+              {resendIn > 0 ? (
+                <Text style={styles.muted}>Resend OTP in {resendIn}s</Text>
+              ) : (
+                <Pressable
+                  onPress={() => sendOtp(true)}
+                  disabled={submitting}
+                  accessibilityRole="button"
+                  hitSlop={8}
+                >
+                  <Text style={styles.link}>Resend OTP</Text>
+                </Pressable>
+              )}
+            </View>
+          </>
+        ) : (
           <AppTextInput
-            label="Password"
-            placeholder="Enter your password"
-            icon={Lock}
-            value={password}
+            label="Email, mobile or profile ID"
+            placeholder="Enter email, mobile or profile ID"
+            icon={User}
+            value={identifier}
             onChangeText={text => {
-              setPassword(text);
-              clearFieldError('password');
+              setIdentifier(text);
+              clearFieldError('login');
             }}
-            secureTextEntry
-            textContentType="password"
-            error={fieldErrors.password}
-            onSubmitEditing={handleLogin}
-            style={styles.passwordField}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+            textContentType="username"
+            error={fieldErrors.login}
+            onSubmitEditing={mode === 'otp' ? handleSendOtp : undefined}
+            style={mode === 'otp' ? styles.lastField : undefined}
           />
+        )}
+
+        {mode === 'password' ? (
+          <>
+            <AppTextInput
+              label="Password"
+              placeholder="Enter your password"
+              icon={Lock}
+              value={password}
+              onChangeText={text => {
+                setPassword(text);
+                clearFieldError('password');
+              }}
+              secureTextEntry
+              textContentType="password"
+              error={fieldErrors.password}
+              onSubmitEditing={handleLogin}
+              style={styles.passwordField}
+            />
+            <Pressable
+              onPress={() => navigation.navigate('ForgotPassword')}
+              accessibilityRole="button"
+              hitSlop={8}
+              style={styles.forgot}
+            >
+              <Text style={styles.link}>Forgot password?</Text>
+            </Pressable>
+          </>
+        ) : null}
+
+        {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {needsNewOtp && verifying ? (
           <Pressable
-            onPress={() => navigation.navigate('ForgotPassword')}
+            onPress={changeIdentifier}
             accessibilityRole="button"
             hitSlop={8}
-            style={styles.forgot}
           >
-            <Text style={styles.link}>Forgot password?</Text>
+            <Text style={[styles.link, styles.startOver]}>Start again</Text>
           </Pressable>
-        </>
-      ) : null}
+        ) : null}
 
-      {notice ? <Text style={styles.notice}>{notice}</Text> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      {needsNewOtp && verifying ? (
-        <Pressable
-          onPress={changeIdentifier}
-          accessibilityRole="button"
-          hitSlop={8}
-        >
-          <Text style={[styles.link, styles.startOver]}>Start again</Text>
-        </Pressable>
-      ) : null}
-
-      {mode === 'password' ? (
-        <AppButton
-          title="Log in"
-          icon={LogIn}
-          onPress={handleLogin}
-          loading={submitting}
-        />
-      ) : null}
-      {mode === 'otp' && !verifying ? (
-        <AppButton
-          title="Send OTP"
-          icon={Send}
-          onPress={handleSendOtp}
-          loading={submitting}
-        />
-      ) : null}
-      {verifying ? (
-        <AppButton
-          title="Verify & log in"
-          icon={LogIn}
-          onPress={handleVerifyOtp}
-          loading={submitting}
-        />
-      ) : null}
+        {mode === 'password' ? (
+          <AppButton
+            title="Log in"
+            icon={LogIn}
+            onPress={handleLogin}
+            loading={submitting}
+          />
+        ) : null}
+        {mode === 'otp' && !verifying ? (
+          <AppButton
+            title="Send OTP"
+            icon={Send}
+            onPress={handleSendOtp}
+            loading={submitting}
+          />
+        ) : null}
+        {verifying ? (
+          <AppButton
+            title="Verify & log in"
+            icon={LogIn}
+            onPress={handleVerifyOtp}
+            loading={submitting}
+          />
+        ) : null}
+      </View>
 
       <View style={styles.signUp}>
         <Text style={styles.signUpText}>New to {brand.name}? </Text>
@@ -418,6 +422,9 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   ornament: { marginBottom: spacing.lg },
+  // The form (mode switch to main button) is one card with the soft shadow.
+  // Its own gap is dropped: each field already has its margin.
+  card: { ...cardStyle, gap: 0 },
   modes: {
     flexDirection: 'row',
     padding: spacing.xs,

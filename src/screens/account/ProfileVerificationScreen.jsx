@@ -18,7 +18,14 @@ import AppButton from '../../components/AppButton';
 import AppTextInput from '../../components/AppTextInput';
 import Screen from '../../components/Screen';
 import { useAuth } from '../../context/AuthContext';
-import { colors, iconColor, radius, spacing, typography } from '../../theme';
+import {
+  colors,
+  iconColor,
+  radius,
+  shadows,
+  spacing,
+  typography,
+} from '../../theme';
 import { isVerifiedMember } from '../home/discoverFeed';
 
 const RESEND_AFTER_SECONDS = 30;
@@ -231,7 +238,8 @@ export default function ProfileVerificationScreen() {
       </View>
 
       {verified ? null : challenge ? (
-        <>
+        // The OTP step is a second card, with its Verify button inside.
+        <View style={styles.card}>
           <Text style={styles.body}>
             {`We sent a 4-digit code to ${
               challenge.mobile_number || 'your registered mobile number'
@@ -281,7 +289,7 @@ export default function ProfileVerificationScreen() {
             loading={busy}
             style={styles.button}
           />
-        </>
+        </View>
       ) : (
         <>
           {error ? (
@@ -344,6 +352,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    ...shadows.card,
   },
   verifiedRow: {
     flexDirection: 'row',

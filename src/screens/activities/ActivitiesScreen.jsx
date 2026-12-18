@@ -33,6 +33,7 @@ import {
   colors,
   iconTone,
   radius,
+  shadows,
   spacing,
   typography,
 } from '../../theme';
@@ -288,6 +289,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: radius.lg,
     backgroundColor: colors.primary,
+    ...shadows.card,
   },
   heroTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   heroTitle: { ...typography.heading, color: colors.onPrimary, flex: 1 },
@@ -317,6 +319,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     padding: spacing.lg,
     borderRadius: radius.lg,
+    ...shadows.card,
   },
   tileHeader: {
     flexDirection: 'row',
@@ -340,6 +343,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     padding: spacing.lg,
     borderRadius: radius.lg,
+    ...shadows.card,
   },
   count: { ...typography.title, color: colors.text },
   tileTitle: { ...typography.label, color: colors.heading },

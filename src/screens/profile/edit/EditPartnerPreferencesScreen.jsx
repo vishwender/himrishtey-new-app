@@ -9,6 +9,14 @@ import {
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import {
+  GraduationCap,
+  Heart,
+  Leaf,
+  MapPin,
+  Sparkles,
+  User,
+} from 'lucide-react-native';
 
 import { getCurrentMember } from '../../../api/authApi';
 import {
@@ -24,6 +32,8 @@ import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
 import PlaceField from '../../../components/PlaceField';
 import Screen from '../../../components/Screen';
+import { cardStyle } from '../../../components/profile/ProfileSectionCard';
+import SectionTitle from '../../../components/profile/SectionTitle';
 import { useAuth } from '../../../context/AuthContext';
 import usePlaces from '../../../hooks/usePlaces';
 import { colors, spacing, typography } from '../../../theme';
@@ -253,117 +263,136 @@ export default function EditPartnerPreferencesScreen() {
       </Text>
       <Text style={styles.muted}>What you are looking for in a partner.</Text>
 
-      <Text style={styles.group} accessibilityRole="header">
-        Basic Preferences
-      </Text>
-      {multi('looking_for', 'Looking For', withAny(options.marital_statuses))}
-      {range('Age', 'partner_age_from', 'partner_age_to', current =>
-        withCurrent(PARTNER_AGES, current),
-      )}
-      {range('Height', 'partner_height_from', 'partner_height_to', current =>
-        partnerHeightChoices(options.heights, current),
-      )}
-
-      <Text style={styles.group} accessibilityRole="header">
-        Religion & Community
-      </Text>
-      {multi('partner_religion', 'Religion', withAny(options.religions))}
-      {multi(
-        'partner_cast',
-        'Caste',
-        partnerCasteChoices(options.castes, form.partner_religion),
-      )}
-      {multi(
-        'partner_mothertongue',
-        'Mother Tongue',
-        withAny(options.mother_tongues),
-      )}
-      {chips('is_partner_manglik', 'Manglik', withAny(options.manglik || []))}
-      {chips('horoscope_needed', 'Horoscope Needed', YES_NO)}
-
-      <Text style={styles.group} accessibilityRole="header">
-        Location
-      </Text>
-      <AppSelect
-        label="Country"
-        value={form.partner_country}
-        options={withCurrent(
-          (options.countries || []).map(c => c.name),
-          original.partner_country,
+      <View style={styles.card}>
+        <SectionTitle
+          title="Basic Preferences"
+          icon={User}
+          style={styles.cardTitle}
+        />
+        {multi('looking_for', 'Looking For', withAny(options.marital_statuses))}
+        {range('Age', 'partner_age_from', 'partner_age_to', current =>
+          withCurrent(PARTNER_AGES, current),
         )}
-        onChange={value => {
-          setForm(current => withPartnerCountry(current, value));
-          clear('partner_country', 'partner_state', 'partner_city');
-        }}
-        error={fieldErrors.partner_country}
-      />
-      {form.partner_country ? (
-        <PlaceField
-          label="State"
-          value={form.partner_state}
-          list={placesWithCurrent(states.places, original.partner_state)}
-          loading={states.loading}
-          onSelect={value => {
-            setForm(current => withPartnerState(current, value));
-            clear('partner_state', 'partner_city');
-          }}
-          onType={value => {
-            setForm(current => withPartnerState(current, value));
-            clear('partner_state', 'partner_city');
-          }}
-          error={fieldErrors.partner_state}
+        {range('Height', 'partner_height_from', 'partner_height_to', current =>
+          partnerHeightChoices(options.heights, current),
+        )}
+      </View>
+
+      <View style={styles.card}>
+        <SectionTitle
+          title="Religion & Community"
+          icon={Sparkles}
+          style={styles.cardTitle}
         />
-      ) : null}
-      {form.partner_state ? (
-        <PlaceField
-          label="City"
-          value={form.partner_city}
-          list={
-            stateId
-              ? placesWithCurrent(cities.places, original.partner_city)
-              : []
-          }
-          loading={states.loading || cities.loading}
-          onSelect={setField('partner_city')}
-          onType={setField('partner_city')}
-          error={fieldErrors.partner_city}
+        {multi('partner_religion', 'Religion', withAny(options.religions))}
+        {multi(
+          'partner_cast',
+          'Caste',
+          partnerCasteChoices(options.castes, form.partner_religion),
+        )}
+        {multi(
+          'partner_mothertongue',
+          'Mother Tongue',
+          withAny(options.mother_tongues),
+        )}
+        {chips('is_partner_manglik', 'Manglik', withAny(options.manglik || []))}
+        {chips('horoscope_needed', 'Horoscope Needed', YES_NO)}
+      </View>
+
+      <View style={styles.card}>
+        <SectionTitle title="Location" icon={MapPin} style={styles.cardTitle} />
+        <AppSelect
+          label="Country"
+          value={form.partner_country}
+          options={withCurrent(
+            (options.countries || []).map(c => c.name),
+            original.partner_country,
+          )}
+          onChange={value => {
+            setForm(current => withPartnerCountry(current, value));
+            clear('partner_country', 'partner_state', 'partner_city');
+          }}
+          error={fieldErrors.partner_country}
         />
-      ) : null}
+        {form.partner_country ? (
+          <PlaceField
+            label="State"
+            value={form.partner_state}
+            list={placesWithCurrent(states.places, original.partner_state)}
+            loading={states.loading}
+            onSelect={value => {
+              setForm(current => withPartnerState(current, value));
+              clear('partner_state', 'partner_city');
+            }}
+            onType={value => {
+              setForm(current => withPartnerState(current, value));
+              clear('partner_state', 'partner_city');
+            }}
+            error={fieldErrors.partner_state}
+          />
+        ) : null}
+        {form.partner_state ? (
+          <PlaceField
+            label="City"
+            value={form.partner_city}
+            list={
+              stateId
+                ? placesWithCurrent(cities.places, original.partner_city)
+                : []
+            }
+            loading={states.loading || cities.loading}
+            onSelect={setField('partner_city')}
+            onType={setField('partner_city')}
+            error={fieldErrors.partner_city}
+          />
+        ) : null}
+      </View>
 
-      <Text style={styles.group} accessibilityRole="header">
-        Education & Career
-      </Text>
-      {multi('partner_education', 'Education', withAny(options.educations))}
-      {multi('partner_occupation', 'Occupation', withAny(options.employed_in))}
-      {range(
-        'Annual Income',
-        'partner_annual_income_from',
-        'partner_annual_income_to',
-        current => withCurrent(options.annual_incomes || [], current),
-      )}
+      <View style={styles.card}>
+        <SectionTitle
+          title="Education & Career"
+          icon={GraduationCap}
+          style={styles.cardTitle}
+        />
+        {multi('partner_education', 'Education', withAny(options.educations))}
+        {multi(
+          'partner_occupation',
+          'Occupation',
+          withAny(options.employed_in),
+        )}
+        {range(
+          'Annual Income',
+          'partner_annual_income_from',
+          'partner_annual_income_to',
+          current => withCurrent(options.annual_incomes || [], current),
+        )}
+      </View>
 
-      <Text style={styles.group} accessibilityRole="header">
-        Lifestyle
-      </Text>
-      {chips('partner_diet', 'Diet', withAny(DIETS))}
-      {chips('is_partner_smoking', 'Smoking', withAny(YES_NO))}
-      {chips('is_partner_drinking', 'Drinking', withAny(YES_NO))}
+      <View style={styles.card}>
+        <SectionTitle title="Lifestyle" icon={Leaf} style={styles.cardTitle} />
+        {chips('partner_diet', 'Diet', withAny(DIETS))}
+        {chips('is_partner_smoking', 'Smoking', withAny(YES_NO))}
+        {chips('is_partner_drinking', 'Drinking', withAny(YES_NO))}
+      </View>
 
-      <Text style={styles.group} accessibilityRole="header">
-        About My Partner
-      </Text>
-      <AppTextInput
-        label="Describe Your Ideal Partner"
-        value={form.about_my_partner}
-        onChangeText={setField('about_my_partner')}
-        placeholder="The qualities you are looking for"
-        maxLength={3000}
-        multiline
-        textAlignVertical="top"
-        editable={!saving}
-        error={fieldErrors.about_my_partner}
-      />
-
+      <View style={styles.card}>
+        <SectionTitle
+          title="About My Partner"
+          icon={Heart}
+          style={styles.cardTitle}
+        />
+        <AppTextInput
+          label="Describe Your Ideal Partner"
+          value={form.about_my_partner}
+          onChangeText={setField('about_my_partner')}
+          placeholder="The qualities you are looking for"
+          maxLength={3000}
+          multiline
+          textAlignVertical="top"
+          editable={!saving}
+          error={fieldErrors.about_my_partner}
+        />
+      </View>
       {error ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
           {error}
@@ -395,12 +424,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     marginBottom: spacing.md,
   },
-  group: {
-    ...typography.heading,
-    color: colors.heading,
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
-  },
   label: { ...typography.label, color: colors.text, marginBottom: spacing.xs },
   row: { flexDirection: 'row', gap: spacing.md },
   half: { flex: 1 },
@@ -417,5 +440,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retry: { minHeight: 44, justifyContent: 'center' },
-  button: { marginTop: spacing.lg },
+  // The fields sit in cards (cardStyle, with its shadow). The cards' own gap
+  // is dropped: each field already has its margin.
+  card: {
+    ...cardStyle,
+    gap: 0,
+    paddingBottom: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  cardTitle: { marginBottom: spacing.md },
+  button: { marginTop: spacing.sm },
 });

@@ -17,6 +17,7 @@ import {
   loadReminderPrefs,
   saveReminderPrefs,
 } from '../services/reminderPrefs';
+import { pushIcon } from '../services/pushNotifications';
 import { buildReminders, walletBalance } from '../services/reminders';
 import {
   clearUnread,
@@ -43,7 +44,7 @@ const EMPTY = {
 const NotificationContext = createContext(EMPTY);
 
 // A saved push as a bell item: `push` holds its type and profile ID for
-// pushRoute, `receivedAt` when it arrived. Unread until removed.
+// pushRoute, `icon` its card's icon name, `receivedAt` when it arrived. Unread until removed.
 const PUSH_PREFIX = 'push:';
 const pushItem = entry => ({
   id: `${PUSH_PREFIX}${entry.id}`,
@@ -51,6 +52,7 @@ const pushItem = entry => ({
   message: entry.body,
   receivedAt: entry.receivedAt,
   push: { type: entry.type, profile_id: entry.profileId },
+  icon: pushIcon(entry.type),
   read: false,
 });
 

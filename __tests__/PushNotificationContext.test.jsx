@@ -8,6 +8,7 @@ import {
   onNotificationOpenedApp,
   onTokenRefresh,
 } from '@react-native-firebase/messaging';
+import { AppState } from 'react-native';
 import notifee, { EventType } from '@notifee/react-native';
 
 import { registerDevice, unregisterDevice } from '../src/api/devicesApi';
@@ -140,13 +141,68 @@ test('a push received while open is kept until it is tapped', async () => {
   await act(async () =>
     pressed({
       type: EventType.PRESS,
-      detail: { notification: { id: 'm1', data: { type: 'profile_liked', profile_id: 'HIM2' } } },
+      detail: {
+        notification: {
+          id: 'm1',
+          data: { type: 'profile_liked', profile_id: 'HIM2' },
+        },
+      },
     }),
   );
   await act(async () => {});
   expect(await loadUnread()).toEqual([]);
   expect(navigationRef.navigate).toHaveBeenCalledWith('MemberProfile', {
     profileId: 'HIM2',
+  });
+});
+
+// Calls the screen's AppState listeners (React Native's Jest mock records them).
+const becomeActive = () =>
+  AppState.addEventListener.mock.calls
+    .filter(([event]) => event === 'change')
+    .forEach(([, listener]) => listener('active'));
+
+test('a notification that launched or brought back the app opens its screen once', async () => {
+  const liked = {
+    notification: {
+      id: 'n1',
+      data: { type: 'profile_liked', profile_id: 'HIM2' },
+    },
+  };
+  notifee.getInitialNotification.mockResolvedValueOnce(liked);
+  await render();
+  await act(async () => {});
+  expect(navigationRef.navigate).toHaveBeenCalledWith('MemberProfile', {
+    profileId: 'HIM2',
+  });
+
+  // The same one reported again (a press event, a return to the app) is
+  // not opened twice; a new one is.
+  notifee.getInitialNotification.mockResolvedValueOnce(liked);
+  await act(async () => becomeActive());
+  const pressed = notifee.onForegroundEvent.mock.calls.at(-1)[0];
+  await act(async () => pressed({ type: EventType.PRESS, detail: liked }));
+  expect(navigationRef.navigate).toHaveBeenCalledTimes(1);
+
+  notifee.getInitialNotification.mockResolvedValueOnce({
+    notification: { id: 'n2', data: { type: 'low_wallet' } },
+  });
+  await act(async () => becomeActive());
+  expect(navigationRef.navigate).toHaveBeenLastCalledWith('Wallet', undefined);
+});
+
+test('a tap handed on from the background handler opens its screen', async () => {
+  await render();
+  await act(async () =>
+    pushNotifications.handleBackgroundEvent({
+      type: EventType.PRESS,
+      detail: {
+        notification: { id: 'n3', data: { type: 'interest_received' } },
+      },
+    }),
+  );
+  expect(navigationRef.navigate).toHaveBeenCalledWith('ActivityInterests', {
+    direction: 'received',
   });
 });
 
