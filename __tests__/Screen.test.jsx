@@ -1,6 +1,12 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { Keyboard, KeyboardAvoidingView, ScrollView, Text } from 'react-native';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Text,
+} from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { HeaderHeightContext } from '@react-navigation/elements';
 
@@ -30,18 +36,29 @@ test('a scrolling screen keeps its fields above the keyboard', () => {
   act(() => r.unmount());
 });
 
-test('under a header, the header height is the keyboard offset', () => {
-  const r = render(
-    <HeaderHeightContext.Provider value={80}>
-      <Screen scroll>
-        <Text>Form</Text>
-      </Screen>
-    </HeaderHeightContext.Provider>,
-  );
-  expect(
-    r.root.findByType(KeyboardAvoidingView).props.keyboardVerticalOffset,
-  ).toBe(80);
-  act(() => r.unmount());
+// Android's measured position already includes the header (adding it left
+// an empty gap above the keyboard); iOS measures from below it.
+test.each([
+  ['android', 0],
+  ['ios', 80],
+])('under a header, the keyboard offset on %s is %d', (os, offset) => {
+  const original = Platform.OS;
+  Platform.OS = os;
+  try {
+    const r = render(
+      <HeaderHeightContext.Provider value={80}>
+        <Screen scroll>
+          <Text>Form</Text>
+        </Screen>
+      </HeaderHeightContext.Provider>,
+    );
+    expect(
+      r.root.findByType(KeyboardAvoidingView).props.keyboardVerticalOffset,
+    ).toBe(offset);
+    act(() => r.unmount());
+  } finally {
+    Platform.OS = original;
+  }
 });
 
 test('a non-scrolling screen has no keyboard handling', () => {

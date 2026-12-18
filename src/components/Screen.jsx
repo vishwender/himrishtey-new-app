@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useState } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -14,9 +15,11 @@ import { colors, spacing } from '../theme';
 // Scrolling screens (forms) keep their fields above the keyboard. The app is
 // edge-to-edge, so Android does not resize the window for the keyboard
 // (adjustResize has no effect): KeyboardAvoidingView shrinks the scroll area
-// instead, and Android's ScrollView scrolls the focused field into view. The
-// header height is the offset because the view's position is measured from
-// below the navigation header.
+// instead, and Android's ScrollView scrolls the focused field into view. On
+// Android the view's measured position already includes the navigation
+// header, so there is no offset: adding the header height left an empty gap
+// of that height above the keyboard. iOS (not set up yet) measures from below
+// the header, so there the header height is the offset.
 //
 // header and footer are drawn full width (no padding) above and below the
 // content, inside the safe area, and do not scroll (e.g. BorderBand). The
@@ -48,7 +51,7 @@ export default function Screen({
     <KeyboardAvoidingView
       style={styles.fill}
       behavior="padding"
-      keyboardVerticalOffset={headerHeight}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? headerHeight : 0}
     >
       <SafeAreaView style={styles.safe} edges={edges}>
         {header}

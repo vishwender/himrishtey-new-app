@@ -7,6 +7,9 @@ const colors = {
   primary: brand.primary,
   primaryPressed: mix(brand.primary, '#000000', 0.22),
   primarySoft: mix(brand.primary, '#ffffff', 0.88),
+  // Profile ID pill on a primarySoft card: a deeper crimson tint and outline.
+  primaryTint: mix(brand.primary, '#ffffff', 0.8),
+  primaryTintBorder: mix(brand.primary, '#ffffff', 0.6),
   onPrimary: '#ffffff',
 
   secondary: brand.secondary,

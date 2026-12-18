@@ -79,7 +79,11 @@ export default function MemberCard({
         {match !== null ? <MatchBadge percent={match} /> : <View />}
         <View style={styles.badgeColumn}>
           {member?.profile_id ? (
-            <ProfileIdBadge profileId={member.profile_id} showIcon={false} />
+            <ProfileIdBadge
+              profileId={member.profile_id}
+              showIcon={false}
+              tinted
+            />
           ) : null}
           {verified ? <VerifiedBadge /> : null}
         </View>
@@ -173,7 +177,8 @@ export function useTapOnly(onTap) {
 
 // The photo fills the card; the details and buttons sit over its lower
 // part, on PhotoShade's dark gradient with a text shadow, so they
-// read on light and busy photos alike. The badges are white pills and the
+// read on light and busy photos alike. The badges are white pills (the
+// profile ID the app's pink pill, ProfileIdBadge's `tinted`) and the
 // detail icons sit in white circles, keeping their own colours.
 const textShadow = photoTextShadow;
 

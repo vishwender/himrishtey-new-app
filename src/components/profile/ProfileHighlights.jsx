@@ -63,8 +63,8 @@ export default function ProfileHighlights({ facts, profileId, style }) {
   );
 }
 
-// The profile ID, in the heading colour on the pale crimson tint with a
-// thin crimson outline, so it stands out; long-press the ID to copy it.
+// The profile ID, in crimson on a pink tint with a deeper pink outline (as
+// on the Account tab's profile card); long-press the ID to copy it.
 function ProfileIdPill({ profileId }) {
   return (
     <View style={styles.idPill}>
@@ -108,13 +108,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs + 2,
+    paddingVertical: spacing.xs,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
+    borderColor: colors.primaryTintBorder,
+    backgroundColor: colors.primaryTint,
   },
-  idText: { ...typography.button, color: colors.heading },
+  idText: { ...typography.label, color: colors.primary },
   // A line between the title and the facts.
   separator: {
     height: StyleSheet.hairlineWidth,

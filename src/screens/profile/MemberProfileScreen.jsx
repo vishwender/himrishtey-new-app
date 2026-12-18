@@ -307,6 +307,7 @@ export default function MemberProfileScreen({ route, navigation }) {
   return (
     <Screen edges={['left', 'right', 'bottom']} style={styles.content}>
       <ProfileScroll
+        onBack={goBack}
         renderHero={height => (
           <ProfileHero
             member={member}

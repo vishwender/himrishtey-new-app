@@ -72,7 +72,7 @@ export default function ActivityProfileCard({
               <ProfileIdBadge
                 profileId={member.profile_id}
                 showIcon={false}
-                style={styles.tag}
+                tinted
               />
             ) : null}
             {isVerifiedMember(member) ? <VerifiedBadge /> : null}
@@ -130,8 +130,6 @@ const styles = StyleSheet.create({
   info: { flex: 1, gap: spacing.xs },
   name: { ...typography.label, color: colors.heading },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  // The white ID pill needs an edge on the white card.
-  tag: { borderWidth: 1, borderColor: colors.border },
   detail: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   detailText: { ...typography.caption, color: colors.textSecondary, flex: 1 },
 });

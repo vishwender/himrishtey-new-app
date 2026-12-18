@@ -190,7 +190,15 @@ export default function AccountScreen() {
                 {member?.full_name || 'My Profile'}
               </Text>
               {member?.profile_id ? (
-                <Text style={styles.profileId}>{member.profile_id}</Text>
+                <View style={styles.idPill}>
+                  <Text
+                    selectable
+                    style={styles.idText}
+                    accessibilityLabel={`Profile ID ${member.profile_id}`}
+                  >
+                    {member.profile_id}
+                  </Text>
+                </View>
               ) : null}
               {location ? (
                 <Text style={styles.muted} numberOfLines={2}>
@@ -381,11 +389,18 @@ const styles = StyleSheet.create({
   },
   photoImage: { width: '100%', height: '100%' },
   name: { ...typography.heading, color: colors.text },
-  profileId: {
-    ...typography.label,
-    color: colors.primary,
-    marginTop: spacing.xs,
+  // The profile ID as a pill, a deeper pink than the tinted card.
+  idPill: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.xs + 2,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.primaryTintBorder,
+    backgroundColor: colors.primaryTint,
   },
+  idText: { ...typography.label, color: colors.primary },
   completionRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

@@ -138,6 +138,39 @@ test('Go back on the photo, and on a failed load, leaves the screen', async () =
   expect(mockGoBack).toHaveBeenCalledTimes(2);
 });
 
+test('scrolling up past the photo shows a floating Go back, scrolling down hides it', async () => {
+  const screen = await renderScreen();
+  const scrollView = screen.root.find(
+    n => n.type === 'RCTScrollView' && typeof n.props.onScroll === 'function',
+  );
+  const scrollTo = y =>
+    act(() =>
+      scrollView.props.onScroll({ nativeEvent: { contentOffset: { y } } }),
+    );
+  const backButtons = () =>
+    screen.root.findAll(
+      n =>
+        n.props.accessibilityLabel === 'Go back' &&
+        typeof n.props.onPress === 'function' &&
+        n.props.accessibilityRole === 'button',
+    );
+  expect(backButtons()).toHaveLength(1); // the photo's own
+
+  scrollTo(900);
+  expect(backButtons()).toHaveLength(1); // scrolling down: none floats
+  scrollTo(700);
+  expect(backButtons()).toHaveLength(2); // scrolling up: it floats
+  await act(async () => backButtons()[1].props.onPress());
+  expect(mockGoBack).toHaveBeenCalledTimes(1);
+
+  scrollTo(800);
+  expect(backButtons()).toHaveLength(1); // down again: hidden
+  scrollTo(600);
+  expect(backButtons()).toHaveLength(2);
+  scrollTo(10);
+  expect(backButtons()).toHaveLength(1); // the photo's button is back in view
+});
+
 // Drawn "Verified profile" marks (host views only).
 const verifiedMarks = root =>
   root.findAll(

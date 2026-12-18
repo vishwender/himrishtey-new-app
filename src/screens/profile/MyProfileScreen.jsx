@@ -115,6 +115,7 @@ export default function MyProfileScreen() {
   return (
     <Screen edges={['left', 'right', 'bottom']} style={styles.screen}>
       <ProfileScroll
+        onBack={() => navigation.goBack()}
         refreshControl={
           <RefreshControl
             refreshing={loading}
