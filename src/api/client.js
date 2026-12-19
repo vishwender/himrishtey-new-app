@@ -21,6 +21,10 @@ export function setAuthToken(token) {
   authToken = token || null;
 }
 
+export function hasToken() {
+  return authToken !== null;
+}
+
 // Called once per 401 response so the session layer can sign out.
 export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler;

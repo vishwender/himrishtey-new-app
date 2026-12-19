@@ -9,20 +9,13 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
 import {
   ChevronRight,
-  FileText,
-  Info,
-  Lock,
   Mail,
   MapPin,
   Phone,
-  RotateCcw,
-  ShieldCheck,
 } from 'lucide-react-native';
 
-import AccountRow from '../../components/account/AccountRow';
 import Screen from '../../components/Screen';
 import SocialLogo from '../../components/SocialLogo';
 import useTapAnimation from '../../components/tapMotion';
@@ -36,15 +29,8 @@ import {
   spacing,
   typography,
 } from '../../theme';
-import { INFORMATION_PAGES, contactLinks } from './information';
+import { contactLinks } from './information';
 
-const PAGE_ICONS = {
-  about: Info,
-  privacy: Lock,
-  terms: FileText,
-  refund: RotateCcw,
-  childSafety: ShieldCheck,
-};
 
 async function openLink(url) {
   try {
@@ -110,13 +96,10 @@ function SocialButton({ item }) {
 // Account's Help & Support row when signed in, from Login's "Need help?"
 // when not). Contact us: brand.support's address, phone and email, each
 // selectable, with Open in Maps, Call support and Email support. Follow us:
-// the brand's social pages (brand.social, the website's links). Policies:
-// the brand's information pages (INFORMATION_PAGES), each opening
-// Information; the API serves them without signing in. The old app's About
-// and Contact, merged, awaiting redesign. Child Safety Standards is still
-// to come.
+// the brand's social pages (brand.social, the website's links). The policy
+// pages are in Settings' About section. The old app's Contact, awaiting
+// redesign.
 export default function HelpScreen() {
-  const navigation = useNavigation();
   const support = brand.support;
   const links = contactLinks(support);
   return (
@@ -168,24 +151,6 @@ export default function HelpScreen() {
             ))}
           </View>
         </View>
-
-        <Text style={styles.sectionTitle} accessibilityRole="header">
-          Policies
-        </Text>
-        <View style={[styles.card, styles.list]}>
-          {INFORMATION_PAGES.map((page, index) => (
-            <View key={page.key} style={index ? styles.divided : null}>
-              <AccountRow
-                icon={PAGE_ICONS[page.key]}
-                title={page.title}
-                subtitle={page.subtitle}
-                onPress={() =>
-                  navigation.navigate('Information', { page: page.key })
-                }
-              />
-            </View>
-          ))}
-        </View>
       </ScrollView>
     </Screen>
   );
@@ -215,8 +180,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     ...shadows.card,
   },
-  list: { paddingVertical: 0 },
-  divided: { borderTopWidth: 1, borderTopColor: colors.border },
   heading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   label: { ...typography.button, color: colors.heading },
   value: { ...typography.body, color: colors.text, marginTop: spacing.sm },

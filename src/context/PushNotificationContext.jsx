@@ -45,6 +45,12 @@ const EMPTY = {
 
 const PushNotificationContext = createContext(EMPTY);
 
+// setEnabled(true) rejects with this code when Android's notification
+// permission is not given (the switch goes back off).
+export const PUSH_PERMISSION_DENIED = 'PUSH_PERMISSION_DENIED';
+const PUSH_PERMISSION_MESSAGE =
+  'Notifications are turned off for this app. Allow them in your phone settings, then turn this on again.';
+
 // Push notifications for the signed-in member (Firebase). With push on
 // (Settings, saved per account; on by default) it asks for permission,
 // sends this phone's token to the backend (registerDevice) and again when
@@ -64,6 +70,8 @@ export function PushNotificationProvider({ children }) {
   const version = useRef(0);
   // A tapped notification's screen, kept until it can be opened.
   const pending = useRef(null);
+  // Notifee notifications already opened (see openNotifee below).
+  const openedIds = useRef(new Set());
 
   const openPending = useCallback(() => {
     const route = pending.current;
@@ -85,12 +93,13 @@ export function PushNotificationProvider({ children }) {
     [openPending],
   );
 
-  // Registers this phone for the member; quietly does nothing when not
-  // allowed or offline (it tries again on the next sign in or launch).
+  // Registers this phone for the member; quietly does nothing when offline
+  // (it tries again on the next sign in or launch). Returns false when
+  // Android's notification permission is not given.
   const register = useCallback(async current => {
     try {
       if (!(await requestPushPermission())) {
-        return;
+        return false;
       }
       const next = await getDeviceToken();
       if (!next || current !== version.current) {
@@ -135,7 +144,13 @@ export function PushNotificationProvider({ children }) {
       }
       setEnabledState(on);
       if (on) {
-        register(current);
+        // Without the permission the switch shows off; the saved choice
+        // stays on, so it registers once the permission is given.
+        register(current).then(allowed => {
+          if (allowed === false && current === version.current) {
+            setEnabledState(false);
+          }
+        });
       }
     });
     return () => {
@@ -176,14 +191,14 @@ export function PushNotificationProvider({ children }) {
     };
     // A notification Notifee drew can be reported more than once (its
     // press event, the background handler, the one that launched the app):
-    // each opens its screen once.
-    const openedIds = new Set();
+    // each opens its screen once. Kept across sign ins (openedIds is a ref),
+    // as this effect runs again when the member changes.
     const openNotifee = notification => {
       const id = notification?.id;
-      if (!id || openedIds.has(id)) {
+      if (!id || openedIds.current.has(id)) {
         return;
       }
-      openedIds.add(id);
+      openedIds.current.add(id);
       openMessage(id, notification.data);
     };
     const stopMessages = onMessage(messaging, message => {
@@ -248,7 +263,15 @@ export function PushNotificationProvider({ children }) {
       setEnabledState(on);
       await savePushEnabled(memberId, on);
       if (on) {
-        await register(version.current);
+        if ((await register(version.current)) === false) {
+          // Turning it on without the permission would show a switch that
+          // does nothing: put it back and let Settings explain.
+          setEnabledState(false);
+          await savePushEnabled(memberId, false);
+          const error = new Error(PUSH_PERMISSION_MESSAGE);
+          error.code = PUSH_PERMISSION_DENIED;
+          throw error;
+        }
       } else {
         await unregister();
       }

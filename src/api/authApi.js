@@ -72,6 +72,13 @@ export async function resetPassword(resetToken, password, confirmation) {
   return response.data.message;
 }
 
+// Ends this session on the server: the token stops working. Other phones
+// the member is signed in on stay signed in.
+export async function logout() {
+  const response = await api.post('auth/logout');
+  return response.data.message;
+}
+
 export async function getCurrentMember() {
   const response = await api.get('profile');
   return response.data.data.member;

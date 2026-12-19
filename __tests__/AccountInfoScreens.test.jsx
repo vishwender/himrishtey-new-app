@@ -61,25 +61,22 @@ async function render(element) {
 }
 
 describe('Help & Support', () => {
-  test('lists the policies and opens each one', async () => {
+  test('has contact and social links, and no policies (they are in Settings)', async () => {
     const screen = await render(<HelpScreen />);
     const text = screen.texts();
     expect(text).toContain('Help & Support');
     expect(text).toContain('Contact us');
-    expect(text).toContain('Policies');
-
-    await screen.press('Privacy Policy');
-    expect(mockNavigate).toHaveBeenLastCalledWith('Information', {
-      page: 'privacy',
-    });
-    await screen.press('Refund & Cancellation Policy');
-    expect(mockNavigate).toHaveBeenLastCalledWith('Information', {
-      page: 'refund',
-    });
-    await screen.press('Child Safety Standards');
-    expect(mockNavigate).toHaveBeenLastCalledWith('Information', {
-      page: 'childSafety',
-    });
+    expect(text).toContain('Follow us');
+    for (const title of [
+      'Policies',
+      'About Application',
+      'Privacy Policy',
+      'Terms & Conditions',
+      'Refund & Cancellation Policy',
+      'Child Safety Standards',
+    ]) {
+      expect(text).not.toContain(title);
+    }
   });
 
   test('shows the contact details and opens maps, phone and email', async () => {

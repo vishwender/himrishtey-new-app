@@ -35,6 +35,13 @@ function unlockMessage(error) {
   );
 }
 
+// Whether the quoted unlock can go ahead. The API's can_afford compares the
+// balance with the price even for a contact already unlocked, which reopens
+// free whatever the balance.
+export function canUnlock(quote) {
+  return Boolean(quote && (quote.already_unlocked || quote.can_afford));
+}
+
 // Contact details of another member, hidden until unlocked with wallet
 // coins. "Unlock" opens a dialog with the price and wallet balance (quote),
 // then unlocks at that price; reopening an unlocked contact is free.
@@ -118,7 +125,7 @@ export default function ContactDetails({ memberId }) {
   };
 
   const unlock = async () => {
-    if (lock.current || result || !quote?.can_afford) {
+    if (lock.current || result || !canUnlock(quote)) {
       return;
     }
     lock.current = true;
@@ -273,7 +280,7 @@ export default function ContactDetails({ memberId }) {
                     ? 'Already unlocked. No additional charge.'
                     : 'The server checks your balance and the price again when you unlock.'}
                 </Text>
-                {!quote.can_afford ? (
+                {!canUnlock(quote) ? (
                   <>
                     <Text style={styles.error}>
                       Insufficient wallet balance.
@@ -322,7 +329,7 @@ export default function ContactDetails({ memberId }) {
                 title="Unlock"
                 onPress={unlock}
                 loading={unlocking}
-                disabled={quoting || !quote?.can_afford}
+                disabled={quoting || !canUnlock(quote)}
                 style={styles.action}
               />
             </View>

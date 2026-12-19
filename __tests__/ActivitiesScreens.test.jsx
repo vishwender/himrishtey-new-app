@@ -50,12 +50,17 @@ jest.mock('../src/context/AuthContext', () => ({
 }));
 
 const mockNavigate = jest.fn();
+// The latest focus effect, so a test can focus the screen again.
+let mockFocusEffect = null;
 jest.mock('@react-navigation/native', () => {
   const { useEffect } = require('react');
   return {
     useNavigation: () => ({ navigate: mockNavigate }),
     // Runs like a mount effect: the screen counts as focused once.
-    useFocusEffect: effect => useEffect(effect, [effect]),
+    useFocusEffect: effect => {
+      mockFocusEffect = effect;
+      useEffect(effect, [effect]);
+    },
   };
 });
 
@@ -237,6 +242,70 @@ describe('ActivityProfilesScreen', () => {
     expect(profileList('activity:viewed_you').hasMore()).toBe(false);
   });
 
+  test('coming back reloads every page loaded, keeping the list meanwhile', async () => {
+    getDiscoverProfiles
+      .mockResolvedValueOnce({ profiles: [person(1)], nextCursor: 'c2' })
+      .mockResolvedValueOnce({ profiles: [person(2)], nextCursor: 'c3' });
+    const screen = await render(
+      <ActivityProfilesScreen route={{ params: { section: 'viewed_you' } }} />,
+    );
+    await screen.press('button', 'Load more');
+    expect(screen.texts()).toContain('Member 2');
+
+    let finishFirst;
+    getDiscoverProfiles
+      .mockReturnValueOnce(
+        new Promise(resolve => {
+          finishFirst = resolve;
+        }),
+      )
+      .mockResolvedValueOnce({ profiles: [person(2)], nextCursor: 'c3' });
+    getDiscoverProfiles.mockClear();
+    await act(async () => mockFocusEffect());
+    // Still on screen while it reloads.
+    expect(screen.texts()).toContain('Member 1');
+    expect(screen.texts()).toContain('Member 2');
+
+    // Member 1 has gone meanwhile; both pages come again.
+    await act(async () =>
+      finishFirst({ profiles: [person(3)], nextCursor: 'c2' }),
+    );
+    expect(getDiscoverProfiles.mock.calls.map(call => call[0].cursor)).toEqual(
+      [null, 'c2'],
+    );
+    expect(screen.texts()).not.toContain('Member 1');
+    expect(screen.texts()).toContain('Member 3');
+    expect(screen.texts()).toContain('Member 2');
+    expect(screen.find('button', 'Load more')).toHaveLength(1);
+  });
+
+  test('a failed reload on coming back keeps the list', async () => {
+    getDiscoverProfiles.mockResolvedValueOnce({
+      profiles: [person(1)],
+      nextCursor: null,
+    });
+    const screen = await render(
+      <ActivityProfilesScreen route={{ params: { section: 'viewed_you' } }} />,
+    );
+    getDiscoverProfiles.mockRejectedValueOnce({ message: 'Offline.' });
+    await act(async () => mockFocusEffect());
+    expect(screen.texts()).toContain('Member 1');
+    expect(screen.texts()).toContain('Offline.');
+
+    // Retry repeats the reload.
+    getDiscoverProfiles.mockResolvedValueOnce({
+      profiles: [person(1), person(4)],
+      nextCursor: null,
+    });
+    await screen.press('button', 'Retry');
+    expect(getDiscoverProfiles).toHaveBeenLastCalledWith({
+      section: 'viewed_you',
+      cursor: null,
+    });
+    expect(screen.texts()).toContain('Member 4');
+    expect(screen.texts()).not.toContain('Offline.');
+  });
+
   test("cards show the API's state and toggle it", async () => {
     getDiscoverProfiles.mockResolvedValue({
       profiles: [
@@ -415,6 +484,48 @@ describe('InterestsScreen', () => {
     expect(events).toEqual([{ memberId: '9', acted: false }]);
     expect(screen.texts()).toContain('No pending interests');
     unsubscribe();
+  });
+
+  test('a pending interest shows the paper plane, turned down when received', async () => {
+    const icons = async direction => {
+      const getter =
+        direction === 'sent' ? getSentInterests : getReceivedInterests;
+      getter.mockResolvedValueOnce([interest(1, '0')]);
+      const screen = await render(
+        <InterestsScreen route={{ params: { direction } }} />,
+      );
+      const icon = screen.root.find(n => n.type?.displayName === 'Send');
+      const turn = icon.parent.props.style?.transform?.[0]?.rotate;
+      expect(screen.root.findAll(n => n.type?.displayName === 'Heart')).toEqual(
+        [],
+      );
+      act(() => mounted.unmount());
+      mounted = null;
+      return turn;
+    };
+    expect(await icons('received')).toBe('180deg');
+    expect(await icons('sent')).toBeUndefined();
+  });
+
+  test('coming back reloads in place, without the full-screen spinner', async () => {
+    getSentInterests.mockResolvedValueOnce([interest(1, '0')]);
+    const screen = await render(
+      <InterestsScreen route={{ params: { direction: 'sent' } }} />,
+    );
+    expect(screen.texts()).toContain('Member 1');
+
+    let finish;
+    getSentInterests.mockReturnValueOnce(
+      new Promise(resolve => {
+        finish = resolve;
+      }),
+    );
+    await act(async () => mockFocusEffect());
+    expect(screen.texts()).not.toContain('Loading interests...');
+    expect(screen.texts()).toContain('Member 1');
+
+    await act(async () => finish([interest(1, '0'), interest(2, '0')]));
+    expect(screen.texts()).toContain('Member 2');
   });
 
   test('shows the load error with Retry', async () => {

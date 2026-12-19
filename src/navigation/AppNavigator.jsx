@@ -4,10 +4,12 @@ import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { useAuth } from '../context/AuthContext';
+import AboutScreen from '../screens/account/AboutScreen';
 import ChangePasswordScreen from '../screens/account/ChangePasswordScreen';
 import DeleteAccountScreen from '../screens/account/DeleteAccountScreen';
 import HelpScreen from '../screens/account/HelpScreen';
 import InformationScreen from '../screens/account/InformationScreen';
+import LicencesScreen from '../screens/account/LicencesScreen';
 import ProfileVerificationScreen from '../screens/account/ProfileVerificationScreen';
 import ProfileVisibilityScreen from '../screens/account/ProfileVisibilityScreen';
 import SettingsScreen from '../screens/account/SettingsScreen';
@@ -138,6 +140,16 @@ function AppStack({ user }) {
             <Stack.Screen
               name="Settings"
               component={SettingsScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="About"
+              component={AboutScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="Licences"
+              component={LicencesScreen}
               options={plainHeader}
             />
             <Stack.Screen

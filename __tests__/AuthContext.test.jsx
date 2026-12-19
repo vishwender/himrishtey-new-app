@@ -1,11 +1,13 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 
-import { getCurrentMember } from '../src/api/authApi';
+import { getCurrentMember, logout } from '../src/api/authApi';
+import { hasToken } from '../src/api/client';
 import { AuthProvider, useAuth } from '../src/context/AuthContext';
 
 jest.mock('../src/api/authApi', () => ({
   login: jest.fn(),
+  logout: jest.fn(),
   getCurrentMember: jest.fn(),
 }));
 
@@ -115,4 +117,71 @@ test('slow before-sign-out work does not hold sign out for long', async () => {
   } finally {
     jest.useRealTimers();
   }
+});
+
+test('signOut revokes the token on the server after the before-sign-out work', async () => {
+  getCurrentMember.mockResolvedValue(summary);
+  const auth = await renderAuth();
+  await ReactTestRenderer.act(() => auth().signIn('token', summary));
+
+  const order = [];
+  const remove = auth().addBeforeSignOut(async () => {
+    order.push('push token removed');
+  });
+  logout.mockImplementation(async () => {
+    // Still sent with the session's token.
+    order.push(hasToken() ? 'logout with token' : 'logout without token');
+  });
+  await ReactTestRenderer.act(() => auth().signOut());
+
+  expect(order).toEqual(['push token removed', 'logout with token']);
+  expect(auth().user).toBeNull();
+  expect(hasToken()).toBe(false);
+  remove();
+});
+
+test('signOut goes ahead when the server logout fails', async () => {
+  getCurrentMember.mockResolvedValue(summary);
+  const auth = await renderAuth();
+  await ReactTestRenderer.act(() => auth().signIn('token', summary));
+  logout.mockRejectedValue({ message: 'offline' });
+
+  await ReactTestRenderer.act(() => auth().signOut());
+
+  expect(logout).toHaveBeenCalledTimes(1);
+  expect(auth().user).toBeNull();
+});
+
+test('a slow server logout does not hold sign out for long', async () => {
+  jest.useFakeTimers();
+  try {
+    getCurrentMember.mockResolvedValue(summary);
+    const auth = await renderAuth();
+    await ReactTestRenderer.act(() => auth().signIn('token', summary));
+    logout.mockReturnValue(new Promise(() => {}));
+
+    let done = false;
+    ReactTestRenderer.act(() => {
+      auth()
+        .signOut()
+        .then(() => {
+          done = true;
+        });
+    });
+    await ReactTestRenderer.act(async () => {
+      jest.advanceTimersByTime(3000);
+    });
+    expect(done).toBe(true);
+    expect(auth().user).toBeNull();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('signOut without a session does not call the server', async () => {
+  const auth = await renderAuth();
+  await ReactTestRenderer.act(() => auth().signOut());
+  logout.mockClear();
+  await ReactTestRenderer.act(() => auth().signOut());
+  expect(logout).not.toHaveBeenCalled();
 });

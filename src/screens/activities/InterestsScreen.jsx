@@ -16,7 +16,7 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { Check, Heart, Send, X } from 'lucide-react-native';
+import { Check, Send, X } from 'lucide-react-native';
 
 import {
   acceptInterest,
@@ -43,6 +43,9 @@ import {
   statusLabel,
 } from './activityFeed';
 
+// Received interests' paper plane points down (the Activities tile's too).
+const RECEIVED_TURN = '180deg';
+
 const ACTIONS = {
   accept: { title: 'Accept interest', verb: 'accept', style: 'default' },
   reject: { title: 'Reject interest', verb: 'reject', style: 'destructive' },
@@ -60,6 +63,7 @@ export default function InterestsScreen({ route }) {
   const [status, setStatus] = useState('0');
   const [interests, setInterests] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
@@ -81,6 +85,7 @@ export default function InterestsScreen({ route }) {
           : getReceivedInterests());
         if (id === request.current) {
           setInterests(list);
+          setLoaded(true);
         }
       } catch (err) {
         if (id === request.current) {
@@ -184,19 +189,17 @@ export default function InterestsScreen({ route }) {
     const itemStatus = String(item.status);
     const pending = itemStatus === '0';
     const itemBusy = busyId === item.id;
-    const Icon =
-      itemStatus === '1'
-        ? Check
-        : itemStatus === '2'
-        ? X
-        : direction === 'sent'
-        ? Send
-        : Heart;
+    // A pending interest is the paper plane: received ones turned to point
+    // down, as on the Interests Received tile.
+    const Icon = itemStatus === '1' ? Check : itemStatus === '2' ? X : Send;
+    const iconTurn =
+      pending && direction === 'received' ? RECEIVED_TURN : undefined;
     return (
       <ScrollReveal revealKey={`${status}:${item.id}`}>
       <ActivityProfileCard
         member={item.member}
         icon={Icon}
+        iconTurn={iconTurn}
         description={interestDescription(item, direction)}
         onOpenProfile={profileId =>
           navigation.navigate('MemberProfile', { profileId, listKey })
@@ -274,7 +277,9 @@ export default function InterestsScreen({ route }) {
           );
         })}
       </View>
-      {loading ? (
+      {/* The spinner only until the first load: reloads on focus keep the
+          list (and its scroll position) on screen. */}
+      {loading && !loaded ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.muted}>Loading interests...</Text>

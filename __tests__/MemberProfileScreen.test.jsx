@@ -464,6 +464,30 @@ test('a 403 unlock offers View Membership Plans', async () => {
   expect(mockNavigate).toHaveBeenCalledWith('MembershipPlans');
 });
 
+test('a contact already unlocked reopens even when the balance is low', async () => {
+  // The API's can_afford ignores already_unlocked.
+  getContactQuote.mockResolvedValue({
+    price: 10,
+    wallet_balance: 4,
+    already_unlocked: true,
+    can_afford: false,
+  });
+  unlockContact.mockResolvedValue({
+    contact_details: { mobile_number: '9876543210' },
+    already_unlocked: true,
+    coins_deducted: 0,
+    wallet_balance: 4,
+  });
+  const screen = await renderScreen();
+
+  await screen.press('Unlock contact details');
+  expect(screen.texts()).toContain('Already unlocked. No additional charge.');
+  expect(screen.texts()).not.toContain('Insufficient wallet balance.');
+  await screen.press('Unlock');
+  expect(unlockContact).toHaveBeenCalledWith(7, 10);
+  expect(screen.texts()).toContain('9876543210');
+});
+
 test('a quote the wallet cannot cover offers View Wallet', async () => {
   getContactQuote.mockResolvedValue({
     price: 10,

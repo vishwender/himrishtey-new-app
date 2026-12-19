@@ -7,8 +7,12 @@ import { brand } from '../../theme';
 
 export const MAX_RATING_COMMENT = 255;
 
+// Settings' rows and switches shake their icon harder than the Account
+// tab's and Edit Profile's rows (tapMotion's shakeStrong).
+export const SETTINGS_SHAKE = 'shakeStrong';
+
 // Link rows: `route` opens a screen, `action` is handled by the screen
-// ('rate', 'share'), `page` opens an Information page. `icon`
+// ('rate', 'share'). `icon`
 // names a lucide icon (see SettingsScreen).
 export const SETTINGS_SECTIONS = [
   {
@@ -88,29 +92,25 @@ export const SETTINGS_SECTIONS = [
         subtitle: 'Invite family and friends',
         action: 'share',
       },
+      {
+        key: 'help',
+        icon: 'help',
+        title: 'Help & Support',
+        subtitle: 'Contact us, follow us and policies',
+        route: 'Help',
+      },
     ],
   },
   {
     title: 'About',
-    about: true,
     rows: [
       {
-        key: 'terms',
-        icon: 'file',
-        title: 'Terms & Conditions',
-        page: 'terms',
-      },
-      {
-        key: 'privacy',
-        icon: 'shield',
-        title: 'Privacy Policy',
-        page: 'privacy',
-      },
-      {
-        key: 'childSafety',
-        icon: 'child',
-        title: 'Child Safety Standards',
-        page: 'childSafety',
+        // Its subtitle is the app's version (see SettingsScreen).
+        key: 'about',
+        icon: 'about',
+        title: `About ${brand.name}`,
+        route: 'About',
+        showVersion: true,
       },
     ],
   },

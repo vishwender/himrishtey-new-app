@@ -451,6 +451,23 @@ test('a failed result action shows the message and keeps the button', async () =
   expect(screen.texts()).toContain('Send Interest');
 });
 
+test('your own Profile ID opens My Profile, without a lookup', async () => {
+  const screen = await renderScreen();
+
+  await screen.press('tab', 'Profile ID');
+  await act(async () =>
+    screen.root
+      .find(
+        n =>
+          n.type === 'TextInput' && n.props.accessibilityLabel === 'Profile ID',
+      )
+      .props.onChangeText(' hr1 '),
+  );
+  await screen.press('button', 'Find profile');
+  expect(getMemberProfile).not.toHaveBeenCalled();
+  expect(mockNavigate).toHaveBeenCalledWith('MyProfile');
+});
+
 test('Profile ID checks the profile exists, then opens it', async () => {
   getMemberProfile
     .mockRejectedValueOnce({ message: 'Profile not found.' })

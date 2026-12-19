@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Alert,
   Animated,
+  Linking,
   Share,
   StyleSheet,
   Switch,
@@ -15,12 +16,10 @@ import {
   BellRing,
   CalendarClock,
   Eye,
-  FileText,
-  Info,
+  LifeBuoy,
+  Smartphone,
   Lock,
   Share2,
-  Shield,
-  ShieldCheck,
   Star,
   Trash2,
   Wallet,
@@ -33,7 +32,10 @@ import AccountRow, {
 import RateAppSheet from '../../components/account/RateAppSheet';
 import useTapAnimation from '../../components/tapMotion';
 import { useNotifications } from '../../context/NotificationContext';
-import { usePushNotifications } from '../../context/PushNotificationContext';
+import {
+  PUSH_PERMISSION_DENIED,
+  usePushNotifications,
+} from '../../context/PushNotificationContext';
 import {
   colors,
   iconColor,
@@ -45,6 +47,7 @@ import {
 } from '../../theme';
 import {
   SETTINGS_SECTIONS,
+  SETTINGS_SHAKE,
   shareAppMessage,
   versionLabel,
 } from './settingsView';
@@ -55,9 +58,8 @@ const ICONS = {
   eye: Eye,
   star: Star,
   share: Share2,
-  file: FileText,
-  shield: Shield,
-  child: ShieldCheck,
+  help: LifeBuoy,
+  about: Smartphone,
   delete: Trash2,
   wallet: Wallet,
   calendarClock: CalendarClock,
@@ -67,9 +69,9 @@ const ICONS = {
 // Settings, from the header photo menu and the Account tab's Settings row:
 // account screens (verification, password, visibility), the reminder
 // switches (saved on the phone through NotificationContext), Rate the App
-// (RateAppSheet → rate-us), Share the App (the Play Store link), About
-// (version and policy pages). Delete Account ends the Account section; Log
-// out is on the Account tab. Sections come from SETTINGS_SECTIONS.
+// (RateAppSheet → rate-us), Share the App (the Play Store link), Help &
+// Support, and About (one row with the version, opening the About screen).
+// Delete Account ends the Account section; Log out is on the Account tab. Sections come from SETTINGS_SECTIONS.
 export default function SettingsScreen() {
   const navigation = useNavigation();
   const { prefs, setReminderEnabled } = useNotifications();
@@ -106,7 +108,17 @@ export default function SettingsScreen() {
     if (key === 'push') {
       try {
         await push.setEnabled(enabled);
-      } catch {
+      } catch (error) {
+        if (error?.code === PUSH_PERMISSION_DENIED) {
+          Alert.alert('Notifications are off', error.message, [
+            { text: 'Not now', style: 'cancel' },
+            {
+              text: 'Open settings',
+              onPress: () => Linking.openSettings().catch(() => {}),
+            },
+          ]);
+          return;
+        }
         Alert.alert(
           'Setting not saved',
           'Push notifications could not be changed. Please try again.',
@@ -127,8 +139,6 @@ export default function SettingsScreen() {
   const pressRow = row => {
     if (row.route) {
       navigation.navigate(row.route);
-    } else if (row.page) {
-      navigation.navigate('Information', { page: row.page });
     } else if (row.action === 'rate') {
       setRating(true);
     } else if (row.action === 'share') {
@@ -151,21 +161,6 @@ export default function SettingsScreen() {
             {section.title}
           </Text>
           <View style={styles.card}>
-            {section.about ? (
-              <View style={styles.version}>
-                <View
-                  style={[
-                    styles.iconBox,
-                    { backgroundColor: iconTone(Info).soft },
-                  ]}
-                >
-                  <Info size={22} color={iconColor(Info)} />
-                </View>
-                <Text style={styles.versionText} selectable>
-                  {version}
-                </Text>
-              </View>
-            ) : null}
             {(section.switches || []).map((item, index) => (
               <SwitchRow
                 key={item.key}
@@ -178,14 +173,14 @@ export default function SettingsScreen() {
             {(section.rows || []).map((row, index) => (
               <View
                 key={row.key}
-                style={index || section.about ? styles.divided : null}
+                style={index ? styles.divided : null}
               >
                 <AccountRow
                   icon={ICONS[row.icon]}
                   iconAnimation={SETTINGS_SHAKE}
                   pressDelay={ROW_OPEN_DELAY}
                   title={row.title}
-                  subtitle={row.subtitle}
+                  subtitle={row.showVersion ? version : row.subtitle}
                   danger={row.danger}
                   onPress={() => pressRow(row)}
                 />
@@ -200,10 +195,6 @@ export default function SettingsScreen() {
   );
 }
 
-// Layout only: the visual design is still to come.
-// Settings' rows and switches shake their icon harder than the Account
-// tab's and Edit Profile's rows (tapMotion's shakeStrong).
-const SETTINGS_SHAKE = 'shakeStrong';
 
 // One switch row (a reminder or push notifications): its icon shakes when
 // the switch is flipped (SETTINGS_SHAKE; the switch changes at once).
@@ -282,13 +273,6 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: spacing.xs,
   },
-  version: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: 64,
-    paddingVertical: spacing.md,
-  },
   // The same tinted square as AccountRow's icons.
   iconBox: {
     width: 40,
@@ -298,5 +282,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.primarySoft,
   },
-  versionText: { ...typography.body, color: colors.text },
 });

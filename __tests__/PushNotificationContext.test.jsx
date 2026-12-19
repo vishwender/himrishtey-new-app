@@ -4,6 +4,7 @@ import { getApps } from '@react-native-firebase/app';
 import {
   deleteToken,
   getToken,
+  requestPermission,
   onMessage,
   onNotificationOpenedApp,
   onTokenRefresh,
@@ -13,6 +14,7 @@ import notifee, { EventType } from '@notifee/react-native';
 
 import { registerDevice, unregisterDevice } from '../src/api/devicesApi';
 import {
+  PUSH_PERMISSION_DENIED,
   PushNotificationProvider,
   usePushNotifications,
 } from '../src/context/PushNotificationContext';
@@ -20,7 +22,7 @@ import { navigationRef } from '../src/navigation/navigationRef';
 import * as pushNotifications from '../src/services/pushNotifications';
 import { loadUnread } from '../src/services/unreadNotifications';
 
-const { savePushEnabled } = pushNotifications;
+const { loadPushEnabled, savePushEnabled } = pushNotifications;
 
 jest.mock('../src/api/devicesApi', () => ({
   registerDevice: jest.fn(),
@@ -109,6 +111,31 @@ test('turned off: not registered; the switch turns it back on', async () => {
 
   await act(async () => push.setEnabled(false));
   expect(unregisterDevice).toHaveBeenCalledWith('device-token');
+});
+
+test('turning it on without the permission puts the switch back off', async () => {
+  await savePushEnabled(5, false);
+  await render();
+  requestPermission.mockResolvedValueOnce(0);
+
+  let error;
+  await act(async () => {
+    await push.setEnabled(true).catch(err => {
+      error = err;
+    });
+  });
+  expect(error?.code).toBe(PUSH_PERMISSION_DENIED);
+  expect(push.enabled).toBe(false);
+  expect(await loadPushEnabled(5)).toBe(false);
+  expect(registerDevice).not.toHaveBeenCalled();
+});
+
+test('saved on but the permission was taken away: the switch shows off', async () => {
+  requestPermission.mockResolvedValueOnce(0);
+  await render();
+  expect(push.enabled).toBe(false);
+  expect(await loadPushEnabled(5)).toBe(true);
+  expect(registerDevice).not.toHaveBeenCalled();
 });
 
 test('a tapped notification opens its screen', async () => {

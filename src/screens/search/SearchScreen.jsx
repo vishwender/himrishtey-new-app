@@ -39,6 +39,7 @@ import Screen from '../../components/Screen';
 import MemberCard from '../../components/home/MemberCard';
 import { cardStyle } from '../../components/profile/ProfileSectionCard';
 import SectionTitle from '../../components/profile/SectionTitle';
+import { useAuth } from '../../context/AuthContext';
 import useMemberActions from '../../hooks/useMemberActions';
 import usePlaces from '../../hooks/usePlaces';
 import useReduceMotion from '../../hooks/useReduceMotion';
@@ -87,6 +88,7 @@ const AGES = withNoFilter(ageOptions());
 // cards start as not acted on.
 export default function SearchScreen() {
   const navigation = useNavigation();
+  const { user } = useAuth();
   const [mode, setMode] = useState('quick');
   const [options, setOptions] = useState(null);
   const [optionsError, setOptionsError] = useState('');
@@ -264,6 +266,14 @@ export default function SearchScreen() {
       return;
     }
     const id = profileId.trim();
+    // Your own ID opens My Profile: the API refuses every action on it.
+    if (
+      user?.profile_id &&
+      id.toUpperCase() === String(user.profile_id).trim().toUpperCase()
+    ) {
+      navigation.navigate('MyProfile');
+      return;
+    }
     setLoading(true);
     try {
       await getMemberProfile(id);

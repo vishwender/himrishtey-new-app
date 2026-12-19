@@ -26,7 +26,7 @@ import MemberPlaceholder from '../MemberPlaceholder';
 // never hides it) with the profile ID pill in the top-right corner, Verified (only for a
 // verified member), the location and the activity
 // (`description`, with an optional lucide `icon`, drawn solid with
-// `iconFilled`) as a pill tinted in the icon's colour. Tapping the top part
+// `iconFilled` and turned by `iconTurn`, e.g. '180deg') as a pill tinted in the icon's colour. Tapping the top part
 // calls onOpenProfile(profileId). `children` (status, buttons; use small
 // buttons) go below a divider.
 export default function ActivityProfileCard({
@@ -34,6 +34,7 @@ export default function ActivityProfileCard({
   description,
   icon: Icon,
   iconFilled = false,
+  iconTurn,
   onOpenProfile,
   children,
 }) {
@@ -109,11 +110,17 @@ export default function ActivityProfileCard({
               ]}
             >
               {Icon ? (
-                <Icon
-                  size={14}
-                  color={tone.color}
-                  fill={iconFilled ? tone.color : 'none'}
-                />
+                <View
+                  style={
+                    iconTurn ? { transform: [{ rotate: iconTurn }] } : undefined
+                  }
+                >
+                  <Icon
+                    size={14}
+                    color={tone.color}
+                    fill={iconFilled ? tone.color : 'none'}
+                  />
+                </View>
               ) : null}
               <Text style={styles.activityText} numberOfLines={2}>
                 {description}

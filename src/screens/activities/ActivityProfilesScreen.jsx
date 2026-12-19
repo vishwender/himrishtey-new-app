@@ -24,6 +24,9 @@ import { colors, spacing, typography } from '../../theme';
 import { memberKey, mergeProfiles } from '../home/discoverFeed';
 import { SECTIONS } from './activityFeed';
 
+// Coming back reloads at most this many pages (see reload).
+const MAX_RELOAD_PAGES = 10;
+
 const ICONS = {
   viewed_you: Eye,
   contacts_viewed: LockOpen,
@@ -35,7 +38,9 @@ const FILLED = new Set(['liked_profiles', 'shortlisted']);
 
 // One of the Activities profile lists (route.params.section:
 // viewed_you, contacts_viewed, liked_profiles or shortlisted), from
-// discover/profiles. Reloads when shown; "Load more" fetches the next page.
+// discover/profiles. Reloads when shown, as many pages as were loaded (up
+// to MAX_RELOAD_PAGES), keeping the list on screen meanwhile; "Load more"
+// fetches the next page; pull to refresh starts again from the first.
 // Each card has Send Interest / Cancel Interest and Shortlist / Shortlisted
 // (useMemberActions, from the API's interest_status, interest_id and
 // is_shortlisted); in the Shortlisted list the second button is Remove,
@@ -69,9 +74,15 @@ export default function ActivityProfilesScreen({ route }) {
         : undefined,
     });
 
+  // Pages loaded so far, so coming back reloads as many (see reload).
+  const pages = useRef(0);
+  // Which load failed ('more' or 'reload'), so Retry repeats it.
+  const failed = useRef(null);
+
+  // Loads the next page (cursor) onto the list.
   const load = useCallback(
-    async (next = null) => {
-      if (busy.current && next) {
+    async next => {
+      if (busy.current || !next) {
         return;
       }
       busy.current = true;
@@ -83,16 +94,56 @@ export default function ActivityProfilesScreen({ route }) {
         if (id !== sequence.current) {
           return;
         }
-        if (!next) {
-          // A fresh list: the API's state is now newer than this session's.
-          reset();
-        }
-        setProfiles(previous =>
-          mergeProfiles(next ? previous : [], result.profiles),
-        );
+        setProfiles(previous => mergeProfiles(previous, result.profiles));
         setCursor(result.nextCursor);
+        pages.current += 1;
       } catch (err) {
         if (id === sequence.current) {
+          failed.current = 'more';
+          setError(err?.message || 'Unable to load profiles.');
+        }
+      } finally {
+        if (id === sequence.current) {
+          busy.current = false;
+          setLoading(false);
+        }
+      }
+    },
+    [section],
+  );
+
+  // Loads the list afresh from its first page, `count` pages of it (fewer
+  // if it has fewer), and replaces the list once all have come, so coming
+  // back to the screen keeps what was loaded and where it was scrolled. A
+  // failure keeps the list as it was, with the error.
+  const reload = useCallback(
+    async count => {
+      busy.current = true;
+      const id = ++sequence.current;
+      setLoading(true);
+      setError('');
+      try {
+        const want = Math.min(Math.max(count, 1), MAX_RELOAD_PAGES);
+        let list = [];
+        let next = null;
+        let loaded = 0;
+        do {
+          const result = await getDiscoverProfiles({ section, cursor: next });
+          if (id !== sequence.current) {
+            return;
+          }
+          list = mergeProfiles(list, result.profiles);
+          next = result.nextCursor;
+          loaded += 1;
+        } while (loaded < want && next);
+        // A fresh list: the API's state is now newer than this session's.
+        reset();
+        setProfiles(list);
+        setCursor(next);
+        pages.current = loaded;
+      } catch (err) {
+        if (id === sequence.current) {
+          failed.current = 'reload';
           setError(err?.message || 'Unable to load profiles.');
         }
       } finally {
@@ -121,12 +172,12 @@ export default function ActivityProfilesScreen({ route }) {
 
   useFocusEffect(
     useCallback(() => {
-      load();
+      reload(pages.current);
       return () => {
         sequence.current += 1;
         busy.current = false;
       };
-    }, [load]),
+    }, [reload]),
   );
 
   const footer = () => {
@@ -138,7 +189,11 @@ export default function ActivityProfilesScreen({ route }) {
         <Pressable
           style={styles.footer}
           accessibilityRole="button"
-          onPress={() => load(error && !profiles.length ? null : cursor)}
+          onPress={() =>
+            error && failed.current === 'reload'
+              ? reload(pages.current)
+              : load(cursor)
+          }
         >
           <Text style={styles.more}>{error ? 'Retry' : 'Load more'}</Text>
         </Pressable>
@@ -161,7 +216,7 @@ export default function ActivityProfilesScreen({ route }) {
         refreshControl={
           <RefreshControl
             refreshing={loading && !profiles.length}
-            onRefresh={() => load()}
+            onRefresh={() => reload(1)}
             colors={[colors.primary]}
           />
         }

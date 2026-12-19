@@ -20,9 +20,8 @@ test('sections and what each row does', () => {
     'DeleteAccount',
     'rate',
     'share',
-    'terms',
-    'privacy',
-    'childSafety',
+    'Help',
+    'About',
   ]);
   expect(SETTINGS_SECTIONS[1].switches.map(item => item.key)).toEqual([
     'push',

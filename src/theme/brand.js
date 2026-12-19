@@ -104,6 +104,12 @@ const brand = {
     help: '#1d4ed8', // royal blue
     security: '#3730a3', // navy
     policy: '#57534e', // stone
+    // The About screen's policy pages, each its own colour so the five rows
+    // tell apart: About Application is help blue, Terms stone.
+    privacy: '#0e7c5a', // pine green (Privacy Policy)
+    refund: '#c2410c', // burnt orange (Refund & Cancellation)
+    childSafety: '#7e22ce', // purple (Child Safety Standards)
+    aboutApp: '#9d174d', // deep berry (Settings' About row, apart from Help)
     rate: '#a16207', // amber
     wallet: '#854d0e', // dark gold
     membership: '#b7791f', // gold

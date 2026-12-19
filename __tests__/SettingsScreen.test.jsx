@@ -36,6 +36,7 @@ jest.mock('../src/context/NotificationContext', () => ({
 
 const mockPush = { available: false, enabled: false, setEnabled: jest.fn() };
 jest.mock('../src/context/PushNotificationContext', () => ({
+  PUSH_PERMISSION_DENIED: 'PUSH_PERMISSION_DENIED',
   usePushNotifications: () => mockPush,
 }));
 
@@ -115,25 +116,21 @@ test('with animations on, a row shakes its icon and opens once, a moment later',
   expect(mockNavigate).toHaveBeenCalledWith('ChangePassword');
 });
 
-test('account, policy and danger rows open their screens', async () => {
+test('account, help, about and danger rows open their screens', async () => {
   const screen = await render();
   for (const [label, route] of [
     ['Profile Verification', 'ProfileVerification'],
     ['Change Password', 'ChangePassword'],
     ['Profile Visibility', 'ProfileVisibility'],
+    ['Help & Support', 'Help'],
+    ['About HimRishtey', 'About'],
     ['Delete Account', 'DeleteAccount'],
   ]) {
     await screen.press(label);
     expect(mockNavigate).toHaveBeenLastCalledWith(route);
   }
-  await screen.press('Privacy Policy');
-  expect(mockNavigate).toHaveBeenLastCalledWith('Information', {
-    page: 'privacy',
-  });
-  await screen.press('Child Safety Standards');
-  expect(mockNavigate).toHaveBeenLastCalledWith('Information', {
-    page: 'childSafety',
-  });
+  // The policy pages are on the About screen.
+  expect(screen.texts()).not.toContain('Privacy Policy');
 });
 
 test('reminder switches show and change the saved choice', async () => {
@@ -287,4 +284,27 @@ test('push notifications: the switch turns push on and off', async () => {
   await act(async () => push.props.onValueChange(false));
   expect(mockPush.setEnabled).toHaveBeenCalledWith(false);
   expect(mockSetReminderEnabled).not.toHaveBeenCalled();
+});
+
+test('push notifications: without the permission it offers the phone settings', async () => {
+  mockPush.available = true;
+  mockPush.setEnabled.mockRejectedValueOnce(
+    Object.assign(new Error('Notifications are turned off for this app.'), {
+      code: 'PUSH_PERMISSION_DENIED',
+    }),
+  );
+  const openSettings = jest
+    .spyOn(Linking, 'openSettings')
+    .mockResolvedValue();
+  const screen = await render();
+  const push = screen.root.findAllByType(Switch)[0];
+  await act(async () => push.props.onValueChange(true));
+
+  const [title, message, buttons] = Alert.alert.mock.calls.at(-1);
+  expect(title).toBe('Notifications are off');
+  expect(message).toBe('Notifications are turned off for this app.');
+  await act(async () =>
+    buttons.find(b => b.text === 'Open settings').onPress(),
+  );
+  expect(openSettings).toHaveBeenCalled();
 });

@@ -8,8 +8,12 @@ import React, {
   useState,
 } from 'react';
 
-import { getCurrentMember } from '../api/authApi';
-import { setAuthToken, setUnauthorizedHandler } from '../api/client';
+import { getCurrentMember, logout } from '../api/authApi';
+import {
+  hasToken,
+  setAuthToken,
+  setUnauthorizedHandler,
+} from '../api/client';
 import {
   clearSession,
   getSessionToken,
@@ -19,8 +23,21 @@ import {
 const AuthContext = createContext(null);
 
 // How long sign out waits for its before-sign-out work (e.g. removing this
-// phone's push token from the backend) before going ahead anyway.
+// phone's push token from the backend), and then for the server to revoke
+// the token, before going ahead anyway.
 const BEFORE_SIGN_OUT_TIMEOUT_MS = 3000;
+
+// Waits for `work` (whose failures are ignored), but at most `ms`.
+async function waitAtMost(work, ms) {
+  let timer;
+  await Promise.race([
+    Promise.resolve(work).catch(() => {}),
+    new Promise(resolve => {
+      timer = setTimeout(resolve, ms);
+    }),
+  ]);
+  clearTimeout(timer);
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -51,14 +68,13 @@ export function AuthProvider({ children }) {
           .catch(() => {}),
       );
       if (tasks.length) {
-        let timer;
-        await Promise.race([
-          Promise.all(tasks),
-          new Promise(resolve => {
-            timer = setTimeout(resolve, BEFORE_SIGN_OUT_TIMEOUT_MS);
-          }),
-        ]);
-        clearTimeout(timer);
+        await waitAtMost(Promise.all(tasks), BEFORE_SIGN_OUT_TIMEOUT_MS);
+      }
+      // Revoke the token on the server last, as the work above still uses
+      // it. Offline or already expired, the phone signs out anyway. Skipped
+      // when there is no session (a 401 sign out still tries: harmless).
+      if (hasToken()) {
+        await waitAtMost(logout(), BEFORE_SIGN_OUT_TIMEOUT_MS);
       }
       sessionVersion.current += 1;
       setAuthToken(null);
