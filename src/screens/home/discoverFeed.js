@@ -173,8 +173,24 @@ export function planLabel(user) {
   return String(user.plan_id).trim() === '0' ? 'No plan' : 'Plan unavailable';
 }
 
-// The account status beside the plan in the header's photo menu, from the
-// getAccountStatus check: null while checking, 'failed', or {active}.
+// The header menu's account check, from the profile query (its state, as
+// useQuery gives it): {active} once the profile says (is_active), null
+// while it is read and nothing is known yet, 'failed' otherwise (a failed
+// read, or a profile without is_active from an older API).
+export function accountCheck(query) {
+  const active = query?.data?.is_active;
+  if (query?.isError && !query?.isFetching) {
+    return 'failed';
+  }
+  if (typeof active === 'boolean') {
+    return { active };
+  }
+  // Never read yet (the menu has just asked), or being read: checking.
+  return query?.isFetching || query?.isPending ? null : 'failed';
+}
+
+// The account status beside the plan in the header's photo menu, from
+// accountCheck: null while checking, 'failed', or {active}.
 // Returns {text, tone: 'success' | 'error' | 'muted'}: ACTIVE and INACTIVE
 // show as a green or red pill, the others as grey text.
 export function accountStatus(check) {

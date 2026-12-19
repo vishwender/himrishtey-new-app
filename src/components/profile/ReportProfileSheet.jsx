@@ -15,23 +15,20 @@ import AppChipGroup from '../AppChipGroup';
 import AppTextInput from '../AppTextInput';
 import { cardStyle } from './ProfileSectionCard';
 import { reportProfile } from '../../api/memberApi';
-import { useAuth } from '../../context/AuthContext';
 import {
+  REPORT_DETAILS_MAX,
   REPORT_REASONS,
   validateReport,
 } from '../../screens/profile/memberProfile';
 import { colors, ICON_ROLES, radius, spacing, typography } from '../../theme';
 
-// Report form for another member's profile, sent to support. Name and
-// email start from the signed-in member. Render it only while open.
-export default function ReportProfileSheet({ profileId, onClose }) {
-  const { user } = useAuth();
-  const [form, setForm] = useState({
-    name: user?.full_name || '',
-    email: user?.email || '',
-    reason: '',
-    details: '',
-  });
+// Report form for another member's profile (`memberId`, the numeric
+// members.id; `profileId` is shown): a reason and what happened, saved by
+// the API for staff (POST profiles/{id}/report). The API knows who is
+// reporting. Render it only while open.
+export default function ReportProfileSheet({ memberId, profileId, onClose }) {
+  const [form, setForm] = useState({ reason: '', details: '' });
+  const [sentMessage, setSentMessage] = useState('');
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [sending, setSending] = useState(false);
@@ -54,20 +51,15 @@ export default function ReportProfileSheet({ profileId, onClose }) {
     }
     setSending(true);
     try {
-      await reportProfile({
-        ...form,
-        reporterProfileId: user?.profile_id,
-        profileId,
-      });
+      setSentMessage(await reportProfile({ memberId, ...form }));
       setSent(true);
     } catch (error) {
       const fields = error?.fieldErrors || {};
       const fieldError = key =>
         fields[key] ? [].concat(fields[key])[0] : undefined;
       setErrors({
-        name: fieldError('name'),
-        email: fieldError('email'),
-        details: fieldError('message'),
+        reason: fieldError('reason'),
+        details: fieldError('details'),
       });
       setFormError(
         Object.keys(fields).length
@@ -111,7 +103,8 @@ export default function ReportProfileSheet({ profileId, onClose }) {
             {sent ? (
               <>
                 <Text style={styles.body}>
-                  Your concern about {profileId} has been sent to support.
+                  {sentMessage ||
+                    `Your report about ${profileId} has been received.`}
                 </Text>
                 <AppButton title="Done" onPress={onClose} />
               </>
@@ -123,26 +116,6 @@ export default function ReportProfileSheet({ profileId, onClose }) {
                   documents.
                 </Text>
                 <View style={styles.card}>
-                  <AppTextInput
-                    label="Your name"
-                    accessibilityLabel="Your name"
-                    value={form.name}
-                    onChangeText={update('name')}
-                    maxLength={255}
-                    editable={!sending}
-                    error={errors.name}
-                  />
-                  <AppTextInput
-                    label="Your email"
-                    accessibilityLabel="Your email"
-                    value={form.email}
-                    onChangeText={update('email')}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    maxLength={255}
-                    editable={!sending}
-                    error={errors.email}
-                  />
                   <AppChipGroup
                     label="Reason"
                     value={form.reason}
@@ -158,7 +131,7 @@ export default function ReportProfileSheet({ profileId, onClose }) {
                     multiline
                     numberOfLines={4}
                     textAlignVertical="top"
-                    maxLength={4000}
+                    maxLength={REPORT_DETAILS_MAX}
                     editable={!sending}
                     error={errors.details}
                   />

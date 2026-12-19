@@ -176,21 +176,10 @@ test('shareMessage lists name, location, profile ID and brand', () => {
   );
 });
 
-test('validateReport checks every field', () => {
-  expect(
-    validateReport({ name: '', email: 'x', reason: '', details: ' ' }),
-  ).toEqual({
-    name: 'Enter your name.',
-    email: 'Enter a valid email address.',
+test('validateReport needs a reason and what happened', () => {
+  expect(validateReport({ reason: '', details: ' ' })).toEqual({
     reason: 'Choose a reason.',
     details: 'Tell us what happened.',
   });
-  expect(
-    validateReport({
-      name: 'A',
-      email: 'a@b.co',
-      reason: 'Other',
-      details: 'x',
-    }),
-  ).toEqual({});
+  expect(validateReport({ reason: 'Other', details: 'x' })).toEqual({});
 });

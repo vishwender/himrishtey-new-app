@@ -532,6 +532,7 @@ export default function MemberProfileScreen({ route, navigation }) {
 
       {reportOpen ? (
         <ReportProfileSheet
+          memberId={member.id}
           profileId={member.profile_id}
           onClose={() => setReportOpen(false)}
         />

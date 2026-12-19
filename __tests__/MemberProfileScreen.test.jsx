@@ -547,11 +547,17 @@ test('a quote the wallet cannot cover offers View Wallet', async () => {
   expect(screen.texts()).not.toContain('Unlock Profile');
 });
 
-test('report form checks fields, then sends to support', async () => {
-  reportProfile.mockResolvedValue('Thank you.');
+test('report form checks fields, then sends the report', async () => {
+  reportProfile.mockResolvedValue('Thank you. Your report has been received.');
   const screen = await renderScreen();
 
   await screen.press('Report profile');
+  // Only a reason and the details: the API knows who is reporting.
+  expect(
+    screen.root.findAll(
+      n => n.type === 'TextInput' && n.props.accessibilityLabel === 'Your name',
+    ),
+  ).toHaveLength(0);
   await screen.press('Send report');
   expect(reportProfile).not.toHaveBeenCalled();
   expect(screen.texts()).toContain('Choose a reason.');
@@ -576,14 +582,12 @@ test('report form checks fields, then sends to support', async () => {
   );
   await screen.press('Send report');
   expect(reportProfile).toHaveBeenCalledWith({
-    name: 'Me',
-    email: 'me@example.com',
+    memberId: 7,
     reason: 'Other',
     details: 'Fake photos',
-    reporterProfileId: 'HR1',
-    profileId: 'HR7',
   });
   expect(screen.texts()).toContain('Report received');
+  expect(screen.texts()).toContain('Thank you. Your report has been received.');
 });
 
 describe('Previous and Next profile', () => {

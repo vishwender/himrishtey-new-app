@@ -109,6 +109,8 @@ export function shareMessage(member) {
     .join('\n');
 }
 
+// The reasons a member can report a profile for: the API accepts only
+// these (MemberReport::REASONS in the backend).
 export const REPORT_REASONS = [
   'Child safety or exploitation',
   'Suspected underage member',
@@ -119,15 +121,12 @@ export const REPORT_REASONS = [
   'Other',
 ];
 
+// The longest report details the API takes.
+export const REPORT_DETAILS_MAX = 5000;
+
 // Field errors for the report form ({} when it can be sent).
-export function validateReport({ name, email, reason, details }) {
+export function validateReport({ reason, details }) {
   const errors = {};
-  if (!display(name)) {
-    errors.name = 'Enter your name.';
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(display(email))) {
-    errors.email = 'Enter a valid email address.';
-  }
   if (!reason) {
     errors.reason = 'Choose a reason.';
   }

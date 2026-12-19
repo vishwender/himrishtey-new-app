@@ -1,17 +1,5 @@
 import api from './client';
 
-// Whether the signed-in member's account is active (`members.active` is
-// 'Yes'), from profile/visibility: the profile response does not send it.
-// Returns {active: boolean}.
-export async function getAccountStatus() {
-  const response = await api.get('profile/visibility');
-  const isActive = response.data.data?.is_active;
-  if (typeof isActive !== 'boolean') {
-    throw new Error('Unable to check your account status.');
-  }
-  return { active: isActive };
-}
-
 // The signed-in member's visibility: {is_hidden, is_active, is_visible,
 // hidden_date, profile_hide, ...} (is_visible: active and not hidden).
 export async function getProfileVisibility() {

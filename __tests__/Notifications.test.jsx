@@ -1,8 +1,10 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { QueryClientProvider } from '@tanstack/react-query';
 
-import { getAccountStatus } from '../src/api/accountApi';
+import createTestQueryClient from '../jest/queryClient';
+
 import { getCurrentMember } from '../src/api/authApi';
 import { getWallet } from '../src/api/walletApi';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -18,7 +20,6 @@ import {
 
 jest.mock('../src/api/walletApi', () => ({ getWallet: jest.fn() }));
 jest.mock('../src/api/authApi', () => ({ getCurrentMember: jest.fn() }));
-jest.mock('../src/api/accountApi', () => ({ getAccountStatus: jest.fn() }));
 
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
@@ -46,6 +47,7 @@ const member = {
   full_name: 'Me',
   membership_days_remaining: 3,
   membership_expires_on: '2026-12-15',
+  is_active: true,
 };
 
 let mounted;
@@ -61,7 +63,6 @@ beforeEach(async () => {
   await AsyncStorage.clear();
   mockAuth.user = member;
   getCurrentMember.mockResolvedValue(member);
-  getAccountStatus.mockResolvedValue({ active: true });
   getWallet.mockResolvedValue({ member_id: 1, balance: '4', currency: 'INR' });
 });
 afterEach(() => {
@@ -73,12 +74,14 @@ async function render(header = <AppHeader variant="banner" />) {
   let renderer;
   await act(async () => {
     renderer = ReactTestRenderer.create(
-      <SafeAreaProvider>
-        <NotificationProvider>
-          <Probe />
-          {header}
-        </NotificationProvider>
-      </SafeAreaProvider>,
+      <QueryClientProvider client={createTestQueryClient()}>
+        <SafeAreaProvider>
+          <NotificationProvider>
+            <Probe />
+            {header}
+          </NotificationProvider>
+        </SafeAreaProvider>
+      </QueryClientProvider>,
     );
   });
   mounted = renderer;
@@ -385,24 +388,27 @@ test("the photo menu plan row shows the plan's tier icon", async () => {
 
 test('the photo menu shows whether the account is active, checked on every opening', async () => {
   const screen = await render();
-  expect(getAccountStatus).not.toHaveBeenCalled();
+  // The reminders' profile read (NotificationProvider), before any opening.
+  const reads = getCurrentMember.mock.calls.length;
 
   await screen.press('Open profile menu');
-  expect(getAccountStatus).toHaveBeenCalledTimes(1);
+  expect(getCurrentMember).toHaveBeenCalledTimes(reads + 1);
   expect(screen.texts()).toContain('ACTIVE');
 
   await screen.press('Close profile menu');
-  getAccountStatus.mockResolvedValue({ active: false });
+  getCurrentMember.mockResolvedValue({ ...member, is_active: false });
   await screen.press('Open profile menu');
-  expect(getAccountStatus).toHaveBeenCalledTimes(2);
+  expect(getCurrentMember).toHaveBeenCalledTimes(reads + 2);
   expect(screen.texts()).toContain('INACTIVE');
   expect(screen.texts().split(' | ')).not.toContain('ACTIVE');
 });
 
 test('the account status shows checking, then unavailable if the check fails', async () => {
-  let fail;
-  getAccountStatus.mockReturnValue(new Promise((_, reject) => (fail = reject)));
   const screen = await render();
+  let fail;
+  getCurrentMember.mockReturnValueOnce(
+    new Promise((_, reject) => (fail = reject)),
+  );
 
   await screen.press('Open profile menu');
   expect(screen.texts()).toContain('Checking…');
@@ -410,20 +416,24 @@ test('the account status shows checking, then unavailable if the check fails', a
   expect(screen.texts()).toContain('Status unavailable');
 });
 
-test('a check that finishes after the menu closed is ignored', async () => {
-  let finish;
-  getAccountStatus.mockReturnValueOnce(
-    new Promise(resolve => (finish = resolve)),
-  );
+test('a profile without is_active (an older API) says unavailable', async () => {
+  const { is_active: _ignored, ...older } = member;
   const screen = await render();
+  getCurrentMember.mockResolvedValue(older);
 
   await screen.press('Open profile menu');
-  await screen.press('Close profile menu');
-  getAccountStatus.mockReturnValueOnce(new Promise(() => {}));
+  expect(screen.texts()).toContain('Status unavailable');
+});
+
+test('a reopened menu shows the last answer while it checks again', async () => {
+  const screen = await render();
   await screen.press('Open profile menu');
-  await act(async () => finish({ active: false }));
-  expect(screen.texts()).toContain('Checking…');
-  expect(screen.texts()).not.toContain('INACTIVE');
+  await screen.press('Close profile menu');
+
+  getCurrentMember.mockReturnValueOnce(new Promise(() => {}));
+  await screen.press('Open profile menu');
+  expect(screen.texts()).toContain('ACTIVE');
+  expect(screen.texts()).not.toContain('Checking…');
 });
 
 test('the photo menu shows the wallet balance and opens Wallet', async () => {

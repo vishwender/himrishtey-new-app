@@ -77,22 +77,13 @@ export async function unlockContact(memberId, maximumPrice) {
   return response.data.data;
 }
 
-// Reports a profile to support (there is no report endpoint: it goes
-// through the contact form).
-export async function reportProfile({
-  name,
-  email,
-  reporterProfileId,
-  profileId,
-  reason,
-  details,
-}) {
-  const response = await api.post('contact-us', {
-    name: name.trim(),
-    email: email.trim(),
-    profile_id: reporterProfileId || undefined,
-    subject: 'Report a concern',
-    message: `Reported profile: ${profileId}\nReason: ${reason}\n\n${details.trim()}`,
-  });
+// Reports another member's profile (numeric members.id) with a reason from
+// REPORT_REASONS and the details. The server knows who is reporting; it
+// saves the report for staff. Returns the API's message.
+export async function reportProfile({ memberId, reason, details }) {
+  const response = await api.post(
+    `profiles/${encodeURIComponent(memberId)}/report`,
+    { reason, details: details.trim() },
+  );
   return response.data.message;
 }

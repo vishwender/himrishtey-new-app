@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Alert,
   Animated,
@@ -28,10 +28,14 @@ import { memberPhotoUrl } from '../config/images';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
 import useBellShake from '../hooks/useBellShake';
-import { accountStatus, planLabel } from '../screens/home/discoverFeed';
+import useCurrentMember from '../query/useCurrentMember';
+import {
+  accountCheck,
+  accountStatus,
+  planLabel,
+} from '../screens/home/discoverFeed';
 import { formatMoney } from '../screens/wallet/walletFeed';
 import { tierIcon } from '../screens/membership/tierIcon';
-import { getAccountStatus } from '../api/accountApi';
 import {
   brand,
   colors,
@@ -61,8 +65,11 @@ export default function AppHeader({ variant = 'compact', title }) {
   const navigation = useNavigation();
   const banner = variant === 'banner';
   const { user, signOut } = useAuth();
-  const { unreadCount, walletBalance, ready: notificationsReady } =
-    useNotifications();
+  const {
+    unreadCount,
+    walletBalance,
+    ready: notificationsReady,
+  } = useNotifications();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   // Both variants include the status bar's height. The banner header is 3:1
@@ -74,34 +81,23 @@ export default function AppHeader({ variant = 'compact', title }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [headerHeight, setHeaderHeight] = useState(64);
-  // null while checking, 'failed', or {active}; checked each time the menu
-  // opens. The version drops results from an earlier opening or account.
-  const [account, setAccount] = useState(null);
-  const accountCheck = useRef(0);
+  // Whether the account is active, from the profile's is_active (the shared
+  // useCurrentMember query: not loaded by the header itself, but read again
+  // each time the menu opens, showing the last answer meanwhile).
+  const profileQuery = useCurrentMember({ enabled: false });
   const memberId = user?.id;
   // Rings once after launch when the first check finds something unread.
-  const bellTransform = useBellShake(
-    memberId,
-    notificationsReady,
-    unreadCount,
-  );
-  const status = accountStatus(account);
+  const bellTransform = useBellShake(memberId, notificationsReady, unreadCount);
+  const status = accountStatus(accountCheck(profileQuery));
   // The plan's tier icon, as on the Membership screens (a crown without one).
   const PlanIcon = tierIcon(user?.plan_name);
 
+  const refetchProfile = profileQuery.refetch;
   useEffect(() => {
-    const current = ++accountCheck.current;
-    if (!menuOpen || memberId == null) {
-      return undefined;
+    if (menuOpen && memberId != null) {
+      refetchProfile();
     }
-    setAccount(null);
-    getAccountStatus()
-      .then(result => current === accountCheck.current && setAccount(result))
-      .catch(() => current === accountCheck.current && setAccount('failed'));
-    return () => {
-      accountCheck.current += 1;
-    };
-  }, [menuOpen, memberId]);
+  }, [menuOpen, memberId, refetchProfile]);
 
   const openMembership = () => {
     setMenuOpen(false);
