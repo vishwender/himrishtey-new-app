@@ -1,5 +1,13 @@
 import React, { useState } from 'react';
-import { Alert, Share, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  Alert,
+  Animated,
+  Share,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import DeviceInfo from 'react-native-device-info';
 import {
@@ -10,7 +18,6 @@ import {
   FileText,
   Info,
   Lock,
-  LogOut,
   Share2,
   Shield,
   ShieldCheck,
@@ -20,9 +27,11 @@ import {
 } from 'lucide-react-native';
 
 import Screen from '../../components/Screen';
-import AccountRow from '../../components/account/AccountRow';
+import AccountRow, {
+  ROW_OPEN_DELAY,
+} from '../../components/account/AccountRow';
 import RateAppSheet from '../../components/account/RateAppSheet';
-import { useAuth } from '../../context/AuthContext';
+import useTapAnimation from '../../components/tapMotion';
 import { useNotifications } from '../../context/NotificationContext';
 import { usePushNotifications } from '../../context/PushNotificationContext';
 import {
@@ -50,7 +59,6 @@ const ICONS = {
   shield: Shield,
   child: ShieldCheck,
   delete: Trash2,
-  logout: LogOut,
   wallet: Wallet,
   calendarClock: CalendarClock,
   bell: BellRing,
@@ -60,38 +68,17 @@ const ICONS = {
 // account screens (verification, password, visibility), the reminder
 // switches (saved on the phone through NotificationContext), Rate the App
 // (RateAppSheet → rate-us), Share the App (the Play Store link), About
-// (version and policy pages) and Account Actions (Delete Account, Log out,
-// which asks first). Sections come from SETTINGS_SECTIONS.
+// (version and policy pages). Delete Account ends the Account section; Log
+// out is on the Account tab. Sections come from SETTINGS_SECTIONS.
 export default function SettingsScreen() {
   const navigation = useNavigation();
-  const { signOut } = useAuth();
   const { prefs, setReminderEnabled } = useNotifications();
   const push = usePushNotifications();
   const [rating, setRating] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
   const version = versionLabel(
     DeviceInfo.getVersion(),
     DeviceInfo.getBuildNumber(),
   );
-
-  const confirmLogout = () => {
-    Alert.alert('Log out', 'Are you sure you want to log out?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Log out',
-        style: 'destructive',
-        onPress: async () => {
-          setLoggingOut(true);
-          try {
-            await signOut();
-          } catch {
-            setLoggingOut(false);
-            Alert.alert('Unable to log out', 'Please try again.');
-          }
-        },
-      },
-    ]);
-  };
 
   const shareApp = async () => {
     try {
@@ -146,8 +133,6 @@ export default function SettingsScreen() {
       setRating(true);
     } else if (row.action === 'share') {
       shareApp();
-    } else if (row.action === 'logout') {
-      confirmLogout();
     }
   };
 
@@ -182,44 +167,13 @@ export default function SettingsScreen() {
               </View>
             ) : null}
             {(section.switches || []).map((item, index) => (
-              <View
+              <SwitchRow
                 key={item.key}
-                style={[styles.switchRow, index ? styles.divided : null]}
-              >
-                {ICONS[item.icon] ? (
-                  <View
-                    style={[
-                      styles.iconBox,
-                      { backgroundColor: iconTone(ICONS[item.icon]).soft },
-                    ]}
-                  >
-                    {React.createElement(ICONS[item.icon], {
-                      size: 22,
-                      color: iconColor(ICONS[item.icon]),
-                    })}
-                  </View>
-                ) : null}
-                <View style={styles.fill}>
-                  <Text style={styles.label}>{item.title}</Text>
-                  <Text style={styles.caption}>
-                    {switchState(item).subtitle}
-                  </Text>
-                </View>
-                <Switch
-                  value={switchState(item).on}
-                  disabled={switchState(item).disabled}
-                  onValueChange={value => toggle(item.key, value)}
-                  trackColor={{
-                    false: colors.border,
-                    true: colors.primarySoft,
-                  }}
-                  thumbColor={
-                    switchState(item).on ? colors.primary : colors.surfaceSoft
-                  }
-                  accessibilityLabel={item.title}
-                  accessibilityHint={switchState(item).subtitle}
-                />
-              </View>
+                item={item}
+                state={switchState(item)}
+                divided={index > 0}
+                onChange={value => toggle(item.key, value)}
+              />
             ))}
             {(section.rows || []).map((row, index) => (
               <View
@@ -228,10 +182,11 @@ export default function SettingsScreen() {
               >
                 <AccountRow
                   icon={ICONS[row.icon]}
+                  iconAnimation={SETTINGS_SHAKE}
+                  pressDelay={ROW_OPEN_DELAY}
                   title={row.title}
                   subtitle={row.subtitle}
                   danger={row.danger}
-                  loading={row.action === 'logout' && loggingOut}
                   onPress={() => pressRow(row)}
                 />
               </View>
@@ -246,6 +201,49 @@ export default function SettingsScreen() {
 }
 
 // Layout only: the visual design is still to come.
+// Settings' rows and switches shake their icon harder than the Account
+// tab's and Edit Profile's rows (tapMotion's shakeStrong).
+const SETTINGS_SHAKE = 'shakeStrong';
+
+// One switch row (a reminder or push notifications): its icon shakes when
+// the switch is flipped (SETTINGS_SHAKE; the switch changes at once).
+function SwitchRow({ item, state, divided, onChange }) {
+  const tap = useTapAnimation(SETTINGS_SHAKE);
+  const Icon = ICONS[item.icon];
+  return (
+    <View style={[styles.switchRow, divided ? styles.divided : null]}>
+      {Icon ? (
+        <View
+          style={[styles.iconBox, { backgroundColor: iconTone(Icon).soft }]}
+        >
+          <Animated.View style={tap.style}>
+            <Icon size={22} color={iconColor(Icon)} />
+          </Animated.View>
+        </View>
+      ) : null}
+      <View style={styles.fill}>
+        <Text style={styles.label}>{item.title}</Text>
+        <Text style={styles.caption}>{state.subtitle}</Text>
+      </View>
+      <Switch
+        value={state.on}
+        disabled={state.disabled}
+        onValueChange={value => {
+          tap.play();
+          onChange(value);
+        }}
+        trackColor={{
+          false: colors.border,
+          true: colors.primarySoft,
+        }}
+        thumbColor={state.on ? colors.primary : colors.surfaceSoft}
+        accessibilityLabel={item.title}
+        accessibilityHint={state.subtitle}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xl },
   fill: { flex: 1 },

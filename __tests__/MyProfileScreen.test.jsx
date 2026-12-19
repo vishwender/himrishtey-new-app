@@ -1,9 +1,11 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
+import { AccessibilityInfo } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { getCurrentMember } from '../src/api/authApi';
 import MyProfileScreen from '../src/screens/profile/MyProfileScreen';
+import { ROW_OPEN_DELAY } from '../src/components/account/AccountRow';
 
 jest.mock('../src/api/authApi', () => ({ getCurrentMember: jest.fn() }));
 
@@ -49,6 +51,10 @@ let mounted;
 beforeEach(() => {
   jest.clearAllMocks();
   getCurrentMember.mockResolvedValue(fresh);
+  // Buttons act at once with Remove animations on; one test turns it off.
+  jest
+    .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+    .mockResolvedValue(true);
 });
 afterEach(() => {
   act(() => mounted?.unmount());
@@ -177,6 +183,37 @@ test('every form and the photo buttons open', async () => {
   );
   await act(async () => camera.props.onPress());
   expect(mockNavigate).toHaveBeenLastCalledWith('MyPhotos');
+});
+
+test('with animations on, the pencil and Edit My Profile open once after the shake', async () => {
+  AccessibilityInfo.isReduceMotionEnabled.mockResolvedValue(false);
+  const screen = await render();
+  const pencil = screen.root.find(
+    n =>
+      n.props.accessibilityLabel === 'Edit Contact Details' &&
+      typeof n.props.onPress === 'function',
+  );
+  await act(async () => {
+    pencil.props.onPress();
+    pencil.props.onPress();
+  });
+  expect(mockNavigate).not.toHaveBeenCalled();
+  await act(() => new Promise(r => setTimeout(r, ROW_OPEN_DELAY + 50)));
+  expect(mockNavigate).toHaveBeenCalledTimes(1);
+  expect(mockNavigate).toHaveBeenLastCalledWith('EditBasic');
+
+  // The button's own Pressable, which carries the delay.
+  const edit = screen.root
+    .find(n => n.props.title === 'Edit My Profile' && n.props.onPress)
+    .find(n => n.props.accessibilityRole === 'button' && n.props.onPress);
+  await act(async () => {
+    edit.props.onPress();
+    edit.props.onPress();
+  });
+  expect(mockNavigate).toHaveBeenCalledTimes(1);
+  await act(() => new Promise(r => setTimeout(r, ROW_OPEN_DELAY + 50)));
+  expect(mockNavigate).toHaveBeenCalledTimes(2);
+  expect(mockNavigate).toHaveBeenLastCalledWith('EditProfile');
 });
 
 test('a failed refresh keeps the session details and offers Retry', async () => {

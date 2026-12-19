@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { getCurrentMember } from '../src/api/authApi';
 import AccountScreen from '../src/screens/account/AccountScreen';
+import { ROW_OPEN_DELAY } from '../src/components/account/AccountRow';
 
 jest.mock('../src/api/authApi', () => ({ getCurrentMember: jest.fn() }));
 
@@ -114,6 +115,24 @@ test('shows the refreshed profile card and relationship manager', async () => {
   expect(text).toContain('9876543210');
 });
 
+// Taps a row: it shakes its icon and runs ROW_OPEN_DELAY ms later.
+async function pressRow(button) {
+  await act(async () => button.props.onPress());
+  await act(() => new Promise(resolve => setTimeout(resolve, ROW_OPEN_DELAY)));
+}
+
+test('a row opens its screen once, however often it is tapped meanwhile', async () => {
+  const screen = await render();
+  const button = screen.buttons('My Wallet')[0];
+  await act(async () => button.props.onPress());
+  await act(async () => button.props.onPress());
+  await act(async () => button.props.onPress());
+  expect(mockNavigate).not.toHaveBeenCalled();
+  await act(() => new Promise(resolve => setTimeout(resolve, ROW_OPEN_DELAY)));
+  expect(mockNavigate).toHaveBeenCalledTimes(1);
+  expect(mockNavigate).toHaveBeenCalledWith('Wallet');
+});
+
 test('every row opens its screen', async () => {
   const screen = await render();
 
@@ -127,7 +146,7 @@ test('every row opens its screen', async () => {
   ]) {
     const button = screen.buttons(title)[0];
     expect(button.props.accessibilityState.disabled).toBe(false);
-    await act(async () => button.props.onPress());
+    await pressRow(button);
     expect(mockNavigate).toHaveBeenLastCalledWith(route);
   }
 
@@ -162,7 +181,7 @@ test('View My Profile opens My Profile', async () => {
 
 test('Log out asks first, then signs out', async () => {
   const screen = await render();
-  await act(async () => screen.buttons('Log out')[0].props.onPress());
+  await pressRow(screen.buttons('Log out')[0]);
   expect(mockSignOut).not.toHaveBeenCalled();
   expect(Alert.alert).toHaveBeenLastCalledWith(
     'Log out',
@@ -176,7 +195,7 @@ test('Log out asks first, then signs out', async () => {
 test('a failed log out says so', async () => {
   mockSignOut.mockRejectedValue(new Error('offline'));
   const screen = await render();
-  await act(async () => screen.buttons('Log out')[0].props.onPress());
+  await pressRow(screen.buttons('Log out')[0]);
   await answerAlert('Log out');
   expect(Alert.alert).toHaveBeenLastCalledWith(
     'Unable to log out',

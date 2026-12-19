@@ -116,6 +116,7 @@ export const ACCOUNT_SECTIONS = [
         route: 'Settings',
       },
     ],
+    // Log out follows the rows, below Delete Account.
     logout: true,
   },
 ];

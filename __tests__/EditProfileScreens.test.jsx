@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert } from 'react-native';
+import { AccessibilityInfo, Alert } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -21,7 +21,9 @@ import {
 } from '../src/api/profileApi';
 import EditBasicScreen from '../src/screens/profile/edit/EditBasicScreen';
 import EditPersonalScreen from '../src/screens/profile/edit/EditPersonalScreen';
-import EditProfileScreen from '../src/screens/profile/edit/EditProfileScreen';
+import EditProfileScreen, {
+  ROW_OPEN_DELAY,
+} from '../src/screens/profile/edit/EditProfileScreen';
 import EditReligionScreen from '../src/screens/profile/edit/EditReligionScreen';
 import EditEducationCareerScreen from '../src/screens/profile/edit/EditEducationCareerScreen';
 import EditLocationScreen from '../src/screens/profile/edit/EditLocationScreen';
@@ -78,6 +80,11 @@ let mounted;
 beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  // Remove animations on: a hub row opens its form at once, without waiting
+  // for its icon's animation (tested on its own below).
+  jest
+    .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+    .mockResolvedValue(true);
   getCurrentMember.mockResolvedValue(fresh);
   getRegistrationOptions.mockResolvedValue({
     heights: [
@@ -180,6 +187,29 @@ async function render(Component) {
 }
 
 describe('EditProfile hub', () => {
+  test("with animations on, a row opens its form after its icon's animation", async () => {
+    AccessibilityInfo.isReduceMotionEnabled.mockResolvedValue(false);
+    const screen = await render(EditProfileScreen);
+    const basic = screen.root.find(
+      n =>
+        n.props.accessibilityLabel === 'Basic Details' &&
+        typeof n.props.onPress === 'function',
+    );
+    jest.useFakeTimers();
+    try {
+      await screen.press(basic);
+      await screen.press(basic);
+      expect(mockNavigate).not.toHaveBeenCalled();
+      await act(async () =>
+        jest.advanceTimersByTime(ROW_OPEN_DELAY),
+      );
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith('EditBasic');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   test('has no completion card and opens every form', async () => {
     const screen = await render(EditProfileScreen);
     expect(screen.texts()).not.toContain('Profile Completion');

@@ -86,6 +86,9 @@ function BulletList({ title, items }) {
 // "Need Help Choosing?" asks for a callback (memberships/callback-request)
 // after a confirmation; the API allows one every 10 minutes (429 says how
 // long to wait).
+// The Request a Callback icon rings this long after the plans have loaded.
+const CALLBACK_RING_DELAY = 600;
+
 export default function MembershipPlansScreen() {
   const [memberships, setMemberships] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -456,6 +459,8 @@ export default function MembershipPlansScreen() {
             <AppButton
               title="Request a Callback"
               icon={PhoneCall}
+              iconAnimation="ring"
+              iconAnimateOnMount={CALLBACK_RING_DELAY}
               variant="secondary"
               onPress={confirmCallback}
               loading={calling}

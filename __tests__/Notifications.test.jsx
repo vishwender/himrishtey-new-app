@@ -115,6 +115,26 @@ test('checks wallet and membership on sign in and shows the unread count', async
   expect(screen.find('Notifications, 2 unread')).toHaveLength(1);
 });
 
+test('is ready only once the first check and the saved pushes have loaded', async () => {
+  let finishWallet;
+  getWallet.mockReturnValue(new Promise(resolve => (finishWallet = resolve)));
+  await saveUnreadMessage({
+    messageId: 'm1',
+    sentTime: Date.now(),
+    notification: { title: 'New like', body: 'HIM2 liked your profile.' },
+    data: { type: 'profile_liked', profile_id: 'HIM2' },
+  });
+  await render();
+  expect(notifications.ready).toBe(false);
+
+  await act(async () =>
+    finishWallet({ member_id: 1, balance: '4', currency: 'INR' }),
+  );
+  expect(notifications.ready).toBe(true);
+  // Both reminders and the saved push are counted by then.
+  expect(notifications.unreadCount).toBe(3);
+});
+
 test('the bell opens the panel; Mark all marks them read', async () => {
   const screen = await render();
 

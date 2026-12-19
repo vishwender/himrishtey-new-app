@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Alert,
+  Animated,
   Image,
   Modal,
   Pressable,
@@ -26,6 +27,7 @@ import NotificationsPanel from './notifications/NotificationsPanel';
 import { memberPhotoUrl } from '../config/images';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
+import useBellShake from '../hooks/useBellShake';
 import { accountStatus, planLabel } from '../screens/home/discoverFeed';
 import { formatMoney } from '../screens/wallet/walletFeed';
 import { tierIcon } from '../screens/membership/tierIcon';
@@ -59,7 +61,8 @@ export default function AppHeader({ variant = 'compact', title }) {
   const navigation = useNavigation();
   const banner = variant === 'banner';
   const { user, signOut } = useAuth();
-  const { unreadCount, walletBalance } = useNotifications();
+  const { unreadCount, walletBalance, ready: notificationsReady } =
+    useNotifications();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   // Both variants include the status bar's height. The banner header is 3:1
@@ -76,6 +79,12 @@ export default function AppHeader({ variant = 'compact', title }) {
   const [account, setAccount] = useState(null);
   const accountCheck = useRef(0);
   const memberId = user?.id;
+  // Rings once after launch when the first check finds something unread.
+  const bellTransform = useBellShake(
+    memberId,
+    notificationsReady,
+    unreadCount,
+  );
   const status = accountStatus(account);
   // The plan's tier icon, as on the Membership screens (a crown without one).
   const PlanIcon = tierIcon(user?.plan_name);
@@ -197,7 +206,9 @@ export default function AppHeader({ variant = 'compact', title }) {
         }
         accessibilityState={{ expanded: notificationsOpen }}
       >
-        <Bell size={24} color={ICON_ROLES.chrome} />
+        <Animated.View style={[styles.bell, { transform: bellTransform }]}>
+          <Bell size={24} color={ICON_ROLES.chrome} />
+        </Animated.View>
         {unreadCount > 0 ? (
           <View style={styles.unread} pointerEvents="none">
             <Text style={styles.unreadText}>{unreadCount}</Text>
@@ -379,6 +390,8 @@ const styles = StyleSheet.create({
   // left edge; the auto margin keeps the buttons on the right. Width must be
   // explicit: with only aspectRatio, Android uses the file's full size.
   logo: { width: (44 * 1017) / 314, height: 44, marginRight: 'auto' },
+  // Swings from its top, like a ringing bell.
+  bell: { transformOrigin: 'top' },
   iconButton: {
     width: 44,
     height: 48,

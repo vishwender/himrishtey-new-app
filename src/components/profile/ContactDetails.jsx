@@ -1,12 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Crown, Lock, Wallet } from 'lucide-react-native';
+import { Crown, Lock, LockOpen, Wallet } from 'lucide-react-native';
 
 import AppButton from '../AppButton';
 import SectionTitle from './SectionTitle';
+import { TAP_ANIMATIONS } from '../tapMotion';
+import useReduceMotion from '../../hooks/useReduceMotion';
 import { getContactQuote, unlockContact } from '../../api/memberApi';
 import { colors, radius, shadows, spacing, typography } from '../../theme';
+
+// The dialog opens once the Unlock button's icon animation has played.
+const UNLOCK_ANIMATION_TIME = TAP_ANIMATIONS.unlock.duration;
 
 const FIELDS = [
   ['Phone Number', 'mobile_number'],
@@ -47,11 +52,15 @@ export default function ContactDetails({ memberId }) {
   const alive = useRef(true);
   const quoteRequest = useRef(0);
   const lock = useRef(false);
+  const reduceMotion = useReduceMotion();
+  // The wait for the icon animation before the dialog opens.
+  const openTimer = useRef(null);
 
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
+      clearTimeout(openTimer.current);
     };
   }, []);
 
@@ -76,12 +85,26 @@ export default function ContactDetails({ memberId }) {
     }
   };
 
+  // Opens the dialog and asks for the price, after the button's unlock
+  // animation (UNLOCK_ANIMATION_TIME), or at once with Remove animations on.
+  // A tap while waiting does nothing more.
   const openDialog = () => {
-    if (lock.current || result) {
+    if (lock.current || result || openTimer.current) {
       return;
     }
-    setDialogOpen(true);
-    loadQuote();
+    const open = () => {
+      openTimer.current = null;
+      if (!alive.current) {
+        return;
+      }
+      setDialogOpen(true);
+      loadQuote();
+    };
+    if (reduceMotion) {
+      open();
+      return;
+    }
+    openTimer.current = setTimeout(open, UNLOCK_ANIMATION_TIME);
   };
 
   const closeDialog = () => {
@@ -206,6 +229,8 @@ export default function ContactDetails({ memberId }) {
           ) : null}
           <AppButton
             title={error ? 'Retry unlock' : 'Unlock contact details'}
+            icon={LockOpen}
+            iconAnimation="unlock"
             onPress={openDialog}
             loading={unlocking}
             disabled={!memberId}

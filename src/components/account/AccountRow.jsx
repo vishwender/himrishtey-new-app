@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   Pressable,
   StyleSheet,
   Text,
@@ -8,6 +9,8 @@ import {
 } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 
+import useTapAnimation, { TAP_ANIMATIONS } from '../tapMotion';
+import useReduceMotion from '../../hooks/useReduceMotion';
 import {
   colors,
   ICON_ROLES,
@@ -17,6 +20,11 @@ import {
   typography,
 } from '../../theme';
 
+// How soon a row with `iconAnimation="shake"` runs its onPress: its screen
+// opens while the icon is still shaking (the shake goes on as it slides in),
+// and taps meanwhile are ignored, as members tend to tap several times.
+export const ROW_OPEN_DELAY = 200;
+
 // One row of the Account tab's link lists: icon, title, subtitle and a
 // chevron. Without onPress the row is not built yet: it shows "Coming soon"
 // and is announced as disabled. `danger` colours the title (Log out);
@@ -24,7 +32,10 @@ import {
 // highlighted line under the subtitle, starting with `noteLabel` in bold
 // (Edit Profile: "To complete: …", what is still missing), and
 // `optionalNote` a plain grey line under that (fields worth filling that are
-// not needed).
+// not needed). `iconAnimation` (a tapMotion name, e.g. shake) plays on the
+// icon when the row is tapped, and onPress runs `pressDelay` ms later (by
+// default once it has played; at once with Remove animations on); taps
+// during that wait do nothing more (the Edit Profile hub).
 export default function AccountRow({
   icon: Icon,
   title,
@@ -35,14 +46,34 @@ export default function AccountRow({
   note,
   noteLabel,
   optionalNote,
+  iconAnimation,
+  pressDelay,
 }) {
   const available = typeof onPress === 'function';
+  const tap = useTapAnimation(iconAnimation);
+  const reduceMotion = useReduceMotion();
+  const pressTimer = useRef(null);
+  useEffect(() => () => clearTimeout(pressTimer.current), []);
+  const handlePress = event => {
+    if (!iconAnimation || reduceMotion) {
+      onPress?.(event);
+      return;
+    }
+    if (pressTimer.current) {
+      return;
+    }
+    tap.play();
+    pressTimer.current = setTimeout(() => {
+      pressTimer.current = null;
+      onPress?.(event);
+    }, pressDelay ?? TAP_ANIMATIONS[iconAnimation]?.duration ?? 0);
+  };
   // The icon keeps its own colour (iconColors) and a matching tint; a row
   // not built yet is grey.
   const tone = iconTone(Icon);
   return (
     <Pressable
-      onPress={onPress}
+      onPress={handlePress}
       disabled={!available || loading}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
       accessibilityRole="button"
@@ -67,10 +98,12 @@ export default function AccountRow({
         ]}
       >
         {Icon ? (
-          <Icon
-            size={22}
-            color={available ? tone.color : ICON_ROLES.disabled}
-          />
+          <Animated.View style={tap.style}>
+            <Icon
+              size={22}
+              color={available ? tone.color : ICON_ROLES.disabled}
+            />
+          </Animated.View>
         ) : null}
       </View>
       <View style={styles.fill}>

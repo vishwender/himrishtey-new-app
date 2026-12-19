@@ -8,7 +8,7 @@ import { brand } from '../../theme';
 export const MAX_RATING_COMMENT = 255;
 
 // Link rows: `route` opens a screen, `action` is handled by the screen
-// ('rate', 'share', 'logout'), `page` opens an Information page. `icon`
+// ('rate', 'share'), `page` opens an Information page. `icon`
 // names a lucide icon (see SettingsScreen).
 export const SETTINGS_SECTIONS = [
   {
@@ -22,6 +22,13 @@ export const SETTINGS_SECTIONS = [
         route: 'ProfileVerification',
       },
       {
+        key: 'visibility',
+        icon: 'eye',
+        title: 'Profile Visibility',
+        subtitle: 'Show or hide your matrimonial profile',
+        route: 'ProfileVisibility',
+      },
+      {
         key: 'password',
         icon: 'lock',
         title: 'Change Password',
@@ -29,11 +36,12 @@ export const SETTINGS_SECTIONS = [
         route: 'ChangePassword',
       },
       {
-        key: 'visibility',
-        icon: 'eye',
-        title: 'Profile Visibility',
-        subtitle: 'Show or hide your matrimonial profile',
-        route: 'ProfileVisibility',
+        key: 'delete',
+        icon: 'delete',
+        title: 'Delete Account',
+        subtitle: 'Request account deletion',
+        route: 'DeleteAccount',
+        danger: true,
       },
     ],
   },
@@ -103,26 +111,6 @@ export const SETTINGS_SECTIONS = [
         icon: 'child',
         title: 'Child Safety Standards',
         page: 'childSafety',
-      },
-    ],
-  },
-  {
-    title: 'Account Actions',
-    rows: [
-      {
-        key: 'delete',
-        icon: 'delete',
-        title: 'Delete Account',
-        subtitle: 'Request account deletion',
-        route: 'DeleteAccount',
-        danger: true,
-      },
-      {
-        key: 'logout',
-        icon: 'logout',
-        title: 'Log out',
-        action: 'logout',
-        danger: true,
       },
     ],
   },

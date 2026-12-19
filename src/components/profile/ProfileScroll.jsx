@@ -12,6 +12,7 @@ import { ArrowLeft } from 'lucide-react-native';
 
 import { colors, radius, spacing } from '../../theme';
 import RoundButton from './RoundButton';
+import { ScrollRevealContext, useScrollRevealHost } from './ScrollReveal';
 
 // How much of the page shows below the photo on opening: the Profile
 // Highlights card's title and its first row (the card comes right after the
@@ -35,7 +36,8 @@ const DIRECTION_STEP = 8;
 // once the photo's back button has scrolled out of view, scrolling up shows
 // a floating back button at the same place (scrolling down hides it), so
 // the member need not scroll back to the top to leave. `onScrollY(y)` is
-// told the scroll position on every scroll.
+// told the scroll position on every scroll. Cards wrapped in ScrollReveal
+// rise into view as the page scrolls down to them.
 export default function ProfileScroll({
   renderHero,
   children,
@@ -50,10 +52,13 @@ export default function ProfileScroll({
   const [showBack, setShowBack] = useState(false);
   // Where the scroll last changed direction.
   const anchor = useRef(0);
+  // For ScrollReveal: the scroll position and viewport, shared with cards.
+  const reveal = useScrollRevealHost();
   useStatusBarStyle(overPhoto ? 'light-content' : 'dark-content');
 
   const onScroll = event => {
     const y = event.nativeEvent.contentOffset.y;
+    reveal.onScroll(y);
     onScrollY?.(y);
     setOverPhoto(height == null || y < height - insets.top);
     if (y < PHOTO_BACK_GONE) {
@@ -74,16 +79,20 @@ export default function ProfileScroll({
   return (
     <View style={styles.fill}>
       <ScrollView
+        ref={reveal.scrollRef}
         onLayout={event => {
           const next = Math.round(event.nativeEvent.layout.height);
           setViewport(current => (current === next ? current : next));
+          reveal.onViewport(next);
         }}
         onScroll={onScroll}
         scrollEventThrottle={16}
         refreshControl={refreshControl}
       >
-        {renderHero(height)}
-        {children}
+        <ScrollRevealContext.Provider value={reveal.value}>
+          {renderHero(height)}
+          {children}
+        </ScrollRevealContext.Provider>
       </ScrollView>
       {overPhoto ? null : (
         <View

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
   FlatList,
   Keyboard,
   Pressable,
@@ -40,6 +41,13 @@ import { cardStyle } from '../../components/profile/ProfileSectionCard';
 import SectionTitle from '../../components/profile/SectionTitle';
 import useMemberActions from '../../hooks/useMemberActions';
 import usePlaces from '../../hooks/usePlaces';
+import useReduceMotion from '../../hooks/useReduceMotion';
+import {
+  PRESSED_ICON_SCALE,
+  PRESS_SPRING,
+  springTo,
+  useIconPop,
+} from '../../components/tabMotion';
 import { profileIds, registerProfileList } from '../../services/profileQueue';
 import { colors, radius, spacing, typography } from '../../theme';
 import { ownMaritalStatuses } from '../auth/signup/signupForm';
@@ -425,7 +433,7 @@ export default function SearchScreen() {
         </FilterSection>
         {advanced ? (
           <>
-            <FilterSection title="Community" icon={Sparkles}>
+            <FilterSection title="Community" order={1} icon={Sparkles}>
               <AppSelect
                 label="Mother tongue"
                 value={filters.mother_tongue}
@@ -439,7 +447,7 @@ export default function SearchScreen() {
                 onChange={v => set('manglik', v)}
               />
             </FilterSection>
-            <FilterSection title="Location" icon={MapPin}>
+            <FilterSection title="Location" order={2} icon={MapPin}>
               <AppSelect
                 label="Country"
                 value={filters.country_living_in}
@@ -463,7 +471,7 @@ export default function SearchScreen() {
                 onChange={v => set('city_living_in', v)}
               />
             </FilterSection>
-            <FilterSection title="Education & Career" icon={GraduationCap}>
+            <FilterSection title="Education & Career" order={3} icon={GraduationCap}>
               <AppSelect
                 label="Education"
                 value={filters.education}
@@ -502,7 +510,7 @@ export default function SearchScreen() {
                 error={errors.annual_income_to}
               />
             </FilterSection>
-            <FilterSection title="Family" icon={Users}>
+            <FilterSection title="Family" order={4} icon={Users}>
               <AppSelect
                 label="Family type"
                 value={filters.family_type}
@@ -516,7 +524,7 @@ export default function SearchScreen() {
                 onChange={v => set('family_status', v)}
               />
             </FilterSection>
-            <FilterSection title="Lifestyle" icon={Leaf}>
+            <FilterSection title="Lifestyle" order={5} icon={Leaf}>
               <AppSelect
                 label="Smoking"
                 value={filters.is_smoking}
@@ -564,6 +572,7 @@ export default function SearchScreen() {
       <AppButton
         title={mode === 'profile' ? 'Find profile' : 'Search profiles'}
         icon={Search}
+        iconAnimation="wiggle"
         onPress={runSearch}
         loading={loading && !results}
         disabled={mode !== 'profile' && !options}
@@ -617,24 +626,14 @@ export default function SearchScreen() {
         <Text style={styles.muted}>Find your perfect match</Text>
       </View>
       <View style={styles.modes} accessibilityRole="tablist">
-        {MODES.map(item => {
-          const active = item.id === mode;
-          const Icon = MODE_ICONS[item.id];
-          const color = active ? colors.onPrimary : colors.textSecondary;
-          return (
-            <Pressable
-              key={item.id}
-              onPress={() => changeMode(item.id)}
-              style={[styles.mode, active && styles.modeActive]}
-              accessibilityRole="tab"
-              accessibilityLabel={item.label}
-              accessibilityState={{ selected: active }}
-            >
-              <Icon size={18} color={color} />
-              <Text style={[styles.modeText, { color }]}>{item.label}</Text>
-            </Pressable>
-          );
-        })}
+        {MODES.map(item => (
+          <ModeTab
+            key={item.id}
+            item={item}
+            active={item.id === mode}
+            onPress={() => changeMode(item.id)}
+          />
+        ))}
       </View>
       <FlatList
         ref={listRef}
@@ -710,10 +709,46 @@ function Range({ label, from, to, options, onFrom, onTo, error }) {
 
 // One group of filters: a card with its title and icon (as on the profile
 // screens), so each section stands apart.
-function FilterSection({ title, icon, children }) {
+// One of the Quick / Advanced / Profile ID switches: its icon pops when it
+// becomes selected and shrinks while pressed, as on Discover's CategoryTabs.
+function ModeTab({ item, active, onPress }) {
+  const reduceMotion = useReduceMotion();
+  const press = useRef(new Animated.Value(1)).current;
+  const iconTransform = useIconPop(active, press, reduceMotion);
+  const pressTo = toValue =>
+    springTo(press, toValue, PRESS_SPRING, reduceMotion);
+  const Icon = MODE_ICONS[item.id];
+  const color = active ? colors.onPrimary : colors.textSecondary;
+  return (
+    <Pressable
+      onPress={onPress}
+      onPressIn={() => pressTo(PRESSED_ICON_SCALE)}
+      onPressOut={() => pressTo(1)}
+      style={[styles.mode, active && styles.modeActive]}
+      accessibilityRole="tab"
+      accessibilityLabel={item.label}
+      accessibilityState={{ selected: active }}
+    >
+      <Animated.View style={{ transform: iconTransform }}>
+        <Icon size={18} color={color} />
+      </Animated.View>
+      <Text style={[styles.modeText, { color }]}>{item.label}</Text>
+    </Pressable>
+  );
+}
+
+// A filter card. Its icon pops in when the card first shows, `order` steps
+// (80 ms each) after the first, so the cards' icons follow one another.
+const POP_STEP = 80;
+function FilterSection({ title, icon, order = 0, children }) {
   return (
     <View style={styles.card}>
-      <SectionTitle title={title} icon={icon} style={styles.cardTitle} />
+      <SectionTitle
+        title={title}
+        icon={icon}
+        style={styles.cardTitle}
+        popIn={order * POP_STEP}
+      />
       {children}
     </View>
   );

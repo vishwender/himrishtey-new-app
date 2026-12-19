@@ -34,6 +34,38 @@ const brand = {
     playStore: 'https://play.google.com/store/apps/details?id=com.app.himrishtey',
   },
 
+  // The brand's social media pages, as linked from himrishtey.com's footer,
+  // shown on Help & Support (Follow us) in this order. Each logo is drawn in
+  // its platform's own colour (the website's), an exception to the icon
+  // palette, as these are other companies' marks. (The site's Pinterest icon
+  // links to the YouTube channel, so Pinterest is left out.)
+  social: [
+    {
+      key: 'facebook',
+      label: 'Facebook',
+      url: 'https://www.facebook.com/himrishtey/',
+      color: '#1877f2',
+    },
+    {
+      key: 'instagram',
+      label: 'Instagram',
+      url: 'https://www.instagram.com/himrishtey/',
+      color: '#e4405f',
+    },
+    {
+      key: 'youtube',
+      label: 'YouTube',
+      url: 'https://www.youtube.com/@himrishtey-no.1matrimonial106',
+      color: '#ff0000',
+    },
+    {
+      key: 'x',
+      label: 'X',
+      url: 'https://x.com/HimRishte',
+      color: '#000000',
+    },
+  ],
+
   // Support contact details, shown on the Contact screen.
   support: {
     address:

@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Alert,
+  Animated,
   Linking,
   Pressable,
   ScrollView,
@@ -23,6 +24,8 @@ import {
 
 import AccountRow from '../../components/account/AccountRow';
 import Screen from '../../components/Screen';
+import SocialLogo from '../../components/SocialLogo';
+import useTapAnimation from '../../components/tapMotion';
 import {
   brand,
   colors,
@@ -78,10 +81,36 @@ function ContactCard({ icon: Icon, label, value, action, url }) {
   );
 }
 
+// One social page: the platform's logo in a white circle, as on the
+// website's footer, with its name below. The logo pops on tap while the
+// page opens (in its app when installed, else the browser).
+function SocialButton({ item }) {
+  const tap = useTapAnimation('pop');
+  return (
+    <Pressable
+      onPress={() => {
+        tap.play();
+        openLink(item.url);
+      }}
+      style={({ pressed }) => [styles.social, pressed && styles.pressed]}
+      accessibilityRole="link"
+      accessibilityLabel={`${brand.name} on ${item.label}`}
+    >
+      <View style={styles.socialCircle}>
+        <Animated.View style={tap.style}>
+          <SocialLogo name={item.key} color={item.color} />
+        </Animated.View>
+      </View>
+      <Text style={styles.socialLabel}>{item.label}</Text>
+    </Pressable>
+  );
+}
+
 // "Help & Support" (in both stacks: from the header's photo menu and
 // Account's Help & Support row when signed in, from Login's "Need help?"
 // when not). Contact us: brand.support's address, phone and email, each
-// selectable, with Open in Maps, Call support and Email support. Policies:
+// selectable, with Open in Maps, Call support and Email support. Follow us:
+// the brand's social pages (brand.social, the website's links). Policies:
 // the brand's information pages (INFORMATION_PAGES), each opening
 // Information; the API serves them without signing in. The old app's About
 // and Contact, merged, awaiting redesign. Child Safety Standards is still
@@ -125,6 +154,20 @@ export default function HelpScreen() {
           action="Open in Maps"
           url={links.maps}
         />
+
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          Follow us
+        </Text>
+        <View style={styles.card}>
+          <Text style={styles.cardText}>
+            Follow {brand.name} for news and updates.
+          </Text>
+          <View style={styles.socialRow}>
+            {brand.social.map(item => (
+              <SocialButton key={item.key} item={item} />
+            ))}
+          </View>
+        </View>
 
         <Text style={styles.sectionTitle} accessibilityRole="header">
           Policies
@@ -186,4 +229,23 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.7 },
   actionText: { ...typography.label, color: colors.primary },
+  cardText: { ...typography.body, color: colors.textSecondary },
+  socialRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: spacing.md,
+  },
+  social: { alignItems: 'center', gap: spacing.xs, minWidth: 64 },
+  socialCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...shadows.card,
+  },
+  socialLabel: { ...typography.caption, color: colors.text },
 });

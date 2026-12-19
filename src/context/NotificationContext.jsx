@@ -32,6 +32,7 @@ const EMPTY = {
   items: [],
   unreadCount: 0,
   loading: false,
+  ready: false,
   errors: [],
   walletBalance: null,
   refresh: () => Promise.resolve(),
@@ -60,6 +61,8 @@ const initialState = memberId => ({
   wallet: null,
   member: null,
   loading: memberId != null,
+  // The member whose first check has finished (see `ready`).
+  checkedFor: null,
   errors: [],
   read: [],
 });
@@ -86,6 +89,9 @@ export function NotificationProvider({ children }) {
   // Mirrors prefs so a change builds on the latest value.
   const prefsRef = useRef(DEFAULT_REMINDER_PREFS);
   const [pushes, setPushes] = useState([]);
+  // The member whose saved pushes / reminder choices have loaded.
+  const [pushesFor, setPushesFor] = useState(null);
+  const [prefsFor, setPrefsFor] = useState(null);
 
   // Unread pushes: read from the phone when signed in and on return to the
   // foreground (the background handler may have added some), and kept in
@@ -97,11 +103,18 @@ export function NotificationProvider({ children }) {
     }
     let current = true;
     const reload = () =>
-      loadUnread().then(list => {
-        if (current) {
-          setPushes(list);
-        }
-      });
+      loadUnread()
+        .then(list => {
+          if (current) {
+            setPushes(list);
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (current) {
+            setPushesFor(memberId);
+          }
+        });
     reload();
     const stop = subscribeUnread(list => {
       if (current) {
@@ -135,12 +148,19 @@ export function NotificationProvider({ children }) {
       return undefined;
     }
     let current = true;
-    loadReminderPrefs(memberId).then(loaded => {
-      if (current) {
-        prefsRef.current = loaded;
-        setPrefs(loaded);
-      }
-    });
+    loadReminderPrefs(memberId)
+      .then(loaded => {
+        if (current) {
+          prefsRef.current = loaded;
+          setPrefs(loaded);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (current) {
+          setPrefsFor(memberId);
+        }
+      });
     return () => {
       current = false;
     };
@@ -196,6 +216,7 @@ export function NotificationProvider({ children }) {
         return {
           ...next,
           loading: false,
+          checkedFor: memberId,
           errors: [
             ...(wallet ? [] : ['Unable to check your wallet balance.']),
             ...(member ? [] : ['Unable to check your membership expiry.']),
@@ -264,6 +285,14 @@ export function NotificationProvider({ children }) {
       items,
       unreadCount: items.filter(item => !item.read).length,
       loading: state.loading,
+      // True once this account's first check, its saved pushes and its
+      // reminder choices have all loaded, so unreadCount is complete (e.g.
+      // for the bell's ring at launch). Keyed by member, so a render from
+      // before the account's state was reset never counts.
+      ready:
+        state.checkedFor === memberId &&
+        pushesFor === memberId &&
+        prefsFor === memberId,
       errors: state.errors,
       // Last good balance (₹) from the checks, or null; for the header menu.
       walletBalance: state.wallet?.balance ?? null,
@@ -283,6 +312,8 @@ export function NotificationProvider({ children }) {
     state,
     member,
     pushes,
+    pushesFor,
+    prefsFor,
     refresh,
     markRead,
     prefs,

@@ -1,5 +1,6 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Animated,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -8,10 +9,13 @@ import {
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Camera, Pencil } from 'lucide-react-native';
+import { Camera, Images, Pencil, UserPen } from 'lucide-react-native';
 
 import { getCurrentMember } from '../../api/authApi';
 import AppButton from '../../components/AppButton';
+import { ROW_OPEN_DELAY } from '../../components/account/AccountRow';
+import useTapAnimation from '../../components/tapMotion';
+import useReduceMotion from '../../hooks/useReduceMotion';
 import Screen from '../../components/Screen';
 import PlainBackButton from '../../components/profile/PlainBackButton';
 import ProfileHero from '../../components/profile/ProfileHero';
@@ -21,6 +25,7 @@ import ProfileSectionCard, {
   cardStyle,
 } from '../../components/profile/ProfileSectionCard';
 import RoundButton from '../../components/profile/RoundButton';
+import ScrollReveal from '../../components/profile/ScrollReveal';
 import { useAuth } from '../../context/AuthContext';
 import {
   colors,
@@ -140,11 +145,14 @@ export default function MyProfileScreen() {
         )}
       >
         <View style={styles.body}>
-          <ProfileHighlights
-            facts={glanceFacts(member)}
-            profileId={display(member.profile_id)}
-            style={styles.card}
-          />
+          {/* Each card rises into view as the page scrolls to it. */}
+          <ScrollReveal>
+            <ProfileHighlights
+              facts={glanceFacts(member)}
+              profileId={display(member.profile_id)}
+              style={styles.card}
+            />
+          </ScrollReveal>
 
           {error ? (
             <View accessibilityLiveRegion="polite">
@@ -165,34 +173,44 @@ export default function MyProfileScreen() {
           ) : null}
 
           {sections.map(section => (
-            <ProfileSectionCard
-              key={section.key}
-              title={section.title}
-              description={display(section.description)}
-              rows={section.rows}
-              emptyText="Not added yet."
-              selectable
-              action={
-                <EditButton
-                  title={section.title}
-                  route={isEditReady(section.edit) ? section.edit : null}
-                  onPress={() => navigation.navigate(section.edit)}
-                />
-              }
-            />
+            <ScrollReveal key={section.key}>
+              <ProfileSectionCard
+                title={section.title}
+                description={display(section.description)}
+                rows={section.rows}
+                emptyText="Not added yet."
+                selectable
+                action={
+                  <EditButton
+                    title={section.title}
+                    route={isEditReady(section.edit) ? section.edit : null}
+                    onPress={() => navigation.navigate(section.edit)}
+                  />
+                }
+              />
+            </ScrollReveal>
           ))}
         </View>
       </ProfileScroll>
 
+      {/* Compact pill buttons with icons, clear of the screen's bottom edge. */}
       <View style={styles.bar}>
         <AppButton
           title="Edit My Profile"
+          icon={UserPen}
+          iconAnimation="shake"
+          pressDelay={ROW_OPEN_DELAY}
+          size="small"
           onPress={() => navigation.navigate('EditProfile')}
           style={styles.barButton}
         />
         <AppButton
           title="Manage Photos"
+          icon={Images}
+          iconAnimation="shake"
+          pressDelay={ROW_OPEN_DELAY}
           variant="secondary"
+          size="small"
           onPress={() => navigation.navigate('MyPhotos')}
           style={styles.barButton}
         />
@@ -202,22 +220,44 @@ export default function MyProfileScreen() {
 }
 
 // A section's pencil: opens its form, or is disabled ("Coming soon") while
-// that form is not built yet.
+// that form is not built yet. A tap shakes the pencil and opens the form
+// ROW_OPEN_DELAY later (at once with Remove animations; taps meanwhile are
+// ignored), as the Account rows do.
 function EditButton({ title, route, onPress }) {
+  const tap = useTapAnimation('shake');
+  const reduceMotion = useReduceMotion();
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const press = () => {
+    tap.play();
+    if (reduceMotion) {
+      onPress();
+      return;
+    }
+    if (timer.current) {
+      return;
+    }
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      onPress();
+    }, ROW_OPEN_DELAY);
+  };
   return (
     <Pressable
       disabled={!route}
-      onPress={route ? onPress : undefined}
+      onPress={route ? press : undefined}
       style={styles.edit}
       accessibilityRole="button"
       accessibilityLabel={`Edit ${title}`}
       accessibilityHint={route ? undefined : 'Coming soon'}
       accessibilityState={{ disabled: !route }}
     >
-      <Pencil
-        size={18}
-        color={route ? iconColor(Pencil) : ICON_ROLES.disabled}
-      />
+      <Animated.View style={tap.style}>
+        <Pencil
+          size={18}
+          color={route ? iconColor(Pencil) : ICON_ROLES.disabled}
+        />
+      </Animated.View>
     </Pressable>
   );
 }
@@ -242,11 +282,15 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm + 2,
+    // More room below than above: on phones with no bottom inset the bar
+    // would otherwise sit against the screen's edge.
+    paddingBottom: spacing.md + 2,
+    borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border,
     backgroundColor: colors.surface,
   },
-  barButton: { flex: 1 },
+  // Tighter sides than a regular button, so both labels fit on one line.
+  barButton: { flex: 1, paddingHorizontal: spacing.md },
 });

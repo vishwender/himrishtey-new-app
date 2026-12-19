@@ -101,6 +101,29 @@ describe('Help & Support', () => {
     expect(Alert.alert).not.toHaveBeenCalled();
   });
 
+  test("opens the brand's social media pages", async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const screen = await render(<HelpScreen />);
+    const text = screen.texts();
+    expect(text).toContain('Follow us');
+    expect(text).toContain('Instagram');
+
+    await screen.press('HimRishtey on Facebook');
+    expect(openURL).toHaveBeenLastCalledWith(
+      'https://www.facebook.com/himrishtey/',
+    );
+    await screen.press('HimRishtey on Instagram');
+    expect(openURL).toHaveBeenLastCalledWith(
+      'https://www.instagram.com/himrishtey/',
+    );
+    await screen.press('HimRishtey on YouTube');
+    expect(openURL).toHaveBeenLastCalledWith(
+      'https://www.youtube.com/@himrishtey-no.1matrimonial106',
+    );
+    await screen.press('HimRishtey on X');
+    expect(openURL).toHaveBeenLastCalledWith('https://x.com/HimRishte');
+  });
+
   test('says so when no app can open a link', async () => {
     jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no app'));
     const screen = await render(<HelpScreen />);

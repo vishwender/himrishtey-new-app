@@ -13,7 +13,6 @@ import { HeartHandshake, Info, Users, UsersRound } from 'lucide-react-native';
 
 import { getCurrentMember } from '../../../api/authApi';
 import { updateFamilyProfile } from '../../../api/profileApi';
-import AppButton from '../../../components/AppButton';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
@@ -34,6 +33,7 @@ import {
   withCurrent,
   withSiblingTotal,
 } from './editProfileForm';
+import SaveChangesButton from './SaveChangesButton';
 
 const SIBLING_FIELDS = [
   [
@@ -280,8 +280,7 @@ export default function EditFamilyScreen() {
           {error}
         </Text>
       ) : null}
-      <AppButton
-        title="Save Changes"
+      <SaveChangesButton
         onPress={save}
         loading={saving}
         style={styles.button}

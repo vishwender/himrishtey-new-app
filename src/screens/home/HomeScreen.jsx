@@ -23,6 +23,8 @@ import AppButton from '../../components/AppButton';
 import AppHeader from '../../components/AppHeader';
 import Screen from '../../components/Screen';
 import UndoBar from '../../components/UndoBar';
+import { TAP_ANIMATION_TIME } from '../../components/tapMotion';
+import useReduceMotion from '../../hooks/useReduceMotion';
 import CategoryTabs from '../../components/home/CategoryTabs';
 import MemberCard from '../../components/home/MemberCard';
 import { useAuth } from '../../context/AuthContext';
@@ -61,6 +63,7 @@ export default function HomeScreen() {
   const [selectedTab, setSelectedTab] = useState(TABS[0].id);
   const [tabStates, setTabStates] = useState(createInitialTabStates);
   const [busyMember, setBusyMember] = useState(null);
+  const reduceMotion = useReduceMotion();
   const [listHeight, setListHeight] = useState(0);
   // {message, revert: async () => void | null}: the last action, undoable.
   const [undo, setUndo] = useState(null);
@@ -261,7 +264,9 @@ export default function HomeScreen() {
   };
 
   // Runs an action on a member (one at a time), then hides them and offers
-  // Undo. `action(id)` returns the function that reverts it, or null.
+  // Undo. `action(id)` returns the function that reverts it, or null. The
+  // card stays until its button's tap animation has played (TAP_ANIMATION_TIME
+  // from the tap), unless Remove animations is on.
   const runAction = useCallback(
     async (member, action, failureTitle, message) => {
       const id = Number(member?.id);
@@ -271,8 +276,13 @@ export default function HomeScreen() {
       const key = String(id);
       actionBusyRef.current = true;
       setBusyMember(key);
+      const tappedAt = Date.now();
       try {
         const revert = await action(id);
+        const left = reduceMotion ? 0 : TAP_ANIMATION_TIME - (Date.now() - tappedAt);
+        if (left > 0) {
+          await new Promise(resolve => setTimeout(resolve, left));
+        }
         const removed = hideMember(key);
         setUndo({
           message,
@@ -290,7 +300,7 @@ export default function HomeScreen() {
         setBusyMember(null);
       }
     },
-    [hideMember, restoreMember],
+    [hideMember, restoreMember, reduceMotion],
   );
 
   const handleInterest = member =>

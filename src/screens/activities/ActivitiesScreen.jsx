@@ -26,6 +26,7 @@ import {
   getSentInterests,
   getShortlistCount,
 } from '../../api/activityApi';
+import AnimatedCount from '../../components/AnimatedCount';
 import AppHeader from '../../components/AppHeader';
 import Screen from '../../components/Screen';
 import {
@@ -37,6 +38,7 @@ import {
   spacing,
   typography,
 } from '../../theme';
+import useCountUp from '../../hooks/useCountUp';
 import { TILES, activityCounts } from './activityFeed';
 
 // Tiles whose icon is drawn in crimson rather than its usual colour (the
@@ -263,12 +265,28 @@ function IconSquare({ icon: Icon, tone, turn }) {
   );
 }
 
-// A count, a spinner while loading, or a dash when it failed to load.
+// A count, a spinner while loading, or a dash when it failed to load. A
+// loaded count counts up from 0 (CountUp), so it does each time the tab
+// loads, as the spinner comes first.
 function Count({ value, loading, style, spinner = colors.primary }) {
   if (loading) {
     return <ActivityIndicator size="small" color={spinner} />;
   }
-  return <Text style={[styles.count, style]}>{value ?? '—'}</Text>;
+  const total = Number(value);
+  if (value === null || value === undefined || !Number.isFinite(total)) {
+    return <Text style={[styles.count, style]}>{value ?? '—'}</Text>;
+  }
+  return <CountUp total={total} style={[styles.count, style]} />;
+}
+
+// How long the tiles' counts take to reach their totals.
+const COUNT_DURATION = 2000;
+
+// Counts from 0 up to `total` over COUNT_DURATION (useCountUp: native driver,
+// at once with Remove animations on).
+function CountUp({ total, style }) {
+  const { progress } = useCountUp(total, undefined, COUNT_DURATION);
+  return <AnimatedCount progress={progress} style={style} />;
 }
 
 // Layout only: the visual design is still to come.

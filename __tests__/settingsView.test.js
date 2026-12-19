@@ -11,20 +11,18 @@ test('sections and what each row does', () => {
     'Notifications',
     'App',
     'About',
-    'Account Actions',
   ]);
   const rows = SETTINGS_SECTIONS.flatMap(section => section.rows || []);
   expect(rows.map(row => row.route || row.action || row.page)).toEqual([
     'ProfileVerification',
-    'ChangePassword',
     'ProfileVisibility',
+    'ChangePassword',
+    'DeleteAccount',
     'rate',
     'share',
     'terms',
     'privacy',
     'childSafety',
-    'DeleteAccount',
-    'logout',
   ]);
   expect(SETTINGS_SECTIONS[1].switches.map(item => item.key)).toEqual([
     'push',

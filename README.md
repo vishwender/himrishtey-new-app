@@ -43,7 +43,7 @@ npm test -- --runInBand
 
 ### Local API (DDEV)
 
-`src/config/env.js` points at `https://production.ddev.site:8443/api/v1/`. Over USB run
+`src/config/env.js` points at `https://himrishtey-production.ddev.site:8443/api/v1/`. Over USB run
 `adb reverse tcp:8443 tcp:443`. Debug builds trust the DDEV CA for that one hostname only
 (`android/app/src/debug/res/xml/debug_network_security_config.xml`). Release builds are unaffected.
 If the new API uses another hostname, update both files.

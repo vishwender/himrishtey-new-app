@@ -7,6 +7,8 @@ import { spacing } from '../../theme';
 import { interestAction, shortlistAction } from './memberActions';
 
 const INTEREST_ICONS = { send: Send, cancel: X };
+// Each icon's tap animation (tapMotion): the paper plane flies, the rest pop.
+const INTEREST_ANIMATIONS = { send: 'fly', cancel: 'pop' };
 
 // The Send Interest and Shortlist buttons of a member card, from the
 // member's state (memberActionState). The interest button shows Send
@@ -42,6 +44,7 @@ export default function MemberActionButtons({
       <AppButton
         title={interest.label}
         icon={INTEREST_ICONS[interest.action]}
+        iconAnimation={INTEREST_ANIMATIONS[interest.action]}
         variant={interest.action === 'send' ? 'primary' : quiet}
         size={size}
         onPress={onInterest}
@@ -52,6 +55,7 @@ export default function MemberActionButtons({
         title={shortlistLabel}
         icon={shortlistIcon}
         iconFilled={shortlistFilled}
+        iconAnimation="pop"
         variant={quiet}
         size={size}
         onPress={onShortlist}

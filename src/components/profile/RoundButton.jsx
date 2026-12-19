@@ -1,12 +1,15 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, StyleSheet } from 'react-native';
 
+import useTapAnimation from '../tapMotion';
 import { colors, iconColor, radius } from '../../theme';
 
 // A round icon button over a profile photo (ProfileHero). `primary`:
 // crimson with a white icon (Send Interest); otherwise white with the icon
 // in its own colour (or `color`, for a role colour such as the back arrow's),
-// `filled` for an on state (Shortlisted, Liked). The label is read by
+// `filled` for an on state (Shortlisted, Liked). `animation` (fly, pop, beat
+// or wiggle, see tapMotion's TAP_ANIMATIONS) plays on every tap, and `busy`'s spinner waits
+// for it to finish; none with Remove animations on. The label is read by
 // screen readers.
 export default function RoundButton({
   label,
@@ -17,12 +20,20 @@ export default function RoundButton({
   selected,
   busy = false,
   disabled = false,
+  animation,
   onPress,
 }) {
+  // `playing`: the icon is not yet replaced by busy's spinner.
+  const tap = useTapAnimation(animation);
+  const handlePress = event => {
+    tap.play();
+    onPress?.(event);
+  };
+
   const color = primary ? colors.onPrimary : iconTint || iconColor(Icon);
   return (
     <Pressable
-      onPress={onPress}
+      onPress={handlePress}
       disabled={disabled || busy}
       style={({ pressed }) => [
         styles.roundButton,
@@ -34,13 +45,15 @@ export default function RoundButton({
       accessibilityLabel={label}
       accessibilityState={{ disabled: disabled || busy, busy, selected }}
     >
-      {busy ? (
+      {busy && !tap.playing ? (
         <ActivityIndicator
           size="small"
           color={primary ? colors.onPrimary : colors.primary}
         />
       ) : (
-        <Icon size={22} color={color} fill={filled ? color : 'none'} />
+        <Animated.View style={tap.style}>
+          <Icon size={22} color={color} fill={filled ? color : 'none'} />
+        </Animated.View>
       )}
     </Pressable>
   );
@@ -54,6 +67,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface,
+    // Clips the fly animation's icon at the button's edge.
+    overflow: 'hidden',
   },
   roundPressed: { backgroundColor: colors.primarySoft },
   roundPrimary: { backgroundColor: colors.primary },

@@ -6,12 +6,13 @@
             <certificates src="system" />
         </trust-anchors>
     </base-config>
-    <!-- Trust this machine's public DDEV CA only for the local API hostname. -->
+    <!-- Trust the developers' public DDEV (mkcert) CAs only for the local API hostname. -->
     <domain-config cleartextTrafficPermitted="false">
-        <domain includeSubdomains="false">production.ddev.site</domain>
+        <domain includeSubdomains="false">himrishtey-production.ddev.site</domain>
         <trust-anchors>
             <certificates src="system" />
             <certificates src="@raw/ddev_ca" />
+            <certificates src="@raw/ddev_ca_vishwender" />
         </trust-anchors>
     </domain-config>
 </network-security-config>

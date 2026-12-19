@@ -17,7 +17,6 @@ import {
   getStates,
 } from '../../../api/optionsApi';
 import { updateLocationProfile } from '../../../api/profileApi';
-import AppButton from '../../../components/AppButton';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
 import PlaceField from '../../../components/PlaceField';
@@ -36,6 +35,7 @@ import {
   withCurrent,
   withState,
 } from './editProfileForm';
+import SaveChangesButton from './SaveChangesButton';
 
 // Location: the old app's form awaiting redesign. Loads the profile
 // (getCurrentMember, read only) and the countries (options/registration)
@@ -253,8 +253,7 @@ export default function EditLocationScreen() {
           {error}
         </Text>
       ) : null}
-      <AppButton
-        title="Save Changes"
+      <SaveChangesButton
         onPress={save}
         loading={saving}
         style={styles.button}

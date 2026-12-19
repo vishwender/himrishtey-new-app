@@ -12,7 +12,6 @@ import { useNavigation } from '@react-navigation/native';
 
 import { getCurrentMember } from '../../../api/authApi';
 import { updateLifestyleProfile } from '../../../api/profileApi';
-import AppButton from '../../../components/AppButton';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppTextInput from '../../../components/AppTextInput';
 import Screen from '../../../components/Screen';
@@ -28,6 +27,7 @@ import {
   validateLifestyle,
   withCurrent,
 } from './editProfileForm';
+import SaveChangesButton from './SaveChangesButton';
 
 // Lifestyle & About Me: the old app's form awaiting redesign (also opened
 // by My Profile's About Me pencil). Loads the profile once
@@ -233,8 +233,7 @@ export default function EditLifestyleScreen() {
           {error}
         </Text>
       ) : null}
-      <AppButton
-        title="Save Changes"
+      <SaveChangesButton
         onPress={save}
         loading={saving}
         style={styles.button}

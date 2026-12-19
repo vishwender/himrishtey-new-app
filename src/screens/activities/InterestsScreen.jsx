@@ -28,6 +28,10 @@ import { cancelInterest } from '../../api/memberApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
 import ActivityProfileCard from '../../components/activity/ActivityProfileCard';
+import ScrollReveal, {
+  ScrollRevealContext,
+  useScrollRevealHost,
+} from '../../components/profile/ScrollReveal';
 import { notifyMemberActed } from '../../services/memberEvents';
 import { profileIds, registerProfileList } from '../../services/profileQueue';
 import { colors, radius, spacing, typography } from '../../theme';
@@ -111,6 +115,9 @@ export default function InterestsScreen({ route }) {
   const shownRef = useRef(shown);
   shownRef.current = shown;
   const listKey = `interests:${direction}`;
+  // The cards rise into view as the list scrolls (ScrollReveal), as on the
+  // member profile; each tab's cards the first time that tab shows them.
+  const reveal = useScrollRevealHost();
   useEffect(
     () =>
       registerProfileList(listKey, {
@@ -186,6 +193,7 @@ export default function InterestsScreen({ route }) {
         ? Send
         : Heart;
     return (
+      <ScrollReveal revealKey={`${status}:${item.id}`}>
       <ActivityProfileCard
         member={item.member}
         icon={Icon}
@@ -229,6 +237,7 @@ export default function InterestsScreen({ route }) {
           />
         ) : null}
       </ActivityProfileCard>
+      </ScrollReveal>
     );
   };
 
@@ -271,7 +280,16 @@ export default function InterestsScreen({ route }) {
           <Text style={styles.muted}>Loading interests...</Text>
         </View>
       ) : (
+        <ScrollRevealContext.Provider value={reveal.value}>
         <FlatList
+          ref={reveal.scrollRef}
+          onScroll={event =>
+            reveal.onScroll(event.nativeEvent.contentOffset.y)
+          }
+          scrollEventThrottle={16}
+          onLayout={event =>
+            reveal.onViewport(event.nativeEvent.layout.height)
+          }
           data={shown}
           keyExtractor={item => String(item.id)}
           renderItem={renderItem}
@@ -309,6 +327,7 @@ export default function InterestsScreen({ route }) {
             ) : null
           }
         />
+        </ScrollRevealContext.Provider>
       )}
     </Screen>
   );

@@ -13,6 +13,10 @@ import { Bookmark, Eye, Heart, LockOpen } from 'lucide-react-native';
 import { getDiscoverProfiles } from '../../api/discoverApi';
 import Screen from '../../components/Screen';
 import ActivityProfileCard from '../../components/activity/ActivityProfileCard';
+import ScrollReveal, {
+  ScrollRevealContext,
+  useScrollRevealHost,
+} from '../../components/profile/ScrollReveal';
 import MemberActionButtons from '../../components/home/MemberActionButtons';
 import useMemberActions from '../../hooks/useMemberActions';
 import { profileIds, registerProfileList } from '../../services/profileQueue';
@@ -51,6 +55,9 @@ export default function ActivityProfilesScreen({ route }) {
   const sequence = useRef(0);
   const busy = useRef(false);
   const isShortlist = section === 'shortlisted';
+  // The cards rise into view as the list scrolls (ScrollReveal), as on the
+  // member profile.
+  const reveal = useScrollRevealHost();
   const { stateFor, toggleInterest, toggleShortlist, busyMember, reset } =
     useMemberActions({
       confirmRemove: isShortlist,
@@ -142,7 +149,12 @@ export default function ActivityProfilesScreen({ route }) {
 
   return (
     <Screen edges={['left', 'right', 'bottom']} style={styles.screen}>
+      <ScrollRevealContext.Provider value={reveal.value}>
       <FlatList
+        ref={reveal.scrollRef}
+        onScroll={event => reveal.onScroll(event.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={16}
+        onLayout={event => reveal.onViewport(event.nativeEvent.layout.height)}
         data={profiles}
         keyExtractor={(item, index) => memberKey(item) || String(index)}
         contentContainerStyle={styles.content}
@@ -166,7 +178,8 @@ export default function ActivityProfilesScreen({ route }) {
             <Text style={styles.empty}>{info.empty}</Text>
           ) : null
         }
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
+          <ScrollReveal revealKey={memberKey(item) || String(index)}>
           <ActivityProfileCard
             member={item}
             icon={ICONS[section]}
@@ -185,9 +198,11 @@ export default function ActivityProfilesScreen({ route }) {
               onShortlist={() => toggleShortlist(item)}
             />
           </ActivityProfileCard>
+          </ScrollReveal>
         )}
         ListFooterComponent={footer}
       />
+      </ScrollRevealContext.Provider>
     </Screen>
   );
 }

@@ -21,7 +21,11 @@ import {
 
 import { getCurrentMember } from '../../../api/authApi';
 import Screen from '../../../components/Screen';
-import AccountRow from '../../../components/account/AccountRow';
+import AccountRow, {
+  ROW_OPEN_DELAY,
+} from '../../../components/account/AccountRow';
+
+export { ROW_OPEN_DELAY };
 import { useAuth } from '../../../context/AuthContext';
 import { colors, radius, shadows, spacing, typography } from '../../../theme';
 import {
@@ -137,6 +141,8 @@ export default function EditProfileScreen() {
             <View key={section.key} style={index ? styles.divided : null}>
               <AccountRow
                 icon={ICONS[section.icon]}
+                iconAnimation="shake"
+                pressDelay={ROW_OPEN_DELAY}
                 title={section.title}
                 subtitle={section.subtitle}
                 noteLabel="To complete"

@@ -54,3 +54,24 @@ test('an icon passed in replaces the default', () => {
     root.findAll(n => n.type === SECTION_ICONS['Contact Details']),
   ).toHaveLength(0);
 });
+
+test('popIn springs the icon in once, and only when asked for', async () => {
+  const { AccessibilityInfo, Animated } = require('react-native');
+  jest
+    .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+    .mockResolvedValue(false);
+  const spring = jest
+    .spyOn(Animated, 'sequence')
+    .mockReturnValue({ start: jest.fn(), stop: jest.fn() });
+  let r;
+  await act(async () => {
+    r = ReactTestRenderer.create(<SectionTitle title="Location" />);
+  });
+  expect(spring).not.toHaveBeenCalled();
+  await act(async () => r.update(<SectionTitle title="Location" popIn={80} />));
+  expect(spring).toHaveBeenCalledTimes(1);
+  await act(async () => r.update(<SectionTitle title="Location" popIn={160} />));
+  expect(spring).toHaveBeenCalledTimes(1);
+  act(() => r.unmount());
+  jest.restoreAllMocks();
+});

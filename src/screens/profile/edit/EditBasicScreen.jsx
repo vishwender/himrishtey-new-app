@@ -14,7 +14,6 @@ import { Mail, MessageCircle, Phone, User } from 'lucide-react-native';
 import { getCurrentMember } from '../../../api/authApi';
 import { getRegistrationOptions } from '../../../api/optionsApi';
 import { updateBasicProfile } from '../../../api/profileApi';
-import AppButton from '../../../components/AppButton';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppTextInput from '../../../components/AppTextInput';
 import Screen from '../../../components/Screen';
@@ -29,6 +28,7 @@ import {
   validateBasic,
   withCurrent,
 } from './editProfileForm';
+import SaveChangesButton from './SaveChangesButton';
 
 // Basic Details: the old app's form awaiting redesign. Loads the profile
 // with getCurrentMember once (read only) and the option lists, then edits
@@ -237,8 +237,7 @@ export default function EditBasicScreen() {
           {error}
         </Text>
       ) : null}
-      <AppButton
-        title="Save Changes"
+      <SaveChangesButton
         onPress={save}
         loading={saving}
         style={styles.button}

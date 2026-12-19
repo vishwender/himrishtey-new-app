@@ -1,10 +1,17 @@
 import React from 'react';
-import { Alert, Linking, Share, Switch } from 'react-native';
+import {
+  AccessibilityInfo,
+  Alert,
+  Linking,
+  Share,
+  Switch,
+} from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { rateApp } from '../src/api/appApi';
 import SettingsScreen from '../src/screens/account/SettingsScreen';
+import { ROW_OPEN_DELAY } from '../src/components/account/AccountRow';
 
 jest.mock('../src/api/appApi', () => ({ rateApp: jest.fn() }));
 
@@ -38,6 +45,11 @@ let mounted;
 beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  // Remove animations on: rows act at once, without waiting for their
+  // icon's shake (tested on its own below).
+  jest
+    .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+    .mockResolvedValue(true);
   mockSetReminderEnabled.mockResolvedValue();
   mockSignOut.mockResolvedValue();
   mockPush.available = false;
@@ -86,11 +98,21 @@ test('shows every section and the app version', async () => {
     'Notifications',
     'App',
     'About',
-    'Account Actions',
   ]) {
     expect(text).toContain(title);
   }
   expect(text).toContain('Version 1.0 (1)');
+});
+
+test('with animations on, a row shakes its icon and opens once, a moment later', async () => {
+  AccessibilityInfo.isReduceMotionEnabled.mockResolvedValue(false);
+  const screen = await render();
+  await screen.press('Change Password');
+  await screen.press('Change Password');
+  expect(mockNavigate).not.toHaveBeenCalled();
+  await act(() => new Promise(resolve => setTimeout(resolve, ROW_OPEN_DELAY)));
+  expect(mockNavigate).toHaveBeenCalledTimes(1);
+  expect(mockNavigate).toHaveBeenCalledWith('ChangePassword');
 });
 
 test('account, policy and danger rows open their screens', async () => {
@@ -128,6 +150,22 @@ test('reminder switches show and change the saved choice', async () => {
   expect(mockSetReminderEnabled).toHaveBeenCalledWith('membershipExpiry', true);
 });
 
+test("with animations on, flipping a switch shakes its icon and saves at once", async () => {
+  AccessibilityInfo.isReduceMotionEnabled.mockResolvedValue(false);
+  const { Animated } = require('react-native');
+  const timing = jest
+    .spyOn(Animated, 'timing')
+    .mockReturnValue({ start: jest.fn(), stop: jest.fn() });
+  const screen = await render();
+  const expiry = screen.root
+    .findAllByType(Switch)
+    .find(s => s.props.accessibilityLabel === 'Membership expiry');
+  await act(async () => expiry.props.onValueChange(true));
+  expect(timing).toHaveBeenCalledTimes(1);
+  expect(mockSetReminderEnabled).toHaveBeenCalledWith('membershipExpiry', true);
+  timing.mockRestore();
+});
+
 test('the membership expiry switch has the calendar clock icon', async () => {
   const screen = await render();
   // The lucide mock names each icon component after the icon.
@@ -158,13 +196,11 @@ test('Share the App shares the Play Store link', async () => {
   });
 });
 
-test('Log out asks first', async () => {
+test('Log out is on the Account tab, not here', async () => {
   const screen = await render();
-  await screen.press('Log out');
-  expect(mockSignOut).not.toHaveBeenCalled();
-  const options = Alert.alert.mock.calls[0][2];
-  await act(async () => options.find(b => b.text === 'Log out').onPress());
-  expect(mockSignOut).toHaveBeenCalled();
+  const text = screen.texts();
+  expect(text).not.toContain('Account Actions');
+  expect(text).not.toContain('Log out');
 });
 
 describe('Rate the App', () => {

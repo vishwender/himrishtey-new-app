@@ -13,7 +13,6 @@ import { useNavigation } from '@react-navigation/native';
 import { getCurrentMember } from '../../../api/authApi';
 import { getRegistrationOptions } from '../../../api/optionsApi';
 import { updateReligionProfile } from '../../../api/profileApi';
-import AppButton from '../../../components/AppButton';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
@@ -29,6 +28,7 @@ import {
   withCurrent,
   withReligion,
 } from './editProfileForm';
+import SaveChangesButton from './SaveChangesButton';
 
 // Religion & Community: the old app's form awaiting redesign. Loads the
 // profile (getCurrentMember, read only) and the option lists
@@ -235,8 +235,7 @@ export default function EditReligionScreen() {
           {error}
         </Text>
       ) : null}
-      <AppButton
-        title="Save Changes"
+      <SaveChangesButton
         onPress={save}
         loading={saving}
         style={styles.button}

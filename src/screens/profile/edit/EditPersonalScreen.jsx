@@ -20,7 +20,6 @@ import { MapPin, Users } from 'lucide-react-native';
 import { getCurrentMember } from '../../../api/authApi';
 import { getRegistrationOptions } from '../../../api/optionsApi';
 import { updatePersonalProfile } from '../../../api/profileApi';
-import AppButton from '../../../components/AppButton';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppDateInput from '../../../components/AppDateInput';
 import AppSelect from '../../../components/AppSelect';
@@ -45,6 +44,7 @@ import {
   withCurrent,
   withMaritalStatus,
 } from './editProfileForm';
+import SaveChangesButton from './SaveChangesButton';
 
 // Personal Details: the old app's form awaiting redesign. Loads the
 // profile (getCurrentMember, read only) and the option lists
@@ -302,8 +302,7 @@ export default function EditPersonalScreen() {
           {error}
         </Text>
       ) : null}
-      <AppButton
-        title="Save Changes"
+      <SaveChangesButton
         onPress={save}
         loading={saving}
         style={styles.button}

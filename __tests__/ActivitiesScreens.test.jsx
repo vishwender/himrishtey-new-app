@@ -150,6 +150,41 @@ describe('ActivitiesScreen', () => {
     });
   });
 
+  test('counts each total up from 0, or shows it at once with Remove animations on', async () => {
+    const { AccessibilityInfo, Animated } = require('react-native');
+    const reduce = jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockResolvedValue(false);
+    // Holds the count-up, so its start can be seen.
+    const timing = jest
+      .spyOn(Animated, 'timing')
+      .mockReturnValue({ start: jest.fn(), stop: jest.fn() });
+    getActivityStats.mockResolvedValue({
+      profile_views: 7,
+      contacts_viewed: 2,
+      liked_profiles: 4,
+    });
+    getReceivedInterests.mockResolvedValue([]);
+    getSentInterests.mockResolvedValue([]);
+    getShortlistCount.mockResolvedValue(5);
+    let screen = await render(<ActivitiesScreen />);
+    expect(timing).toHaveBeenCalled();
+    expect(timing.mock.calls.map(call => call[1].toValue)).toEqual(
+      expect.arrayContaining([7, 2, 4, 5]),
+    );
+    expect(screen.texts().split(' | ')).not.toContain('7');
+    expect(screen.texts().split(' | ')).toContain('0');
+    act(() => mounted.unmount());
+    mounted = null;
+
+    reduce.mockResolvedValue(true);
+    timing.mockClear();
+    screen = await render(<ActivitiesScreen />);
+    expect(timing).not.toHaveBeenCalled();
+    expect(screen.texts().split(' | ')).toContain('7');
+    jest.restoreAllMocks();
+  });
+
   test('keeps loaded counts and offers Retry when some fail', async () => {
     getActivityStats.mockRejectedValue({ message: 'offline' });
     getReceivedInterests.mockResolvedValue([]);

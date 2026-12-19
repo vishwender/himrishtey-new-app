@@ -34,7 +34,9 @@ import AnimatedPercent from '../../components/AnimatedPercent';
 import AppHeader from '../../components/AppHeader';
 import Screen from '../../components/Screen';
 import CompletionBar from '../../components/CompletionBar';
-import AccountRow from '../../components/account/AccountRow';
+import AccountRow, {
+  ROW_OPEN_DELAY,
+} from '../../components/account/AccountRow';
 import { memberPhotoUrl } from '../../config/images';
 import { useAuth } from '../../context/AuthContext';
 import useCountUp from '../../hooks/useCountUp';
@@ -318,6 +320,8 @@ export default function AccountScreen() {
                     }
                     title={row.title}
                     subtitle={row.subtitle}
+                    iconAnimation="shake"
+                    pressDelay={ROW_OPEN_DELAY}
                     onPress={
                       row.route
                         ? () => navigation.navigate(row.route)
@@ -330,6 +334,8 @@ export default function AccountScreen() {
                 <View style={styles.divided}>
                   <AccountRow
                     icon={LogOut}
+                    iconAnimation="shake"
+                    pressDelay={ROW_OPEN_DELAY}
                     title="Log out"
                     danger
                     loading={loggingOut}

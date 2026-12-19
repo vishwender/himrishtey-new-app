@@ -25,7 +25,6 @@ import {
   getStates,
 } from '../../../api/optionsApi';
 import { updatePartnerPreferencesProfile } from '../../../api/profileApi';
-import AppButton from '../../../components/AppButton';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppMultiSelect from '../../../components/AppMultiSelect';
 import AppSelect from '../../../components/AppSelect';
@@ -56,6 +55,7 @@ import {
   withPartnerCountry,
   withPartnerState,
 } from './editProfileForm';
+import SaveChangesButton from './SaveChangesButton';
 
 // Partner Preferences: the old app's form awaiting redesign. Loads the
 // profile (getCurrentMember, read only) and the option lists
@@ -398,8 +398,7 @@ export default function EditPartnerPreferencesScreen() {
           {error}
         </Text>
       ) : null}
-      <AppButton
-        title="Save Changes"
+      <SaveChangesButton
         onPress={save}
         loading={saving}
         style={styles.button}

@@ -68,3 +68,62 @@ test('a button without an icon still shows its title', () => {
   expect(r.root.findByType(Text).props.children).toBe('Back');
   act(() => r.unmount());
 });
+
+test('iconAnimation plays on every tap before calling onPress', async () => {
+  const { AccessibilityInfo, Animated } = require('react-native');
+  jest
+    .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+    .mockResolvedValue(false);
+  const timing = jest
+    .spyOn(Animated, 'timing')
+    .mockReturnValue({ start: jest.fn(), stop: jest.fn() });
+  const onPress = jest.fn();
+  let r;
+  await act(async () => {
+    r = ReactTestRenderer.create(
+      <AppButton
+        title="Send Interest"
+        icon={TestIcon}
+        iconAnimation="fly"
+        onPress={onPress}
+      />,
+    );
+  });
+  const button = r.root.find(n => n.props.accessibilityRole === 'button');
+  act(() => button.props.onPress());
+  act(() => button.props.onPress());
+  expect(timing).toHaveBeenCalledTimes(2);
+  expect(onPress).toHaveBeenCalledTimes(2);
+  act(() => r.unmount());
+  jest.restoreAllMocks();
+});
+
+test('iconAnimateOnMount plays the icon animation once after the delay', async () => {
+  jest.useFakeTimers();
+  const { AccessibilityInfo, Animated } = require('react-native');
+  jest
+    .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+    .mockResolvedValue(false);
+  const timing = jest
+    .spyOn(Animated, 'timing')
+    .mockReturnValue({ start: jest.fn(), stop: jest.fn() });
+  let r;
+  await act(async () => {
+    r = ReactTestRenderer.create(
+      <AppButton
+        title="Request a Callback"
+        icon={TestIcon}
+        iconAnimation="ring"
+        iconAnimateOnMount={600}
+      />,
+    );
+  });
+  expect(timing).not.toHaveBeenCalled();
+  act(() => jest.advanceTimersByTime(600));
+  expect(timing).toHaveBeenCalledTimes(1);
+  act(() => jest.advanceTimersByTime(5000));
+  expect(timing).toHaveBeenCalledTimes(1);
+  act(() => r.unmount());
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});

@@ -6,14 +6,18 @@ import ActivitiesScreen from '../screens/activities/ActivitiesScreen';
 import AccountScreen from '../screens/account/AccountScreen';
 import HomeScreen from '../screens/home/HomeScreen';
 import SearchScreen from '../screens/search/SearchScreen';
+import { animatedTabOptions } from '../components/navigation/AnimatedTabIcon';
 import { brand, colors } from '../theme';
 
 const Tab = createBottomTabNavigator();
 
-const tabIcon =
-  Icon =>
-  ({ color, size }) =>
-    <Icon color={color} size={size} />;
+// Made once, so each tab keeps its own press value across renders.
+const TAB_OPTIONS = {
+  Discover: animatedTabOptions(Heart),
+  Search: animatedTabOptions(Search),
+  Activities: animatedTabOptions(Activity),
+  Account: animatedTabOptions(User),
+};
 
 export default function MainTabs() {
   return (
@@ -32,22 +36,22 @@ export default function MainTabs() {
       <Tab.Screen
         name="Discover"
         component={HomeScreen}
-        options={{ tabBarIcon: tabIcon(Heart) }}
+        options={TAB_OPTIONS.Discover}
       />
       <Tab.Screen
         name="Search"
         component={SearchScreen}
-        options={{ tabBarIcon: tabIcon(Search) }}
+        options={TAB_OPTIONS.Search}
       />
       <Tab.Screen
         name="Activities"
         component={ActivitiesScreen}
-        options={{ tabBarIcon: tabIcon(Activity) }}
+        options={TAB_OPTIONS.Activities}
       />
       <Tab.Screen
         name="Account"
         component={AccountScreen}
-        options={{ tabBarIcon: tabIcon(User) }}
+        options={TAB_OPTIONS.Account}
       />
     </Tab.Navigator>
   );

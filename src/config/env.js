@@ -9,7 +9,7 @@
 // trust the DDEV CA for this hostname only; if it changes, update
 // android/app/src/debug/res/xml/debug_network_security_config.xml too.
 export const API_CONFIG = {
-  baseURL: 'https://production.ddev.site:8443/api/v1/',
+  baseURL: 'https://himrishtey-production.ddev.site:8443/api/v1/',
   timeout: 15000,
   appCode: 'himrishtey',
 };

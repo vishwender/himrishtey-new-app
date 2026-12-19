@@ -14,7 +14,6 @@ import { Briefcase, GraduationCap } from 'lucide-react-native';
 import { getCurrentMember } from '../../../api/authApi';
 import { getRegistrationOptions } from '../../../api/optionsApi';
 import { updateEducationCareerProfile } from '../../../api/profileApi';
-import AppButton from '../../../components/AppButton';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
 import Screen from '../../../components/Screen';
@@ -28,6 +27,7 @@ import {
   firstFieldErrors,
   withCurrent,
 } from './editProfileForm';
+import SaveChangesButton from './SaveChangesButton';
 
 // Education & Career: the old app's form awaiting redesign. Loads the
 // profile (getCurrentMember, read only) and the option lists
@@ -220,8 +220,7 @@ export default function EditEducationCareerScreen() {
           {error}
         </Text>
       ) : null}
-      <AppButton
-        title="Save Changes"
+      <SaveChangesButton
         onPress={save}
         loading={saving}
         style={styles.button}

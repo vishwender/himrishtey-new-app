@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, Share, ToastAndroid } from 'react-native';
+import { AccessibilityInfo, Alert, Share, ToastAndroid } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -19,6 +19,7 @@ import {
 import { subscribeMemberActed } from '../src/services/memberEvents';
 import { registerProfileList } from '../src/services/profileQueue';
 import MemberProfileScreen from '../src/screens/profile/MemberProfileScreen';
+import { TAP_ANIMATIONS } from '../src/components/tapMotion';
 
 jest.mock('../src/api/discoverApi', () => ({
   sendInterest: jest.fn(),
@@ -75,6 +76,11 @@ let unsubscribe;
 beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  // Remove animations on: the unlock dialog opens at once, without waiting
+  // for the button's icon animation (tested on its own below).
+  jest
+    .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+    .mockResolvedValue(true);
   getMemberProfile.mockResolvedValue(member);
   getInterestStatus.mockResolvedValue({ sent: false, interest: null });
   getShortlistStatus.mockResolvedValue(false);
@@ -384,6 +390,31 @@ test('unlocks contact details at the quoted price', async () => {
   expect(text).toContain('Contact unlocked. 10 coins deducted.');
   expect(titleIcons()).toContain('Phone');
   expect(titleIcons()).not.toContain('Lock');
+});
+
+test('with animations on, the unlock dialog opens after the icon animation', async () => {
+  AccessibilityInfo.isReduceMotionEnabled.mockResolvedValue(false);
+  getContactQuote.mockResolvedValue({
+    price: 10,
+    wallet_balance: 50,
+    already_unlocked: false,
+    can_afford: true,
+  });
+  const screen = await renderScreen();
+  jest.useFakeTimers();
+  try {
+    await screen.press('Unlock contact details');
+    await screen.press('Unlock contact details');
+    expect(getContactQuote).not.toHaveBeenCalled();
+
+    await act(async () =>
+      jest.advanceTimersByTime(TAP_ANIMATIONS.unlock.duration),
+    );
+    expect(getContactQuote).toHaveBeenCalledTimes(1);
+    expect(screen.texts()).toContain('10 coins');
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test('a 402 unlock shows the coins needed', async () => {

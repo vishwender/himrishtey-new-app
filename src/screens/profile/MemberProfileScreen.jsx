@@ -48,6 +48,7 @@ import PlainBackButton from '../../components/profile/PlainBackButton';
 import ProfileScroll from '../../components/profile/ProfileScroll';
 import ReportProfileSheet from '../../components/profile/ReportProfileSheet';
 import RoundButton from '../../components/profile/RoundButton';
+import ScrollReveal from '../../components/profile/ScrollReveal';
 import { photoBlurRadius } from '../../config/images';
 import { notifyMemberActed } from '../../services/memberEvents';
 import {
@@ -440,6 +441,7 @@ export default function MemberProfileScreen({ route, navigation }) {
                 label={interestInfo.label}
                 icon={InterestIcon}
                 primary={interestInfo.action === 'send'}
+                animation={interestInfo.action === 'send' ? 'fly' : 'pop'}
                 onPress={
                   interestInfo.action === 'cancel'
                     ? doCancelInterest
@@ -451,6 +453,7 @@ export default function MemberProfileScreen({ route, navigation }) {
               <RoundButton
                 label={shortlist.value ? 'Shortlisted' : 'Shortlist'}
                 icon={Bookmark}
+                animation="pop"
                 filled={Boolean(shortlist.value)}
                 selected={Boolean(shortlist.value)}
                 onPress={toggleShortlist}
@@ -466,6 +469,7 @@ export default function MemberProfileScreen({ route, navigation }) {
                     : 'Like profile'
                 }
                 icon={Heart}
+                animation="beat"
                 filled={Boolean(like.value)}
                 selected={Boolean(like.value)}
                 onPress={
@@ -478,6 +482,7 @@ export default function MemberProfileScreen({ route, navigation }) {
               <RoundButton
                 label="Share profile"
                 icon={Share2}
+                animation="wiggle"
                 onPress={share}
                 disabled={!member.profile_id}
               />
@@ -485,23 +490,29 @@ export default function MemberProfileScreen({ route, navigation }) {
           )}
         >
           <View style={[styles.body, stepList && styles.bodyWithSteps]}>
-            <ProfileHighlights
-              facts={facts}
-              profileId={display(member.profile_id)}
-              style={styles.card}
-            />
+            {/* Each card rises into view as the page scrolls to it. */}
+            <ScrollReveal>
+              <ProfileHighlights
+                facts={facts}
+                profileId={display(member.profile_id)}
+                style={styles.card}
+              />
+            </ScrollReveal>
 
             {profileSections(member, age).map(section => (
-              <ProfileSectionCard
-                key={section.key}
-                title={section.title}
-                description={section.description}
-                rows={section.rows}
-                emptyText={section.emptyText}
-              />
+              <ScrollReveal key={section.key}>
+                <ProfileSectionCard
+                  title={section.title}
+                  description={section.description}
+                  rows={section.rows}
+                  emptyText={section.emptyText}
+                />
+              </ScrollReveal>
             ))}
 
-            <ContactDetails memberId={member.id} />
+            <ScrollReveal>
+              <ContactDetails memberId={member.id} />
+            </ScrollReveal>
 
             <StatusError
               state={interest}

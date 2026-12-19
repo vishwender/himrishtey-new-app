@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert, FlatList } from 'react-native';
+import { AccessibilityInfo, Alert, FlatList } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { profileList } from '../src/services/profileQueue';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -10,6 +10,7 @@ import {
   sendInterest,
 } from '../src/api/discoverApi';
 import { cancelInterest, removeShortlist } from '../src/api/memberApi';
+import { TAP_ANIMATION_TIME } from '../src/components/tapMotion';
 import HomeScreen from '../src/screens/home/HomeScreen';
 import { notifyMemberActed } from '../src/services/memberEvents';
 
@@ -52,6 +53,11 @@ let mounted;
 beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  // Remove animations on: an acted-on card goes at once, without waiting for
+  // its button's tap animation (tested on its own below).
+  jest
+    .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+    .mockResolvedValue(true);
 });
 afterEach(() => {
   act(() => mounted?.unmount());
@@ -201,6 +207,28 @@ test('sending an interest removes the member from every category', async () => {
   await screen.press('tab', 'Recent');
   expect(screen.texts()).not.toContain('Member 1');
   expect(screen.texts()).toContain('Member 2');
+});
+
+test("with animations on, the card stays until its button's animation has played", async () => {
+  AccessibilityInfo.isReduceMotionEnabled.mockResolvedValue(false);
+  getDiscoverProfiles.mockResolvedValue({
+    profiles: [member(1), member(2)],
+    nextCursor: null,
+  });
+  sendInterest.mockResolvedValue({ id: 9, status: '0', sent: true });
+  const screen = await renderScreen();
+  jest.useFakeTimers();
+  try {
+    await screen.press('button', 'Send Interest', 0);
+    expect(sendInterest).toHaveBeenCalledWith(1);
+    expect(screen.texts()).toContain('Member 1, 25');
+
+    await act(async () => jest.advanceTimersByTime(TAP_ANIMATION_TIME));
+    expect(screen.texts()).not.toContain('Member 1, 25');
+    expect(screen.texts()).toContain('Interest sent');
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 test('a failed interest keeps the card and shows the server message', async () => {
