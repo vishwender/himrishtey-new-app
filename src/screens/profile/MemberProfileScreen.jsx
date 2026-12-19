@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -25,15 +25,13 @@ import {
   X,
 } from 'lucide-react-native';
 
-import { addShortlist, sendInterest } from '../../api/discoverApi';
+import { useQuery } from '@tanstack/react-query';
+
 import {
-  cancelInterest,
   getInterestStatus,
   getLikeStatus,
   getMemberProfile,
   getShortlistStatus,
-  removeShortlist,
-  setLiked,
 } from '../../api/memberApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
@@ -50,7 +48,9 @@ import ReportProfileSheet from '../../components/profile/ReportProfileSheet';
 import RoundButton from '../../components/profile/RoundButton';
 import ScrollReveal from '../../components/profile/ScrollReveal';
 import { photoBlurRadius } from '../../config/images';
-import { notifyMemberActed } from '../../services/memberEvents';
+import { useAuth } from '../../context/AuthContext';
+import { queryKeys } from '../../query/keys';
+import { useRelationActions } from '../../query/relations';
 import {
   isSideways,
   nextProfileId,
@@ -73,16 +73,61 @@ const ALL_EDGES = ['top', 'left', 'right', 'bottom'];
 // Previous and Next show once the page has scrolled this far.
 const STEP_BUTTONS_AFTER = 100;
 
-// Status of one of the member's relations to this profile (interest,
-// shortlist, like): loading until checked, saving while changing it.
-const UNKNOWN = { value: null, loading: true, saving: false, error: '' };
+const RECHECK_MESSAGE = 'Please check the status before trying again.';
+
+// One of the member's relations to this profile (interest, shortlist,
+// like), a cached query checked afresh each time the profile opens
+// (`staleTime: 0`: another screen may have changed it meanwhile); the
+// relation mutations (query/relations.js) store each change in it. `state`
+// is {value, loading, saving, error}: loading while it is checked, so the
+// button waits for the answer; saving while it is changed. After a failed
+// change the status is unsure (it may have changed before a timeout) until
+// it is rechecked.
+function useRelation(memberId, otherId, kind, request) {
+  const queryKey = queryKeys.memberRelation(memberId, otherId, kind);
+  const query = useQuery({
+    queryKey,
+    queryFn: () => request(otherId),
+    enabled: Boolean(otherId),
+    staleTime: 0,
+  });
+  const [saving, setSaving] = useState(false);
+  const [unsure, setUnsure] = useState(false);
+  const loading = query.isFetching || query.isPending;
+
+  let error = '';
+  if (query.isError) {
+    error = query.error?.message || 'Unable to check.';
+  } else if (unsure && !loading) {
+    error = RECHECK_MESSAGE;
+  }
+
+  return {
+    state: {
+      value: query.isError ? null : query.data ?? null,
+      loading,
+      saving,
+      error,
+    },
+    setSaving,
+    setUnsure,
+    recheck: async () => {
+      const result = await query.refetch();
+      if (result.isSuccess) {
+        setUnsure(false);
+      }
+    },
+  };
+}
 
 // Another member's full profile, opened with route.params.profileId. No
 // header: the photo fills the screen (ProfileScroll, ProfileHero) with the
 // back button, badges and the round Interest, Shortlist, Like and Share
 // buttons; then Profile Highlights, detail sections, contact details
-// (unlock with coins) and Report. Interest and shortlist changes are announced with notifyMemberActed so the Discover
-// feed drops or keeps the card. Opened from a list (route.params.listKey,
+// (unlock with coins) and Report. Interest, shortlist and like changes go
+// through the relation mutations (query/relations.js), which store them in
+// the relation queries this screen reads, so every card shows them too (the
+// Discover feed drops or keeps the card). Opened from a list (route.params.listKey,
 // see profileQueue), swiping left opens the list's next profile and swiping
 // right the previous one, and once the page has scrolled Previous and Next
 // buttons show along the bottom. Each replaces this screen (so Back still
@@ -92,13 +137,40 @@ export default function MemberProfileScreen({ route, navigation }) {
   const listKey = route?.params?.listKey;
   const goBack = () => navigation?.goBack();
 
-  const [member, setMember] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [attempt, setAttempt] = useState(0);
-  const [interest, setInterest] = useState(UNKNOWN);
-  const [shortlist, setShortlist] = useState(UNKNOWN);
-  const [like, setLike] = useState(UNKNOWN);
+  const { user } = useAuth();
+  const memberId = user?.id ?? null;
+  // The profile, cached: stepping back to a profile seen a moment ago shows
+  // it at once (refetched in the background once 30 s old).
+  const profileQuery = useQuery({
+    queryKey: queryKeys.memberProfile(memberId, profileId),
+    queryFn: () => getMemberProfile(profileId),
+    enabled: Boolean(profileId),
+  });
+  const member = profileQuery.data ?? null;
+  const loading = Boolean(profileId) && profileQuery.isPending;
+  let error = '';
+  if (!profileId) {
+    error = 'Profile ID is missing.';
+  } else if (!member && profileQuery.isError) {
+    error = profileQuery.error?.message || 'Unable to load profile.';
+  }
+  const interestRelation = useRelation(
+    memberId,
+    member?.id,
+    'interest',
+    getInterestStatus,
+  );
+  const shortlistRelation = useRelation(
+    memberId,
+    member?.id,
+    'shortlist',
+    getShortlistStatus,
+  );
+  const likeRelation = useRelation(memberId, member?.id, 'like', getLikeStatus);
+  const actions = useRelationActions();
+  const interest = interestRelation.state;
+  const shortlist = shortlistRelation.state;
+  const like = likeRelation.state;
   const [reportOpen, setReportOpen] = useState(false);
   const [nextBusy, setNextBusy] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -119,102 +191,32 @@ export default function MemberProfileScreen({ route, navigation }) {
     };
   }, []);
 
-  // Checks one relation and stores it with its setter.
-  const check = useCallback(async (request, setState) => {
-    setState(previous => ({ ...previous, loading: true, error: '' }));
-    try {
-      const value = await request();
-      if (alive.current) {
-        setState({ value, loading: false, saving: false, error: '' });
-      }
-    } catch (err) {
-      if (alive.current) {
-        setState({
-          ...UNKNOWN,
-          loading: false,
-          error: err?.message || 'Unable to check.',
-        });
-      }
-    }
-  }, []);
-
-  useEffect(() => {
-    let current = true;
-    async function load() {
-      setLoading(true);
-      setError('');
-      try {
-        if (!profileId) {
-          throw new Error('Profile ID is missing.');
-        }
-        const profile = await getMemberProfile(profileId);
-        if (!current) {
-          return;
-        }
-        setMember(profile);
-        setLoading(false);
-        if (profile?.id) {
-          check(() => getInterestStatus(profile.id), setInterest);
-          check(() => getShortlistStatus(profile.id), setShortlist);
-          check(() => getLikeStatus(profile.id), setLike);
-        }
-      } catch (err) {
-        if (current) {
-          setError(err?.message || 'Unable to load profile.');
-          setLoading(false);
-        }
-      }
-    }
-    load();
-    return () => {
-      current = false;
-    };
-  }, [profileId, attempt, check]);
-
   // Runs a change on one relation, one change at a time. On failure it
   // alerts and asks for a status recheck before another try.
-  const change = async (setState, run, failureTitle) => {
+  const change = async (relation, run, failureTitle) => {
     if (busy.current) {
       return;
     }
     busy.current = true;
-    setState(previous => ({ ...previous, saving: true }));
+    relation.setSaving(true);
     try {
       await run();
     } catch (err) {
       Alert.alert(failureTitle, err?.message || 'Please try again.');
       // The change may have happened before the error (e.g. a timeout):
       // ask the member to recheck before trying again.
-      if (alive.current) {
-        setState(previous => ({
-          ...previous,
-          error: 'Please check the status before trying again.',
-        }));
-      }
+      relation.setUnsure(true);
     } finally {
       busy.current = false;
-      if (alive.current) {
-        setState(previous => ({ ...previous, saving: false }));
-      }
+      relation.setSaving(false);
     }
   };
 
   const doSendInterest = () =>
     change(
-      setInterest,
+      interestRelation,
       async () => {
-        const data = await sendInterest(member.id);
-        if (data?.sent !== true) {
-          throw new Error('The interest was not confirmed.');
-        }
-        setInterest(previous => ({
-          ...previous,
-          value: {
-            sent: true,
-            interest: { id: data.id, status: String(data.status ?? '0') },
-          },
-        }));
-        notifyMemberActed(member.id, true);
+        await actions.sendInterest(member.id);
         Alert.alert('Interest sent', 'Your interest has been sent.');
       },
       'Unable to send interest',
@@ -232,16 +234,12 @@ export default function MemberProfileScreen({ route, navigation }) {
         style: 'destructive',
         onPress: () =>
           change(
-            setInterest,
+            interestRelation,
             async () => {
-              if (!(await cancelInterest(id))) {
-                throw new Error('The cancellation was not confirmed.');
-              }
-              setInterest(previous => ({
-                ...previous,
-                value: { sent: false, interest: null },
-              }));
-              notifyMemberActed(member.id, false);
+              await actions.cancelInterest({
+                otherId: member.id,
+                interestId: id,
+              });
               Alert.alert('Interest cancelled', 'Your interest was cancelled.');
             },
             'Unable to cancel',
@@ -252,19 +250,14 @@ export default function MemberProfileScreen({ route, navigation }) {
 
   const toggleShortlist = () =>
     change(
-      setShortlist,
+      shortlistRelation,
       async () => {
         const next = !shortlist.value;
         if (next) {
-          const data = await addShortlist(member.id);
-          if (data?.shortlisted !== true) {
-            throw new Error('The shortlist was not confirmed.');
-          }
-        } else if (await removeShortlist(member.id)) {
-          throw new Error('The removal was not confirmed.');
+          await actions.addShortlist(member.id);
+        } else {
+          await actions.removeShortlist(member.id);
         }
-        setShortlist(previous => ({ ...previous, value: next }));
-        notifyMemberActed(member.id, next);
         if (next) {
           ToastAndroid.show(SHORTLIST_ADDED_MESSAGE, ToastAndroid.LONG);
         }
@@ -274,10 +267,12 @@ export default function MemberProfileScreen({ route, navigation }) {
 
   const toggleLike = () =>
     change(
-      setLike,
+      likeRelation,
       async () => {
-        const liked = await setLiked(member.id, !like.value);
-        setLike(previous => ({ ...previous, value: liked }));
+        const liked = await actions.setLike({
+          otherId: member.id,
+          liked: !like.value,
+        });
         ToastAndroid.show(
           liked ? LIKE_ADDED_MESSAGE : LIKE_REMOVED_MESSAGE,
           ToastAndroid.SHORT,
@@ -403,7 +398,7 @@ export default function MemberProfileScreen({ route, navigation }) {
           <PlainBackButton onPress={goBack} />
           <View style={styles.center}>
             <Text style={styles.error}>{error || 'Profile unavailable.'}</Text>
-            <AppButton title="Retry" onPress={() => setAttempt(n => n + 1)} />
+            <AppButton title="Retry" onPress={() => profileQuery.refetch()} />
           </View>
           {stepButtons(true)}
         </View>
@@ -472,11 +467,7 @@ export default function MemberProfileScreen({ route, navigation }) {
                 animation="beat"
                 filled={Boolean(like.value)}
                 selected={Boolean(like.value)}
-                onPress={
-                  like.error
-                    ? () => check(() => getLikeStatus(member.id), setLike)
-                    : toggleLike
-                }
+                onPress={like.error ? likeRelation.recheck : toggleLike}
                 busy={like.loading || like.saving}
               />
               <RoundButton
@@ -517,16 +508,12 @@ export default function MemberProfileScreen({ route, navigation }) {
             <StatusError
               state={interest}
               label="Retry interest status"
-              onRetry={() =>
-                check(() => getInterestStatus(member.id), setInterest)
-              }
+              onRetry={interestRelation.recheck}
             />
             <StatusError
               state={shortlist}
               label="Retry shortlist status"
-              onRetry={() =>
-                check(() => getShortlistStatus(member.id), setShortlist)
-              }
+              onRetry={shortlistRelation.recheck}
             />
 
             <Pressable

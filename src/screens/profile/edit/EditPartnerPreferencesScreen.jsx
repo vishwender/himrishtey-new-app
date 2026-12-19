@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -18,12 +18,7 @@ import {
   User,
 } from 'lucide-react-native';
 
-import { getCurrentMember } from '../../../api/authApi';
-import {
-  getCities,
-  getRegistrationOptions,
-  getStates,
-} from '../../../api/optionsApi';
+import { getCities, getStates } from '../../../api/optionsApi';
 import { updatePartnerPreferencesProfile } from '../../../api/profileApi';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppMultiSelect from '../../../components/AppMultiSelect';
@@ -33,7 +28,7 @@ import PlaceField from '../../../components/PlaceField';
 import Screen from '../../../components/Screen';
 import { cardStyle } from '../../../components/profile/ProfileSectionCard';
 import SectionTitle from '../../../components/profile/SectionTitle';
-import { useAuth } from '../../../context/AuthContext';
+import { useStoreMember } from '../../../query/useCurrentMember';
 import usePlaces from '../../../hooks/usePlaces';
 import { colors, spacing, typography } from '../../../theme';
 import {
@@ -56,9 +51,10 @@ import {
   withPartnerState,
 } from './editProfileForm';
 import SaveChangesButton from './SaveChangesButton';
+import useEditProfileLoad from './useEditProfileLoad';
 
 // Partner Preferences: the old app's form awaiting redesign. Loads the
-// profile (getCurrentMember, read only) and the option lists
+// profile (useEditProfileLoad: the shared profile, read only) and the option lists
 // (options/registration) together, with one Retry if either fails.
 // Looking for, religion, caste (of the picked religions), mother tongue,
 // education and occupation (the Employed in list, which matches what
@@ -70,54 +66,38 @@ import SaveChangesButton from './SaveChangesButton';
 // (partnerPayload) to PUT profile/partner-preferences, shows the API's
 // message and goes back.
 export default function EditPartnerPreferencesScreen() {
-  const { user, updateUser } = useAuth();
+  const storeMember = useStoreMember();
   const navigation = useNavigation();
   const [original, setOriginal] = useState(null);
   const [form, setForm] = useState(null);
   const [options, setOptions] = useState(null);
-  const [loadError, setLoadError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const mounted = useRef(true);
-  const memberId = user?.id;
 
   const countryId = placeId(options?.countries, form?.partner_country);
   const states = usePlaces(getStates, countryId);
   const stateId = placeId(states.places, form?.partner_state);
   const cities = usePlaces(getCities, stateId);
 
-  const load = useCallback(async () => {
-    setLoadError('');
-    try {
-      const [member, lists] = await Promise.all([
-        getCurrentMember(),
-        getRegistrationOptions(),
-      ]);
-      if (!mounted.current) {
-        return;
-      }
-      if (String(member?.id) !== String(memberId)) {
-        throw new Error('');
-      }
+  // The profile (and lists), read afresh unless just read; once.
+  const { loadError, retry: load } = useEditProfileLoad(
+    (member, lists) => {
       const values = partnerForm(member, lists || {});
       setOriginal(values);
       setForm(values);
       setOptions(lists || {});
-    } catch (err) {
-      if (mounted.current) {
-        setLoadError(err?.message || 'Unable to load your details.');
-      }
-    }
-  }, [memberId]);
+    },
+    { withOptions: true, fallback: 'Unable to load your details.' },
+  );
 
   useEffect(() => {
     mounted.current = true;
-    load();
     return () => {
       mounted.current = false;
     };
-  }, [load]);
+  }, []);
 
   const clear = (...keys) =>
     setFieldErrors(current => {
@@ -151,7 +131,7 @@ export default function EditPartnerPreferencesScreen() {
     try {
       const result = await updatePartnerPreferencesProfile(payload);
       // Even if this screen has closed: the save happened.
-      updateUser(result.member);
+      storeMember(result.member);
       if (!mounted.current) {
         return;
       }

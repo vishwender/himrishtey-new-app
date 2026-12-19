@@ -20,9 +20,7 @@ test('reports the completion and fills that share of the track', () => {
   const { renderer, bar } = render(63);
   expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 100, now: 63 });
   const fill = bar.findAll(n => typeof n.props.onLayout === 'function')[0];
-  expect(fill.props.style).toEqual(
-    expect.arrayContaining([{ width: '63%' }]),
-  );
+  expect(fill.props.style).toEqual(expect.arrayContaining([{ width: '63%' }]));
 
   // The gradient is drawn once the filled part is measured.
   act(() =>

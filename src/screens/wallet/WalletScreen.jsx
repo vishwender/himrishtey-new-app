@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useQueries } from '@tanstack/react-query';
 import { ArrowDownLeft, ArrowUpRight, Gift, Plus } from 'lucide-react-native';
 
 import {
@@ -23,6 +23,8 @@ import AppChipGroup from '../../components/AppChipGroup';
 import AppTextInput from '../../components/AppTextInput';
 import Screen from '../../components/Screen';
 import { useAuth } from '../../context/AuthContext';
+import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
+import { queryKeys } from '../../query/keys';
 import { walletBalance } from '../../services/reminders';
 import {
   colors,
@@ -49,79 +51,78 @@ const PAYMENTS_OFF = 'Adding money is not available in the app yet.';
 
 // "My Wallet" (signed-in stack, opened from the header's photo menu, the
 // low-balance reminder and ContactDetails): balance with Add Money, wallet
-// offers, and the transaction list. The three calls load on every focus and
-// on pull to refresh, each on its own: a failed one shows its own message
-// and Retry, and keeps what it loaded last. A version ref drops late results.
+// offers, and the transaction list. The three calls are cached queries,
+// shown at once when the screen opens again and refreshed each time it is
+// shown and on pull to refresh, each on its own: a failed one shows its own
+// message and Retry, and keeps what it loaded last.
 //
 // Payments are not built (no Razorpay yet): Add Money opens the amount
 // sheet with its button disabled, and an offer's Buy says it is not
 // available, as in the old app.
 export default function WalletScreen() {
   const { user } = useAuth();
-  const [balance, setBalance] = useState(null);
-  const [offers, setOffers] = useState([]);
-  const [transactions, setTransactions] = useState([]);
-  const [errors, setErrors] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [loaded, setLoaded] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
-  const version = useRef(0);
   const memberId = user?.id;
+  const [refreshing, setRefreshing] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
 
-  const load = useCallback(async () => {
-    const current = ++version.current;
-    setLoading(true);
-    const results = await Promise.allSettled([
-      getWallet(),
-      getWalletOffers(),
-      getWalletTransactions(),
-    ]);
-    if (current !== version.current) {
-      return;
-    }
-    const [walletResult, offersResult, transactionsResult] = results;
-    const wallet =
-      walletResult.status === 'fulfilled'
-        ? walletBalance(walletResult.value, memberId)
-        : null;
-    const list = transactionsResult.value?.transactions;
-    const failed = {
-      balance: !wallet,
-      offers: offersResult.status !== 'fulfilled',
-      transactions:
-        transactionsResult.status !== 'fulfilled' || !Array.isArray(list),
-    };
-    if (!failed.balance) {
-      setBalance(wallet.balance);
-    }
-    if (!failed.offers) {
-      setOffers(offersResult.value);
-    }
-    if (!failed.transactions) {
-      setTransactions(list);
-    }
-    setErrors(
-      Object.fromEntries(
-        SECTIONS.filter(section => failed[section]).map(section => [
-          section,
-          MESSAGES[section],
-        ]),
-      ),
-    );
-    setLoading(false);
-    setLoaded(true);
-  }, [memberId]);
-
-  useFocusEffect(
-    useCallback(() => {
-      load();
-      return () => {
-        version.current += 1;
-      };
-    }, [load]),
+  const [balanceQuery, offersQuery, transactionsQuery] = useQueries({
+    queries: [
+      {
+        queryKey: queryKeys.wallet(memberId, 'balance'),
+        // Checked to be this member's INR wallet, or counted as failed.
+        queryFn: async () => {
+          const wallet = walletBalance(await getWallet(), memberId);
+          if (!wallet) {
+            throw new Error(MESSAGES.balance);
+          }
+          return wallet.balance;
+        },
+      },
+      {
+        queryKey: queryKeys.wallet(memberId, 'offers'),
+        queryFn: getWalletOffers,
+      },
+      {
+        queryKey: queryKeys.wallet(memberId, 'transactions'),
+        queryFn: async () => {
+          const list = (await getWalletTransactions())?.transactions;
+          if (!Array.isArray(list)) {
+            throw new Error(MESSAGES.transactions);
+          }
+          return list;
+        },
+      },
+    ],
+  });
+  const queries = {
+    balance: balanceQuery,
+    offers: offersQuery,
+    transactions: transactionsQuery,
+  };
+  const balance = balanceQuery.data ?? null;
+  const offers = offersQuery.data ?? [];
+  const transactions = transactionsQuery.data ?? [];
+  const errors = Object.fromEntries(
+    SECTIONS.filter(section => queries[section].isError).map(section => [
+      section,
+      MESSAGES[section],
+    ]),
   );
+  const refetchAll = () =>
+    Promise.all(SECTIONS.map(section => queries[section].refetch()));
+  useRefetchOnFocus(refetchAll);
 
-  if (!loaded) {
+  const refresh = async () => {
+    setRefreshing(true);
+    try {
+      await refetchAll();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  // The full-screen spinner only until all three have first answered.
+  if (SECTIONS.some(section => queries[section].isPending)) {
     return (
       <Screen edges={['left', 'right', 'bottom']} style={styles.center}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -135,8 +136,8 @@ export default function WalletScreen() {
       <View style={styles.errorRow} accessibilityLiveRegion="polite">
         <Text style={styles.error}>{errors[section]}</Text>
         <Pressable
-          onPress={load}
-          disabled={loading}
+          onPress={() => queries[section].refetch()}
+          disabled={queries[section].isFetching}
           style={styles.retry}
           accessibilityRole="button"
           accessibilityLabel={`Retry: ${errors[section]}`}
@@ -226,8 +227,8 @@ export default function WalletScreen() {
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
-            refreshing={loading}
-            onRefresh={load}
+            refreshing={refreshing}
+            onRefresh={refresh}
             colors={[colors.primary]}
           />
         }

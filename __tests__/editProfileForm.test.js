@@ -131,9 +131,9 @@ test('optionalByForm lists empty fields the completion does not count', () => {
   expect(optionalByForm(null)).toEqual({});
   // Not sent by the profile: unknown, so not listed.
   expect(optionalByForm({ id: 1 })).toEqual({});
-  expect(
-    optionalByForm({ designation: ' ', about_my_career: null }),
-  ).toEqual({ career: ['Designation', 'About my career'] });
+  expect(optionalByForm({ designation: ' ', about_my_career: null })).toEqual({
+    career: ['Designation', 'About my career'],
+  });
   expect(
     optionalByForm({ designation: 'Engineer', about_my_career: '' }),
   ).toEqual({ career: ['About my career'] });

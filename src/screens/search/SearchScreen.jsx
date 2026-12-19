@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -11,6 +17,7 @@ import {
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import {
   GraduationCap,
   Hash,
@@ -25,11 +32,7 @@ import {
 } from 'lucide-react-native';
 
 import { getMemberProfile } from '../../api/memberApi';
-import {
-  getCities,
-  getRegistrationOptions,
-  getStates,
-} from '../../api/optionsApi';
+import { getCities, getStates } from '../../api/optionsApi';
 import { advancedSearch, quickSearch } from '../../api/searchApi';
 import AppButton from '../../components/AppButton';
 import AppHeader from '../../components/AppHeader';
@@ -40,6 +43,8 @@ import MemberCard from '../../components/home/MemberCard';
 import { cardStyle } from '../../components/profile/ProfileSectionCard';
 import SectionTitle from '../../components/profile/SectionTitle';
 import { useAuth } from '../../context/AuthContext';
+import { queryKeys } from '../../query/keys';
+import useRegistrationOptions from '../../query/useRegistrationOptions';
 import useMemberActions from '../../hooks/useMemberActions';
 import usePlaces from '../../hooks/usePlaces';
 import useReduceMotion from '../../hooks/useReduceMotion';
@@ -83,39 +88,77 @@ const AGES = withNoFilter(ageOptions());
 // the results below (20 a page, more on scroll, pull to refresh); Profile ID
 // checks the ID exists, then opens MemberProfile. Result cards open the
 // profile; their buttons toggle (useMemberActions): Send Interest / Cancel
-// Interest (asks first) and Shortlist / Shortlisted, telling the Discover
-// feed (memberEvents). Results carry no interest or shortlist state, so
-// cards start as not acted on.
+// Interest (asks first) and Shortlist / Shortlisted, through the relation
+// mutations, which every other screen reads too. Results carry no interest
+// or shortlist state, so a card starts as not acted on unless this session
+// has acted on its member (here, on Discover or on the profile).
 export default function SearchScreen() {
   const navigation = useNavigation();
   const { user } = useAuth();
+  const memberId = user?.id ?? null;
+  const queryClient = useQueryClient();
   const [mode, setMode] = useState('quick');
-  const [options, setOptions] = useState(null);
-  const [optionsError, setOptionsError] = useState('');
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [profileId, setProfileId] = useState('');
-  const [results, setResults] = useState(null); // {members, page, lastPage, total}
-  const [loading, setLoading] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
+  // Checking a profile ID (Profile ID mode).
+  const [finding, setFinding] = useState(false);
+  // The search shown: {id, mode, params}, or null. Each press of Search is
+  // a new id, so it fetches afresh.
+  const [search, setSearch] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [moreError, setMoreError] = useState('');
   const { stateFor, toggleInterest, toggleShortlist, busyMember } =
     useMemberActions();
 
-  // Bumped by every new search and mode change, so stale pages are dropped.
-  const requestRef = useRef(0);
-  const lastSearchRef = useRef(null); // {mode, params}
-  const pageBusyRef = useRef(false);
+  const searchCount = useRef(0);
   const alive = useRef(true);
   const listRef = useRef(null);
   // Set by a new search: once its results heading is laid out, the list
   // scrolls to it.
   const scrollPendingRef = useRef(false);
-  // Mirrors results so the Next button's list source reads the latest.
-  const resultsRef = useRef(results);
-  resultsRef.current = results;
+
+  // The filter lists (options/registration), cached for the session.
+  const optionsQuery = useRegistrationOptions();
+  const options = optionsQuery.data ?? null;
+  const optionsError =
+    optionsQuery.isError && !options
+      ? optionsQuery.error?.message || 'Unable to load the search filters.'
+      : '';
+
+  // The results of `search`, 20 a page by page number, cached. Not
+  // refetched when the app returns to the foreground (pull to refresh does).
+  const resultsQuery = useInfiniteQuery({
+    queryKey: queryKeys.search(memberId, search?.id),
+    queryFn: ({ pageParam }) =>
+      (search.mode === 'quick' ? quickSearch : advancedSearch)(
+        search.params,
+        pageParam,
+      ),
+    initialPageParam: 1,
+    getNextPageParam: last =>
+      last.page < last.lastPage ? last.page + 1 : undefined,
+    enabled: Boolean(search) && memberId != null,
+    refetchOnWindowFocus: false,
+    staleTime: Infinity,
+  });
+  const pages = search ? resultsQuery.data?.pages : undefined;
+  const results = useMemo(
+    () =>
+      pages
+        ? {
+            members: mergeProfiles(
+              [],
+              pages.flatMap(page => page.members),
+            ),
+            total: pages[pages.length - 1].total,
+          }
+        : null,
+    [pages],
+  );
+  // The first page of a search is loading.
+  const loading =
+    Boolean(search) && resultsQuery.isPending && resultsQuery.isFetching;
 
   const states = usePlaces(
     getStates,
@@ -130,27 +173,36 @@ export default function SearchScreen() {
     alive.current = true;
     return () => {
       alive.current = false;
-      requestRef.current += 1;
     };
   }, []);
 
-  const loadOptions = useCallback(async () => {
-    setOptionsError('');
-    try {
-      const data = await getRegistrationOptions();
-      if (alive.current) {
-        setOptions(data);
-      }
-    } catch (err) {
-      if (alive.current) {
-        setOptionsError(err?.message || 'Unable to load the search filters.');
-      }
-    }
-  }, []);
-
+  // A failed search (or refresh) shows its field errors under the age and
+  // height ranges, or its message above the button; a failed next page has
+  // its own retry in the footer.
+  const searchError =
+    resultsQuery.isError && !resultsQuery.isFetchNextPageError
+      ? resultsQuery.error
+      : null;
   useEffect(() => {
-    loadOptions();
-  }, [loadOptions]);
+    if (!searchError) {
+      return;
+    }
+    scrollPendingRef.current = false;
+    const fields = searchError.fieldErrors || {};
+    const firstOf = key =>
+      fields[key] ? [].concat(fields[key])[0] : undefined;
+    setErrors({
+      age_to: firstOf('age_to'),
+      height_to: firstOf('height_to'),
+    });
+    setFormError(
+      firstOf('search') ||
+        (firstOf('age_to') || firstOf('height_to')
+          ? ''
+          : searchError.message) ||
+        'Search failed. Please try again.',
+    );
+  }, [searchError]);
 
   const set = useCallback((field, value) => {
     setFilters(previous => ({ ...previous, [field]: value }));
@@ -188,76 +240,12 @@ export default function SearchScreen() {
   };
 
   const changeMode = next => {
-    requestRef.current += 1;
-    pageBusyRef.current = false;
-    lastSearchRef.current = null;
     scrollPendingRef.current = false;
     setMode(next);
-    setResults(null);
+    setSearch(null);
     setErrors({});
     setFormError('');
-    setMoreError('');
-    setLoading(false);
-    setLoadingMore(false);
-    setRefreshing(false);
   };
-
-  // Loads one page of the last search. kind: 'new' | 'more' | 'refresh'.
-  const runPage = useCallback(async (search, page, kind) => {
-    const request = kind === 'more' ? requestRef.current : ++requestRef.current;
-    pageBusyRef.current = true;
-    if (kind === 'more') {
-      setLoadingMore(true);
-    } else if (kind === 'refresh') {
-      setRefreshing(true);
-    } else {
-      setLoading(true);
-      setResults(null);
-    }
-    setMoreError('');
-    try {
-      const run = search.mode === 'quick' ? quickSearch : advancedSearch;
-      const result = await run(search.params, page);
-      if (!alive.current || request !== requestRef.current) {
-        return;
-      }
-      setResults(previous => ({
-        ...result,
-        members: mergeProfiles(
-          page === 1 ? [] : previous?.members || [],
-          result.members,
-        ),
-      }));
-    } catch (err) {
-      if (!alive.current || request !== requestRef.current) {
-        return;
-      }
-      if (kind === 'more') {
-        setMoreError(err?.message || 'Unable to load more profiles.');
-      } else {
-        scrollPendingRef.current = false;
-        const fields = err?.fieldErrors || {};
-        const firstOf = key =>
-          fields[key] ? [].concat(fields[key])[0] : undefined;
-        setErrors({
-          age_to: firstOf('age_to'),
-          height_to: firstOf('height_to'),
-        });
-        setFormError(
-          firstOf('search') ||
-            (firstOf('age_to') || firstOf('height_to') ? '' : err?.message) ||
-            'Search failed. Please try again.',
-        );
-      }
-    } finally {
-      if (alive.current && request === requestRef.current) {
-        pageBusyRef.current = false;
-        setLoading(false);
-        setLoadingMore(false);
-        setRefreshing(false);
-      }
-    }
-  }, []);
 
   const findProfile = async () => {
     const message = validateProfileId(profileId);
@@ -274,7 +262,7 @@ export default function SearchScreen() {
       navigation.navigate('MyProfile');
       return;
     }
-    setLoading(true);
+    setFinding(true);
     try {
       await getMemberProfile(id);
       if (alive.current) {
@@ -286,7 +274,7 @@ export default function SearchScreen() {
       }
     } finally {
       if (alive.current) {
-        setLoading(false);
+        setFinding(false);
       }
     }
   };
@@ -304,55 +292,65 @@ export default function SearchScreen() {
     if (Object.keys(found).length) {
       return;
     }
-    const search = { mode, params: searchParams(mode, filters) };
-    lastSearchRef.current = search;
     scrollPendingRef.current = true;
-    runPage(search, 1, 'new');
+    searchCount.current += 1;
+    setSearch({
+      id: searchCount.current,
+      mode,
+      params: searchParams(mode, filters),
+    });
   };
 
   const loadMore = () => {
-    const search = lastSearchRef.current;
     if (
-      !search ||
-      !results ||
-      pageBusyRef.current ||
-      moreError ||
-      results.page >= results.lastPage
+      search &&
+      resultsQuery.hasNextPage &&
+      !resultsQuery.isFetching &&
+      !resultsQuery.isFetchNextPageError
     ) {
-      return;
+      resultsQuery.fetchNextPage();
     }
-    runPage(search, results.page + 1, 'more');
   };
 
   // The results, for the member profile's Next button. Loading more from
   // there also retries a page that failed before.
+  const listSource = useRef({ results, resultsQuery });
+  listSource.current = { results, resultsQuery };
   useEffect(
     () =>
       registerProfileList(SEARCH_LIST, {
-        ids: () => profileIds(resultsRef.current?.members),
-        hasMore: () => {
-          const current = resultsRef.current;
-          return Boolean(current && current.page < current.lastPage);
-        },
+        ids: () => profileIds(listSource.current.results?.members),
+        hasMore: () => Boolean(listSource.current.resultsQuery.hasNextPage),
         loadMore: async () => {
-          const search = lastSearchRef.current;
-          const current = resultsRef.current;
-          if (
-            search &&
-            current &&
-            !pageBusyRef.current &&
-            current.page < current.lastPage
-          ) {
-            await runPage(search, current.page + 1, 'more');
+          const query = listSource.current.resultsQuery;
+          if (query.hasNextPage && !query.isFetching) {
+            await query.fetchNextPage();
           }
         },
       }),
-    [runPage],
+    [],
   );
 
-  const refresh = () => {
-    if (lastSearchRef.current && !pageBusyRef.current) {
-      runPage(lastSearchRef.current, 1, 'refresh');
+  // Pull to refresh starts the results again from their first page.
+  const refresh = async () => {
+    if (!search || resultsQuery.isFetching) {
+      return;
+    }
+    setRefreshing(true);
+    try {
+      queryClient.setQueryData(queryKeys.search(memberId, search.id), data =>
+        data
+          ? {
+              pages: data.pages.slice(0, 1),
+              pageParams: data.pageParams.slice(0, 1),
+            }
+          : data,
+      );
+      await resultsQuery.refetch();
+    } finally {
+      if (alive.current) {
+        setRefreshing(false);
+      }
     }
   };
 
@@ -390,7 +388,11 @@ export default function SearchScreen() {
       return optionsError ? (
         <View style={styles.center}>
           <Text style={styles.error}>{optionsError}</Text>
-          <AppButton title="Retry" variant="secondary" onPress={loadOptions} />
+          <AppButton
+            title="Retry"
+            variant="secondary"
+            onPress={() => optionsQuery.refetch()}
+          />
         </View>
       ) : (
         <ActivityIndicator style={styles.loader} color={colors.primary} />
@@ -584,7 +586,7 @@ export default function SearchScreen() {
         icon={Search}
         iconAnimation="wiggle"
         onPress={runSearch}
-        loading={loading && !results}
+        loading={mode === 'profile' ? finding : loading}
         disabled={mode !== 'profile' && !options}
       />
       {showResults && results ? (
@@ -604,18 +606,15 @@ export default function SearchScreen() {
   );
 
   const footer = () => {
-    if (loadingMore) {
+    if (resultsQuery.isFetchingNextPage) {
       return <ActivityIndicator style={styles.loader} color={colors.primary} />;
     }
-    if (moreError) {
+    if (search && resultsQuery.isFetchNextPageError) {
       return (
         <Pressable
           style={styles.center}
           accessibilityRole="button"
-          onPress={() => {
-            setMoreError('');
-            runPage(lastSearchRef.current, results.page + 1, 'more');
-          }}
+          onPress={() => resultsQuery.fetchNextPage()}
         >
           <Text style={styles.retry}>
             Unable to load more profiles. Tap to retry
@@ -681,7 +680,7 @@ export default function SearchScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={refresh}
-            enabled={Boolean(lastSearchRef.current)}
+            enabled={Boolean(search)}
             colors={[colors.primary]}
           />
         }

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Pressable,
@@ -7,11 +7,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Camera, Images, Pencil, UserPen } from 'lucide-react-native';
 
-import { getCurrentMember } from '../../api/authApi';
 import AppButton from '../../components/AppButton';
 import { ROW_OPEN_DELAY } from '../../components/account/AccountRow';
 import useTapAnimation from '../../components/tapMotion';
@@ -27,6 +26,8 @@ import ProfileSectionCard, {
 import RoundButton from '../../components/profile/RoundButton';
 import ScrollReveal from '../../components/profile/ScrollReveal';
 import { useAuth } from '../../context/AuthContext';
+import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
+import useCurrentMember from '../../query/useCurrentMember';
 import {
   colors,
   ICON_ROLES,
@@ -49,52 +50,35 @@ import { myProfileSections, profileLocation } from './myProfile';
 // blurred here. Edit My Profile opens the
 // EditProfile hub; a section's pencil opens its form once it is built
 // (isEditReady) and is disabled with "Coming soon" until then. The camera
-// button and Manage Photos open My Photos. On focus and
-// pull to refresh it reads the profile with getCurrentMember (read only: it
+// button and Manage Photos open My Photos. Each time it is
+// shown again and on pull to refresh it rereads the shared profile
+// (useCurrentMember, read only: it
 // never replaces the session's `user`, which is shown until then); a failed
 // read keeps the last details and offers Retry.
 export default function MyProfileScreen() {
   const { user } = useAuth();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const version = useRef(0);
-  const memberId = user?.id;
+  const [refreshing, setRefreshing] = useState(false);
+  // The shared profile query: refetched each time the screen is shown
+  // again; a form's save puts its result there (useStoreMember).
+  const profileQuery = useCurrentMember();
+  const profile = profileQuery.data ?? null;
+  const loading = profileQuery.isFetching;
+  const error = profileQuery.isError
+    ? profileQuery.error?.message || 'Unable to refresh your profile.'
+    : '';
+  const load = () => profileQuery.refetch();
+  useRefetchOnFocus(load);
 
-  const load = useCallback(async () => {
-    const current = ++version.current;
-    setLoading(true);
-    setError('');
+  const refresh = async () => {
+    setRefreshing(true);
     try {
-      const member = await getCurrentMember();
-      if (current !== version.current) {
-        return;
-      }
-      if (String(member?.id) !== String(memberId)) {
-        throw new Error('');
-      }
-      setProfile(member);
-    } catch (err) {
-      if (current === version.current) {
-        setError(err?.message || 'Unable to refresh your profile.');
-      }
+      await load();
     } finally {
-      if (current === version.current) {
-        setLoading(false);
-      }
+      setRefreshing(false);
     }
-  }, [memberId]);
-
-  useFocusEffect(
-    useCallback(() => {
-      load();
-      return () => {
-        version.current += 1;
-      };
-    }, [load]),
-  );
+  };
 
   const member = profile || user;
 
@@ -120,8 +104,8 @@ export default function MyProfileScreen() {
         onBack={() => navigation.goBack()}
         refreshControl={
           <RefreshControl
-            refreshing={loading}
-            onRefresh={load}
+            refreshing={refreshing}
+            onRefresh={refresh}
             colors={[colors.primary]}
             progressViewOffset={insets.top}
           />

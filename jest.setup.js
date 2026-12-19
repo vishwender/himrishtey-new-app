@@ -119,3 +119,9 @@ jest.mock('@notifee/react-native', () => ({
   AndroidImportance: { HIGH: 4 },
   EventType: { DISMISSED: 0, PRESS: 1 },
 }));
+
+// TanStack Query: results reach components at once instead of on a timer,
+// so a test's act() sees them.
+require('@tanstack/react-query').notifyManager.setScheduler(callback =>
+  callback(),
+);

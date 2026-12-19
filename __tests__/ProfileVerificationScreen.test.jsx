@@ -1,6 +1,9 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { QueryClientProvider } from '@tanstack/react-query';
+
+import createTestQueryClient from '../jest/queryClient';
 
 import { getCurrentMember } from '../src/api/authApi';
 import {
@@ -43,9 +46,12 @@ async function render() {
   let renderer;
   await act(async () => {
     renderer = ReactTestRenderer.create(
-      <SafeAreaProvider>
-        <ProfileVerificationScreen />
-      </SafeAreaProvider>,
+      // A fresh cache per test (see ActivitiesScreens.test.jsx).
+      <QueryClientProvider client={createTestQueryClient()}>
+        <SafeAreaProvider>
+          <ProfileVerificationScreen />
+        </SafeAreaProvider>
+      </QueryClientProvider>,
     );
   });
   mounted = renderer;
@@ -60,8 +66,7 @@ async function render() {
       n =>
         n.props.accessibilityRole === 'button' &&
         typeof n.props.onPress === 'function' &&
-        n.findAll(t => t.type === 'Text' && t.props.children === title)
-          .length,
+        n.findAll(t => t.type === 'Text' && t.props.children === title).length,
     );
   const press = async title => act(async () => button(title).props.onPress());
   const otpInput = () =>
@@ -107,8 +112,9 @@ test('sends a code, verifies it and updates the session', async () => {
   expect(verifyMobileOtp).toHaveBeenCalledWith(CHALLENGE.challenge_id, '1234');
   expect(mockUpdateUser).toHaveBeenCalledWith(fresh);
   expect(screen.texts()).toContain('Profile verified');
-  expect(screen.root.findAll(n => n.props.accessibilityLabel === 'OTP'))
-    .toHaveLength(0);
+  expect(
+    screen.root.findAll(n => n.props.accessibilityLabel === 'OTP'),
+  ).toHaveLength(0);
 });
 
 test('a short code is checked in the app', async () => {

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -9,7 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, LifeBuoy, PhoneCall } from 'lucide-react-native';
 
 import {
@@ -20,6 +20,9 @@ import {
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/profile/SectionTitle';
+import { useAuth } from '../../context/AuthContext';
+import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
+import { queryKeys } from '../../query/keys';
 import {
   brand,
   colors,
@@ -69,10 +72,11 @@ function BulletList({ title, items }) {
 
 // "Membership Plans" (signed-in stack; from Your Membership and Contact
 // Details' 403): the membership types as tiles, two to a row. Selecting a
-// type (tapping it again deselects it) loads its plans once (kept until pull
-// to refresh, which clears them and reloads the types); one type is selected
-// at a time. Version refs drop late results. Selecting a type scrolls its
-// card (below the tiles) into view.
+// type (tapping it again deselects it) loads its plans once (cached
+// queries, kept until pull to refresh, which clears them and the selection
+// and reloads the types); one type is selected at a time. The types are a
+// cached query, refetched each time the screen is shown again. Selecting a
+// type scrolls its card (below the tiles) into view.
 //
 // Below the tiles, a card shows the selected type: its name (with its tier
 // icon, as on the tile), description,
@@ -90,16 +94,12 @@ function BulletList({ title, items }) {
 const CALLBACK_RING_DELAY = 600;
 
 export default function MembershipPlansScreen() {
-  const [memberships, setMemberships] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { user } = useAuth();
+  const memberId = user?.id;
+  const queryClient = useQueryClient();
   const [openId, setOpenId] = useState(null);
-  const [plans, setPlans] = useState({});
-  const [plansLoading, setPlansLoading] = useState(null);
-  const [plansError, setPlansError] = useState({});
   const [calling, setCalling] = useState(false);
-  const version = useRef(0);
-  const plansVersion = useRef(0);
+  const [refreshing, setRefreshing] = useState(false);
   const callbackLock = useRef(false);
   const alive = useRef(true);
   const scrollRef = useRef(null);
@@ -114,67 +114,45 @@ export default function MembershipPlansScreen() {
     };
   }, []);
 
-  const load = useCallback(async () => {
-    const current = ++version.current;
-    plansVersion.current += 1;
-    setLoading(true);
-    setError('');
-    setPlans({});
-    setPlansError({});
-    setPlansLoading(null);
+  const typesQuery = useQuery({
+    queryKey: queryKeys.membershipTypes(memberId),
+    queryFn: getMemberships,
+    // Free, Normal, Premium, Premium Plus (the API sends them by id).
+    select: list =>
+      sortMembershipTypes(list).map(type => ({
+        ...type,
+        name: membershipName(type?.name),
+      })),
+  });
+  const memberships = typesQuery.data ?? [];
+  const loading = typesQuery.isPending && typesQuery.isFetching;
+  const error = typesQuery.isError
+    ? typesQuery.error?.message || 'Unable to load membership plans.'
+    : '';
+  useRefetchOnFocus(() => typesQuery.refetch());
+
+  // The selected type's plans, loaded once.
+  const plansQuery = useQuery({
+    queryKey: queryKeys.membershipPlans(memberId, openId),
+    queryFn: async () => (await getMembershipPlans(openId)).plans,
+    enabled: openId !== null,
+    staleTime: Infinity,
+  });
+
+  // Pull to refresh clears the selection and every type's plans, then
+  // reloads the types.
+  const refresh = async () => {
     setOpenId(null);
     scrollPending.current = false;
+    queryClient.removeQueries({
+      queryKey: queryKeys.membershipPlans(memberId),
+    });
+    setRefreshing(true);
     try {
-      const list = await getMemberships();
-      if (current === version.current) {
-        // Free, Normal, Premium, Premium Plus (the API sends them by id).
-        setMemberships(
-          sortMembershipTypes(list).map(type => ({
-            ...type,
-            name: membershipName(type?.name),
-          })),
-        );
-      }
-    } catch (err) {
-      if (current === version.current) {
-        setError(err?.message || 'Unable to load membership plans.');
-      }
+      await typesQuery.refetch();
     } finally {
-      if (current === version.current) {
-        setLoading(false);
-      }
-    }
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      load();
-      return () => {
-        version.current += 1;
-        plansVersion.current += 1;
-      };
-    }, [load]),
-  );
-
-  const loadPlans = async id => {
-    const current = ++plansVersion.current;
-    setPlansLoading(id);
-    setPlansError(previous => ({ ...previous, [id]: '' }));
-    try {
-      const data = await getMembershipPlans(id);
-      if (current === plansVersion.current) {
-        setPlans(previous => ({ ...previous, [id]: data.plans }));
-      }
-    } catch (err) {
-      if (current === plansVersion.current) {
-        setPlansError(previous => ({
-          ...previous,
-          [id]: err?.message || 'Unable to load plans.',
-        }));
-      }
-    } finally {
-      if (current === plansVersion.current) {
-        setPlansLoading(null);
+      if (alive.current) {
+        setRefreshing(false);
       }
     }
   };
@@ -186,9 +164,6 @@ export default function MembershipPlansScreen() {
     }
     setOpenId(id);
     scrollPending.current = true;
-    if (!plans[id] && plansLoading !== id) {
-      loadPlans(id);
-    }
   };
 
   const sendCallback = async () => {
@@ -247,7 +222,7 @@ export default function MembershipPlansScreen() {
 
   const openMembership =
     memberships.find(membership => membership.id === openId) || null;
-  const openPlans = openMembership ? plans[openMembership.id] : undefined;
+  const openPlans = openMembership ? plansQuery.data : undefined;
 
   // The details card is a direct child of the scroll content, so its y is
   // its offset in the list; a little space is left above it.
@@ -275,8 +250,8 @@ export default function MembershipPlansScreen() {
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
-            refreshing={false}
-            onRefresh={load}
+            refreshing={refreshing}
+            onRefresh={refresh}
             colors={[colors.primary]}
           />
         }
@@ -300,7 +275,7 @@ export default function MembershipPlansScreen() {
           <View accessibilityLiveRegion="polite">
             <Text style={styles.error}>{error}</Text>
             <Pressable
-              onPress={load}
+              onPress={() => typesQuery.refetch()}
               style={styles.retry}
               accessibilityRole="button"
             >
@@ -389,20 +364,20 @@ export default function MembershipPlansScreen() {
               title="Services"
               items={planServices(openMembership.plan_guide)}
             />
-            {plansLoading === openMembership.id ? (
+            {plansQuery.isPending && plansQuery.isFetching ? (
               <ActivityIndicator
                 color={colors.primary}
                 style={styles.loader}
                 accessibilityLabel="Loading plans"
               />
             ) : null}
-            {plansError[openMembership.id] ? (
+            {plansQuery.isError ? (
               <View accessibilityLiveRegion="polite">
                 <Text style={styles.error}>
-                  {plansError[openMembership.id]}
+                  {plansQuery.error?.message || 'Unable to load plans.'}
                 </Text>
                 <Pressable
-                  onPress={() => loadPlans(openMembership.id)}
+                  onPress={() => plansQuery.refetch()}
                   style={styles.retry}
                   accessibilityRole="button"
                   accessibilityLabel={`Retry ${openMembership.name} plans`}

@@ -40,17 +40,28 @@ test('mergeProfiles appends and drops duplicates and members without an id', () 
   ).toEqual([1, 2, 3]);
 });
 
-test('visibleProfiles hides shortlisted, interacted and hidden members', () => {
+test('visibleProfiles hides shortlisted and interacted members', () => {
   const profiles = [
     { id: 1, is_shortlisted: false, interest_status: null },
     { id: 2, is_shortlisted: true, interest_status: null },
     { id: 3, is_shortlisted: false, interest_status: '0' },
     { id: 4 },
-    { id: 5 },
+    { id: 5, interest_status: '' },
   ];
-  expect(visibleProfiles(profiles, new Set(['5'])).map(m => m.id)).toEqual([
-    1, 4,
-  ]);
+  // By the API's fields alone.
+  expect(visibleProfiles(profiles).map(m => m.id)).toEqual([1, 4, 5]);
+
+  // By the state given (the session's relations over the API's fields).
+  const stateFor = member => ({
+    shortlisted: member.id === 4,
+    interestStatus: member.id === 3 ? null : member.id === 5 ? '0' : null,
+  });
+  expect(visibleProfiles(profiles, stateFor).map(m => m.id)).toEqual([1, 2, 3]);
+
+  // Members held while their card animates stay.
+  expect(
+    visibleProfiles(profiles, stateFor, new Set(['4'])).map(m => m.id),
+  ).toEqual([1, 2, 3, 4]);
 });
 
 test('memberAge prefers age and otherwise uses the birth date', () => {

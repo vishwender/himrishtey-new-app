@@ -2,6 +2,7 @@ import React from 'react';
 import { Alert, ScrollView } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { QueryClientProvider } from '@tanstack/react-query';
 
 import { getCurrentMember } from '../src/api/authApi';
 import {
@@ -12,6 +13,7 @@ import {
 } from '../src/api/membershipApi';
 import MembershipPlansScreen from '../src/screens/membership/MembershipPlansScreen';
 import MembershipScreen from '../src/screens/membership/MembershipScreen';
+import createTestQueryClient from '../jest/queryClient';
 
 jest.mock('../src/api/authApi', () => ({ getCurrentMember: jest.fn() }));
 jest.mock('../src/api/membershipApi', () => ({
@@ -35,12 +37,17 @@ jest.mock('../src/context/AuthContext', () => ({
 }));
 
 const mockNavigate = jest.fn();
+// The latest focus effect, so a test can show the screen again.
+let mockFocusEffect;
 jest.mock('@react-navigation/native', () => {
   const { useEffect } = require('react');
   return {
     useNavigation: () => ({ navigate: mockNavigate }),
     // Runs like a mount effect: the screen counts as focused once.
-    useFocusEffect: effect => useEffect(effect, [effect]),
+    useFocusEffect: effect => {
+      mockFocusEffect = effect;
+      useEffect(effect, [effect]);
+    },
   };
 });
 
@@ -96,11 +103,16 @@ afterEach(() => {
   mounted = null;
 });
 
-async function render(element) {
+// A fresh cache per test (see ActivitiesScreens.test.jsx).
+const newClient = () => createTestQueryClient();
+
+async function render(element, client = newClient()) {
   let renderer;
   await act(async () => {
     renderer = ReactTestRenderer.create(
-      <SafeAreaProvider>{element}</SafeAreaProvider>,
+      <QueryClientProvider client={client}>
+        <SafeAreaProvider>{element}</SafeAreaProvider>
+      </QueryClientProvider>,
     );
   });
   mounted = renderer;
@@ -144,6 +156,22 @@ describe('MembershipScreen', () => {
 
     await screen.press('View Membership Plans');
     expect(mockNavigate).toHaveBeenCalledWith('MembershipPlans');
+  });
+
+  test('shown again, it rereads both without dropping what it shows', async () => {
+    const screen = await render(<MembershipScreen />);
+    getCurrentMember.mockResolvedValue({ ...mockUser, plan_name: 'Platinum' });
+
+    let shown;
+    act(() => {
+      shown = mockFocusEffect();
+    });
+    expect(screen.texts()).toContain('Gold 90');
+    await act(async () => shown);
+    await act(async () => {});
+    expect(getCurrentMember).toHaveBeenCalledTimes(2);
+    expect(getRecentPurchases).toHaveBeenCalledTimes(2);
+    expect(screen.texts()).toContain('Platinum');
   });
 
   test('7 days or fewer left shows a note; an expired plan is INACTIVE', async () => {
@@ -325,6 +353,22 @@ describe('MembershipPlansScreen', () => {
     );
     expect(scrollTo).toHaveBeenCalledTimes(1);
     scrollTo.mockRestore();
+  });
+
+  test('opened again, the types show at once and the plans stay loaded', async () => {
+    const client = newClient();
+    const first = await render(<MembershipPlansScreen />, client);
+    await first.press('Premium');
+    act(() => mounted.unmount());
+
+    getMemberships.mockReturnValue(new Promise(() => {}));
+    const screen = await render(<MembershipPlansScreen />, client);
+    expect(screen.texts()).toContain('Premium');
+    // A new opening starts with no type selected.
+    expect(screen.texts()).toContain('Choose a membership type');
+    await screen.press('Premium');
+    expect(getMembershipPlans).toHaveBeenCalledTimes(1);
+    expect(screen.texts()).toContain('Gold 90');
   });
 
   test('each tier tile has its own icon', async () => {

@@ -8,7 +8,8 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
+import { useQueries } from '@tanstack/react-query';
 import {
   ArrowUpRight,
   Bookmark,
@@ -38,7 +39,10 @@ import {
   spacing,
   typography,
 } from '../../theme';
+import { useAuth } from '../../context/AuthContext';
 import useCountUp from '../../hooks/useCountUp';
+import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
+import { queryKeys } from '../../query/keys';
 import { TILES, activityCounts } from './activityFeed';
 
 // Tiles whose icon is drawn in crimson rather than its usual colour (the
@@ -49,61 +53,111 @@ const CRIMSON = new Set(['sent']);
 // Interests Sent turned to point down (incoming).
 const TURNED = { received: '180deg' };
 
+// Which query (in the order useQueries gets them) each tile's count comes
+// from: dashboard/stats, the received and sent interest lists, the
+// shortlist count.
+const COUNT_SOURCES = {
+  viewers: 0,
+  contacts: 0,
+  likedYou: 0,
+  likes: 0,
+  received: 1,
+  sent: 2,
+  shortlisted: 3,
+};
+
+const FAILED_MESSAGE =
+  'Some activity counts are unavailable. Pull down or tap Retry.';
+
 const ICONS = {
   viewers: Eye,
   contacts: LockOpen,
   sent: Send,
   received: Send,
+  likedYou: Heart,
   likes: Heart,
   shortlisted: Bookmark,
 };
 
-// Activities tab: "My Activity". Profile Views as a large card, then "Your
-// Connections": four tiles two a row and Contacts Viewed as a full-width
-// row (TILES' layout), each opening its list. Counts reload whenever the tab is shown; if some fail,
+// Tiles whose icon is solid: likes received, to tell them from the
+// outline heart of the profiles the member liked.
+const FILLED = new Set(['likedYou']);
+
+// Activities tab: "My Activity". Profile Views as a large card, then
+// "Interests & Matches": interests received and sent, Liked You and
+// Profiles I Liked as tiles two a row, then Shortlisted and Contacts Viewed
+// as full-width rows (TILES' layout), each opening its list. The counts
+// are cached (TanStack Query): showing the tab again shows them at once,
+// counting up again, and refreshes them in the background; if some fail,
 // the rest still show and a Retry appears.
 export default function ActivitiesScreen() {
   const navigation = useNavigation();
-  const request = useRef(0);
-  const [counts, setCounts] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { user } = useAuth();
+  const memberId = user?.id ?? null;
+  const [refreshing, setRefreshing] = useState(false);
+  // Bumped each time the tab is shown, so the counts count up again.
+  const [replay, setReplay] = useState(0);
 
-  const load = useCallback(async () => {
-    const id = ++request.current;
-    setLoading(true);
-    const results = await Promise.allSettled([
-      getActivityStats(),
-      getReceivedInterests(),
-      getSentInterests(),
-      getShortlistCount(),
-    ]);
-    if (id !== request.current) {
-      return;
+  // The four sources of the counts, cached: coming back shows them at once
+  // and refreshes them in the background. A failed one keeps what it
+  // loaded last (its count stays) and the error shows with Retry.
+  const enabled = memberId != null;
+  const queries = useQueries({
+    queries: [
+      {
+        queryKey: queryKeys.activityStats(memberId),
+        queryFn: getActivityStats,
+        enabled,
+      },
+      {
+        queryKey: queryKeys.interests(memberId, 'received'),
+        queryFn: getReceivedInterests,
+        enabled,
+      },
+      {
+        queryKey: queryKeys.interests(memberId, 'sent'),
+        queryFn: getSentInterests,
+        enabled,
+      },
+      {
+        queryKey: queryKeys.shortlistCount(memberId),
+        queryFn: getShortlistCount,
+        enabled,
+      },
+    ],
+  });
+  const counts = activityCounts(
+    queries.map(query =>
+      query.data === undefined
+        ? { status: 'rejected' }
+        : { status: 'fulfilled', value: query.data },
+    ),
+  ).counts;
+  const failed = queries.some(query => query.isError);
+  // A tile's count is loading until its source has loaded once.
+  const loadingFor = key => queries[COUNT_SOURCES[key]]?.isPending ?? false;
+
+  const queriesRef = useRef(queries);
+  queriesRef.current = queries;
+  const refetchAll = useCallback(
+    () => Promise.all(queriesRef.current.map(query => query.refetch())),
+    [],
+  );
+  useRefetchOnFocus(refetchAll, () => setReplay(value => value + 1));
+
+  const refresh = async () => {
+    setRefreshing(true);
+    try {
+      await refetchAll();
+    } finally {
+      setRefreshing(false);
     }
-    const result = activityCounts(results);
-    setCounts(result.counts);
-    setError(
-      result.failed
-        ? 'Some activity counts are unavailable. Pull down or tap Retry.'
-        : '',
-    );
-    setLoading(false);
-  }, []);
+  };
 
   const open = tile => navigation.navigate(tile.screen, tile.params);
   const hero = TILES.find(tile => tile.layout === 'hero');
   const grid = TILES.filter(tile => tile.layout === 'grid');
   const rows = TILES.filter(tile => tile.layout === 'row');
-
-  useFocusEffect(
-    useCallback(() => {
-      load();
-      return () => {
-        request.current += 1;
-      };
-    }, [load]),
-  );
 
   return (
     <Screen
@@ -115,16 +169,16 @@ export default function ActivitiesScreen() {
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
-            refreshing={loading}
-            onRefresh={load}
+            refreshing={refreshing}
+            onRefresh={refresh}
             colors={[colors.primary]}
           />
         }
       >
-        {error ? (
+        {failed ? (
           <View style={styles.errorBox}>
-            <Text style={styles.muted}>{error}</Text>
-            <Pressable onPress={load} accessibilityRole="button">
+            <Text style={styles.muted}>{FAILED_MESSAGE}</Text>
+            <Pressable onPress={refetchAll} accessibilityRole="button">
               <Text style={styles.retry}>Retry</Text>
             </Pressable>
           </View>
@@ -145,7 +199,8 @@ export default function ActivitiesScreen() {
               <View style={styles.fill}>
                 <Count
                   value={counts[hero.key]}
-                  loading={loading}
+                  loading={loadingFor(hero.key)}
+                  replay={replay}
                   style={styles.heroCount}
                   spinner={colors.onPrimary}
                 />
@@ -187,8 +242,13 @@ export default function ActivitiesScreen() {
                         icon={Icon}
                         tone={toneFor(tile.key, Icon)}
                         turn={TURNED[tile.key]}
+                        filled={FILLED.has(tile.key)}
                       />
-                      <Count value={counts[tile.key]} loading={loading} />
+                      <Count
+                        value={counts[tile.key]}
+                        loading={loadingFor(tile.key)}
+                        replay={replay}
+                      />
                     </View>
                     <Text style={styles.tileTitle}>{tile.title}</Text>
                     <Text style={styles.muted}>{tile.subtitle}</Text>
@@ -219,7 +279,11 @@ export default function ActivitiesScreen() {
                 <Text style={styles.tileTitle}>{tile.title}</Text>
                 <Text style={styles.muted}>{tile.subtitle}</Text>
               </View>
-              <Count value={counts[tile.key]} loading={loading} />
+              <Count
+                value={counts[tile.key]}
+                loading={loadingFor(tile.key)}
+                replay={replay}
+              />
               <ChevronRight size={20} color={ICON_ROLES.navigation} />
             </Pressable>
           );
@@ -229,7 +293,7 @@ export default function ActivitiesScreen() {
   );
 }
 
-// "Likes, 4": the tile's title and its count, when loaded.
+// "Liked You, 4": the tile's title and its count, when loaded.
 function tileLabel(tile, count) {
   return `${tile.title}${
     count === null || count === undefined ? '' : `, ${count}`
@@ -255,20 +319,24 @@ function toneFor(key, Icon) {
 }
 
 // A tile's icon in a white square on the tinted card.
-function IconSquare({ icon: Icon, tone, turn }) {
+function IconSquare({ icon: Icon, tone, turn, filled = false }) {
   return (
     <View style={styles.icon}>
       <View style={turn ? { transform: [{ rotate: turn }] } : null}>
-        <Icon size={20} color={tone.color} />
+        <Icon
+          size={20}
+          color={tone.color}
+          fill={filled ? tone.color : 'none'}
+        />
       </View>
     </View>
   );
 }
 
-// A count, a spinner while loading, or a dash when it failed to load. A
-// loaded count counts up from 0 (CountUp), so it does each time the tab
-// loads, as the spinner comes first.
-function Count({ value, loading, style, spinner = colors.primary }) {
+// A count, a spinner until it first loads, or a dash when it failed to
+// load. A loaded count counts up from 0 (CountUp), and again each time the
+// tab is shown (a new `replay`).
+function Count({ value, loading, replay, style, spinner = colors.primary }) {
   if (loading) {
     return <ActivityIndicator size="small" color={spinner} />;
   }
@@ -276,16 +344,19 @@ function Count({ value, loading, style, spinner = colors.primary }) {
   if (value === null || value === undefined || !Number.isFinite(total)) {
     return <Text style={[styles.count, style]}>{value ?? '—'}</Text>;
   }
-  return <CountUp total={total} style={[styles.count, style]} />;
+  return (
+    <CountUp total={total} replay={replay} style={[styles.count, style]} />
+  );
 }
 
 // How long the tiles' counts take to reach their totals.
 const COUNT_DURATION = 2000;
 
-// Counts from 0 up to `total` over COUNT_DURATION (useCountUp: native driver,
-// at once with Remove animations on).
-function CountUp({ total, style }) {
-  const { progress } = useCountUp(total, undefined, COUNT_DURATION);
+// Counts from 0 up to `total` over COUNT_DURATION, again from 0 on a new
+// `replay`, and glides on when the total changes (useCountUp: native
+// driver, at once with Remove animations on).
+function CountUp({ total, replay, style }) {
+  const { progress } = useCountUp(total, replay, COUNT_DURATION);
   return <AnimatedCount progress={progress} style={style} />;
 }
 

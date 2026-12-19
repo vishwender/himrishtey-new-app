@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -8,14 +8,17 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
+import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Crown } from 'lucide-react-native';
 
-import { getCurrentMember } from '../../api/authApi';
 import { getRecentPurchases } from '../../api/membershipApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
 import { useAuth } from '../../context/AuthContext';
+import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
+import { queryKeys } from '../../query/keys';
+import useCurrentMember from '../../query/useCurrentMember';
 import {
   brand,
   colors,
@@ -34,59 +37,45 @@ import { tierIcon } from './tierIcon';
 // and the membership-expiry reminder): one card with the current plan from
 // the profile (its tier icon, status pill, a note when 7 days or fewer are
 // left, dates and days remaining) and
-// the last verified purchases, then View Membership Plans. On every
-// focus and pull to refresh it reads the profile with getCurrentMember (read
-// only: it never replaces the session's `user`, which is shown until the
-// first read) and memberships/purchases, each on its own: a failed one
-// shows its own message and Retry and keeps what it loaded last.
+// the last verified purchases, then View Membership Plans. The profile
+// (useCurrentMember, read only: the session's `user` is shown until it
+// loads) and memberships/purchases are cached queries, refetched each time
+// the screen is shown again and on pull to refresh, each on its own: a
+// failed one shows its own message and Retry and keeps what it loaded last.
 export default function MembershipScreen() {
   const { user } = useAuth();
   const navigation = useNavigation();
-  const [profile, setProfile] = useState(null);
-  const [purchases, setPurchases] = useState(null);
-  const [errors, setErrors] = useState({});
-  const [loading, setLoading] = useState(true);
-  const version = useRef(0);
   const memberId = user?.id;
+  const [refreshing, setRefreshing] = useState(false);
+  const profileQuery = useCurrentMember();
+  const purchasesQuery = useQuery({
+    queryKey: queryKeys.membershipPurchases(memberId),
+    queryFn: getRecentPurchases,
+  });
+  const profile = profileQuery.data ?? null;
+  const purchases = purchasesQuery.data ?? null;
+  const errors = {
+    ...(profileQuery.isError
+      ? { profile: 'Unable to refresh membership details.' }
+      : {}),
+    ...(purchasesQuery.isError
+      ? { purchases: 'Unable to load recent verified purchases.' }
+      : {}),
+  };
+  const loading = profileQuery.isFetching || purchasesQuery.isFetching;
 
-  const load = useCallback(async () => {
-    const current = ++version.current;
-    setLoading(true);
-    const [profileResult, purchasesResult] = await Promise.allSettled([
-      getCurrentMember(),
-      getRecentPurchases(),
-    ]);
-    if (current !== version.current) {
-      return;
-    }
-    const member =
-      profileResult.status === 'fulfilled' &&
-      String(profileResult.value?.id) === String(memberId)
-        ? profileResult.value
-        : null;
-    if (member) {
-      setProfile(member);
-    }
-    if (purchasesResult.status === 'fulfilled') {
-      setPurchases(purchasesResult.value);
-    }
-    setErrors({
-      ...(member ? {} : { profile: 'Unable to refresh membership details.' }),
-      ...(purchasesResult.status === 'fulfilled'
-        ? {}
-        : { purchases: 'Unable to load recent verified purchases.' }),
-    });
-    setLoading(false);
-  }, [memberId]);
+  const load = () =>
+    Promise.all([profileQuery.refetch(), purchasesQuery.refetch()]);
+  useRefetchOnFocus(load);
 
-  useFocusEffect(
-    useCallback(() => {
-      load();
-      return () => {
-        version.current += 1;
-      };
-    }, [load]),
-  );
+  const refresh = async () => {
+    setRefreshing(true);
+    try {
+      await load();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const details = currentMembership(profile || user);
   // The plan's tier icon, as on Membership Plans; the crown without a plan.
@@ -119,8 +108,8 @@ export default function MembershipScreen() {
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
-            refreshing={loading}
-            onRefresh={load}
+            refreshing={refreshing}
+            onRefresh={refresh}
             colors={[colors.primary]}
           />
         }
@@ -178,7 +167,7 @@ export default function MembershipScreen() {
           <View style={styles.divider} />
           <Text style={styles.sectionTitle}>Recent verified purchases</Text>
           {retry('purchases', 'Retry purchases')}
-          {purchases === null && loading ? (
+          {purchasesQuery.isPending && purchasesQuery.isFetching ? (
             <ActivityIndicator
               color={colors.primary}
               style={styles.loader}

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -10,19 +10,14 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
-import { getCurrentMember } from '../../../api/authApi';
-import {
-  getCities,
-  getRegistrationOptions,
-  getStates,
-} from '../../../api/optionsApi';
+import { getCities, getStates } from '../../../api/optionsApi';
 import { updateLocationProfile } from '../../../api/profileApi';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
 import PlaceField from '../../../components/PlaceField';
 import Screen from '../../../components/Screen';
 import { cardStyle } from '../../../components/profile/ProfileSectionCard';
-import { useAuth } from '../../../context/AuthContext';
+import { useStoreMember } from '../../../query/useCurrentMember';
 import usePlaces from '../../../hooks/usePlaces';
 import { colors, spacing, typography } from '../../../theme';
 import {
@@ -36,9 +31,10 @@ import {
   withState,
 } from './editProfileForm';
 import SaveChangesButton from './SaveChangesButton';
+import useEditProfileLoad from './useEditProfileLoad';
 
 // Location: the old app's form awaiting redesign. Loads the profile
-// (getCurrentMember, read only) and the countries (options/registration)
+// (useEditProfileLoad: the shared profile, read only) and the countries (options/registration)
 // together, with one Retry if either fails. Country, state and city work as
 // in sign-up: states and cities load from the API (usePlaces) for the
 // chosen country and state, matched by name, as places are stored as
@@ -46,54 +42,38 @@ import SaveChangesButton from './SaveChangesButton';
 // text. Save sends only what changed (locationPayload) to PUT
 // profile/location, shows the API's message and goes back.
 export default function EditLocationScreen() {
-  const { user, updateUser } = useAuth();
+  const storeMember = useStoreMember();
   const navigation = useNavigation();
   const [original, setOriginal] = useState(null);
   const [form, setForm] = useState(null);
   const [countries, setCountries] = useState(null);
-  const [loadError, setLoadError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const mounted = useRef(true);
-  const memberId = user?.id;
 
   const countryId = placeId(countries, form?.country_living_in);
   const states = usePlaces(getStates, countryId);
   const stateId = placeId(states.places, form?.state_living_in);
   const cities = usePlaces(getCities, stateId);
 
-  const load = useCallback(async () => {
-    setLoadError('');
-    try {
-      const [member, lists] = await Promise.all([
-        getCurrentMember(),
-        getRegistrationOptions(),
-      ]);
-      if (!mounted.current) {
-        return;
-      }
-      if (String(member?.id) !== String(memberId)) {
-        throw new Error('');
-      }
+  // The profile (and lists), read afresh unless just read; once.
+  const { loadError, retry: load } = useEditProfileLoad(
+    (member, lists) => {
       const values = locationForm(member);
       setOriginal(values);
       setForm(values);
       setCountries(lists?.countries || []);
-    } catch (err) {
-      if (mounted.current) {
-        setLoadError(err?.message || 'Unable to load your details.');
-      }
-    }
-  }, [memberId]);
+    },
+    { withOptions: true, fallback: 'Unable to load your details.' },
+  );
 
   useEffect(() => {
     mounted.current = true;
-    load();
     return () => {
       mounted.current = false;
     };
-  }, [load]);
+  }, []);
 
   const clear = (...keys) =>
     setFieldErrors(current => {
@@ -123,7 +103,7 @@ export default function EditLocationScreen() {
     try {
       const result = await updateLocationProfile(payload);
       // Even if this screen has closed: the save happened.
-      updateUser(result.member);
+      storeMember(result.member);
       if (!mounted.current) {
         return;
       }

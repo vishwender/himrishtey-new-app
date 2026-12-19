@@ -2,6 +2,7 @@ import React from 'react';
 import { AccessibilityInfo, Alert, Share, ToastAndroid } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { QueryClientProvider } from '@tanstack/react-query';
 
 import { addShortlist, sendInterest } from '../src/api/discoverApi';
 import {
@@ -16,10 +17,11 @@ import {
   setLiked,
   unlockContact,
 } from '../src/api/memberApi';
-import { subscribeMemberActed } from '../src/services/memberEvents';
+import { queryKeys } from '../src/query/keys';
 import { registerProfileList } from '../src/services/profileQueue';
 import MemberProfileScreen from '../src/screens/profile/MemberProfileScreen';
 import { TAP_ANIMATIONS } from '../src/components/tapMotion';
+import createTestQueryClient from '../jest/queryClient';
 
 jest.mock('../src/api/discoverApi', () => ({
   sendInterest: jest.fn(),
@@ -50,7 +52,12 @@ jest.mock('@react-navigation/native', () => {
 });
 jest.mock('../src/context/AuthContext', () => ({
   useAuth: () => ({
-    user: { full_name: 'Me', email: 'me@example.com', profile_id: 'HR1' },
+    user: {
+      id: 1,
+      full_name: 'Me',
+      email: 'me@example.com',
+      profile_id: 'HR1',
+    },
   }),
 }));
 
@@ -71,8 +78,6 @@ const member = {
 };
 
 let mounted;
-let events;
-let unsubscribe;
 beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
@@ -85,25 +90,33 @@ beforeEach(() => {
   getInterestStatus.mockResolvedValue({ sent: false, interest: null });
   getShortlistStatus.mockResolvedValue(false);
   getLikeStatus.mockResolvedValue(false);
-  events = [];
-  unsubscribe = subscribeMemberActed(event => events.push(event));
 });
 afterEach(() => {
-  unsubscribe();
   act(() => mounted?.unmount());
   mounted = null;
 });
 
-async function renderScreen(profileId = 'HR7', listKey) {
+// A fresh cache per test (see ActivitiesScreens.test.jsx).
+const newClient = () => createTestQueryClient();
+
+// The last render's cache, and a relation stored in it.
+let lastClient;
+const relation = kind =>
+  lastClient.getQueryData(queryKeys.memberRelation(1, 7, kind));
+
+async function renderScreen(profileId = 'HR7', listKey, client = newClient()) {
+  lastClient = client;
   let renderer;
   await act(async () => {
     renderer = ReactTestRenderer.create(
-      <SafeAreaProvider>
-        <MemberProfileScreen
-          route={{ params: { profileId, listKey } }}
-          navigation={{ goBack: mockGoBack, replace: mockReplace }}
-        />
-      </SafeAreaProvider>,
+      <QueryClientProvider client={client}>
+        <SafeAreaProvider>
+          <MemberProfileScreen
+            route={{ params: { profileId, listKey } }}
+            navigation={{ goBack: mockGoBack, replace: mockReplace }}
+          />
+        </SafeAreaProvider>
+      </QueryClientProvider>,
     );
   });
   mounted = renderer;
@@ -249,14 +262,46 @@ test('sends an interest, then offers to cancel it', async () => {
   expect(screen.texts()).not.toContain('Send Interest');
   await screen.press('Send Interest');
   expect(sendInterest).toHaveBeenCalledWith(7);
-  expect(events).toEqual([{ memberId: '7', acted: true }]);
+  // Stored where every card reads it (Discover drops the member).
+  expect(relation('interest')).toEqual({
+    sent: true,
+    interest: { id: 55, status: '0' },
+  });
   expect(screen.find('Cancel Interest')).toBeTruthy();
 
   await screen.press('Cancel Interest');
   await screen.answerAlert('Cancel interest');
   expect(cancelInterest).toHaveBeenCalledWith(55);
-  expect(events.at(-1)).toEqual({ memberId: '7', acted: false });
+  expect(relation('interest')).toEqual({ sent: false, interest: null });
   expect(screen.find('Send Interest')).toBeTruthy();
+});
+
+test('a profile opened again shows at once and rechecks its statuses', async () => {
+  const client = newClient();
+  await renderScreen('HR7', undefined, client);
+  act(() => mounted.unmount());
+
+  getShortlistStatus.mockResolvedValue(true);
+  let resolveInterest;
+  getInterestStatus.mockReturnValueOnce(
+    new Promise(resolve => {
+      resolveInterest = resolve;
+    }),
+  );
+  const screen = await renderScreen('HR7', undefined, client);
+  // The profile comes from the cache; its statuses are asked again.
+  expect(getMemberProfile).toHaveBeenCalledTimes(1);
+  expect(screen.texts()).toContain('Personal Details');
+  expect(getInterestStatus).toHaveBeenCalledTimes(2);
+  expect(screen.find('Shortlisted')).toBeTruthy();
+  // The interest button waits for the fresh answer.
+  expect(screen.find('Send Interest').props.accessibilityState.disabled).toBe(
+    true,
+  );
+  await act(async () => resolveInterest({ sent: false, interest: null }));
+  expect(screen.find('Send Interest').props.accessibilityState.disabled).toBe(
+    false,
+  );
 });
 
 test('an accepted interest disables the button', async () => {
@@ -317,10 +362,7 @@ test('shortlist toggles on and off', async () => {
   expect(toast).toHaveBeenCalledTimes(1);
   toast.mockRestore();
   expect(bookmarkFill('Shortlist')).toBe('none');
-  expect(events).toEqual([
-    { memberId: '7', acted: true },
-    { memberId: '7', acted: false },
-  ]);
+  expect(relation('shortlist')).toBe(false);
 });
 
 test('like and share', async () => {
@@ -333,7 +375,7 @@ test('like and share', async () => {
   expect(setLiked).toHaveBeenCalledWith(7, true);
   expect(screen.find('Unlike profile')).toBeTruthy();
   expect(toast).toHaveBeenLastCalledWith(
-    'Profile added to your Likes in Activities.',
+    'Profile added to Profiles I Liked in Activities.',
     ToastAndroid.SHORT,
   );
 
@@ -341,7 +383,7 @@ test('like and share', async () => {
   await screen.press('Unlike profile');
   expect(setLiked).toHaveBeenLastCalledWith(7, false);
   expect(toast).toHaveBeenLastCalledWith(
-    'Profile removed from your Likes.',
+    'Profile removed from Profiles I Liked.',
     ToastAndroid.SHORT,
   );
   toast.mockRestore();

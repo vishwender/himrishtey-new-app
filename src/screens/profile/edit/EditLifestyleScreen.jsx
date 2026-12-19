@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -10,13 +10,12 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
-import { getCurrentMember } from '../../../api/authApi';
 import { updateLifestyleProfile } from '../../../api/profileApi';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppTextInput from '../../../components/AppTextInput';
 import Screen from '../../../components/Screen';
 import { cardStyle } from '../../../components/profile/ProfileSectionCard';
-import { useAuth } from '../../../context/AuthContext';
+import { useStoreMember } from '../../../query/useCurrentMember';
 import { colors, spacing, typography } from '../../../theme';
 import {
   DIETS,
@@ -28,54 +27,42 @@ import {
   withCurrent,
 } from './editProfileForm';
 import SaveChangesButton from './SaveChangesButton';
+import useEditProfileLoad from './useEditProfileLoad';
 
 // Lifestyle & About Me: the old app's form awaiting redesign (also opened
 // by My Profile's About Me pencil). Loads the profile once
-// (getCurrentMember, read only). About me is text; diet is a fixed list
+// (useEditProfileLoad: the shared profile, read only). About me is text; diet is a fixed list
 // (the API has none; a stored value outside it is kept); drinking and
 // smoking are Yes or No; disability is No, or Yes with a description
 // (saved as 'No' or the description, as the admin panel does). Save sends only what changed
 // (lifestylePayload) to PUT profile/lifestyle, shows the API's message and
 // goes back.
 export default function EditLifestyleScreen() {
-  const { user, updateUser } = useAuth();
+  const storeMember = useStoreMember();
   const navigation = useNavigation();
   const [original, setOriginal] = useState(null);
   const [form, setForm] = useState(null);
-  const [loadError, setLoadError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const mounted = useRef(true);
-  const memberId = user?.id;
 
-  const load = useCallback(async () => {
-    setLoadError('');
-    try {
-      const member = await getCurrentMember();
-      if (!mounted.current) {
-        return;
-      }
-      if (String(member?.id) !== String(memberId)) {
-        throw new Error('');
-      }
+  // The profile (and lists), read afresh unless just read; once.
+  const { loadError, retry: load } = useEditProfileLoad(
+    member => {
       const values = lifestyleForm(member);
       setOriginal(values);
       setForm(values);
-    } catch (err) {
-      if (mounted.current) {
-        setLoadError(err?.message || 'Unable to load your details.');
-      }
-    }
-  }, [memberId]);
+    },
+    { fallback: 'Unable to load your details.' },
+  );
 
   useEffect(() => {
     mounted.current = true;
-    load();
     return () => {
       mounted.current = false;
     };
-  }, [load]);
+  }, []);
 
   const setField = key => value => {
     setForm(current => ({ ...current, [key]: value }));
@@ -106,7 +93,7 @@ export default function EditLifestyleScreen() {
     try {
       const result = await updateLifestyleProfile(payload);
       // Even if this screen has closed: the save happened.
-      updateUser(result.member);
+      storeMember(result.member);
       if (!mounted.current) {
         return;
       }

@@ -171,10 +171,7 @@ export default function SettingsScreen() {
               />
             ))}
             {(section.rows || []).map((row, index) => (
-              <View
-                key={row.key}
-                style={index ? styles.divided : null}
-              >
+              <View key={row.key} style={index ? styles.divided : null}>
                 <AccountRow
                   icon={ICONS[row.icon]}
                   iconAnimation={SETTINGS_SHAKE}
@@ -194,7 +191,6 @@ export default function SettingsScreen() {
     </Screen>
   );
 }
-
 
 // One switch row (a reminder or push notifications): its icon shakes when
 // the switch is flipped (SETTINGS_SHAKE; the switch changes at once).

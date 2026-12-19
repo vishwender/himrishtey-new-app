@@ -1,11 +1,5 @@
 import React from 'react';
-import {
-  AccessibilityInfo,
-  Alert,
-  Linking,
-  Share,
-  Switch,
-} from 'react-native';
+import { AccessibilityInfo, Alert, Linking, Share, Switch } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -94,12 +88,7 @@ async function render() {
 test('shows every section and the app version', async () => {
   const screen = await render();
   const text = screen.texts();
-  for (const title of [
-    'Account',
-    'Notifications',
-    'App',
-    'About',
-  ]) {
+  for (const title of ['Account', 'Notifications', 'App', 'About']) {
     expect(text).toContain(title);
   }
   expect(text).toContain('Version 1.0 (1)');
@@ -147,7 +136,7 @@ test('reminder switches show and change the saved choice', async () => {
   expect(mockSetReminderEnabled).toHaveBeenCalledWith('membershipExpiry', true);
 });
 
-test("with animations on, flipping a switch shakes its icon and saves at once", async () => {
+test('with animations on, flipping a switch shakes its icon and saves at once', async () => {
   AccessibilityInfo.isReduceMotionEnabled.mockResolvedValue(false);
   const { Animated } = require('react-native');
   const timing = jest
@@ -293,9 +282,7 @@ test('push notifications: without the permission it offers the phone settings', 
       code: 'PUSH_PERMISSION_DENIED',
     }),
   );
-  const openSettings = jest
-    .spyOn(Linking, 'openSettings')
-    .mockResolvedValue();
+  const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
   const screen = await render();
   const push = screen.root.findAllByType(Switch)[0];
   await act(async () => push.props.onValueChange(true));

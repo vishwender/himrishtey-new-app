@@ -9,12 +9,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import {
-  ChevronRight,
-  Mail,
-  MapPin,
-  Phone,
-} from 'lucide-react-native';
+import { ChevronRight, Mail, MapPin, Phone } from 'lucide-react-native';
 
 import Screen from '../../components/Screen';
 import SocialLogo from '../../components/SocialLogo';
@@ -30,7 +25,6 @@ import {
   typography,
 } from '../../theme';
 import { contactLinks } from './information';
-
 
 async function openLink(url) {
   try {

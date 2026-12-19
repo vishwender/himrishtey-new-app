@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -7,7 +13,8 @@ import {
   StyleSheet,
   Text,
 } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Bookmark, Eye, Heart, LockOpen } from 'lucide-react-native';
 
 import { getDiscoverProfiles } from '../../api/discoverApi';
@@ -18,32 +25,36 @@ import ScrollReveal, {
   useScrollRevealHost,
 } from '../../components/profile/ScrollReveal';
 import MemberActionButtons from '../../components/home/MemberActionButtons';
+import { useAuth } from '../../context/AuthContext';
 import useMemberActions from '../../hooks/useMemberActions';
+import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
+import { queryKeys } from '../../query/keys';
 import { profileIds, registerProfileList } from '../../services/profileQueue';
 import { colors, spacing, typography } from '../../theme';
 import { memberKey, mergeProfiles } from '../home/discoverFeed';
 import { SECTIONS } from './activityFeed';
 
-// Coming back reloads at most this many pages (see reload).
-const MAX_RELOAD_PAGES = 10;
+const LOAD_ERROR = 'Unable to load profiles.';
 
 const ICONS = {
   viewed_you: Eye,
   contacts_viewed: LockOpen,
   liked_profiles: Heart,
+  liked_you: Heart,
   shortlisted: Bookmark,
 };
 // Everyone in these lists is liked or shortlisted: their icon is solid.
-const FILLED = new Set(['liked_profiles', 'shortlisted']);
+const FILLED = new Set(['liked_profiles', 'liked_you', 'shortlisted']);
 
 // One of the Activities profile lists (route.params.section:
-// viewed_you, contacts_viewed, liked_profiles or shortlisted), from
-// discover/profiles. Reloads when shown, as many pages as were loaded (up
-// to MAX_RELOAD_PAGES), keeping the list on screen meanwhile; "Load more"
-// fetches the next page; pull to refresh starts again from the first.
+// viewed_you, contacts_viewed, liked_you, liked_profiles or shortlisted), from
+// discover/profiles, cached (TanStack Query, useInfiniteQuery). Showing it
+// again refetches every page loaded, keeping the list on screen meanwhile;
+// "Load more" fetches the next page; pull to refresh starts again from the
+// first.
 // Each card has Send Interest / Cancel Interest and Shortlist / Shortlisted
-// (useMemberActions, from the API's interest_status, interest_id and
-// is_shortlisted); in the Shortlisted list the second button is Remove,
+// (useMemberActions: the API's interest_status, interest_id and
+// is_shortlisted, with the session's cached relations over them); in the Shortlisted list the second button is Remove,
 // which asks first and drops the card.
 export default function ActivityProfilesScreen({ route }) {
   const section = route?.params?.section;
@@ -53,146 +64,120 @@ export default function ActivityProfilesScreen({ route }) {
     empty: 'No profiles found.',
   };
   const navigation = useNavigation();
-  const [profiles, setProfiles] = useState([]);
-  const [cursor, setCursor] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const sequence = useRef(0);
-  const busy = useRef(false);
+  const { user } = useAuth();
+  const memberId = user?.id ?? null;
+  const queryClient = useQueryClient();
+  const queryKey = queryKeys.activityProfiles(memberId, section);
+  const [refreshing, setRefreshing] = useState(false);
   const isShortlist = section === 'shortlisted';
   // The cards rise into view as the list scrolls (ScrollReveal), as on the
   // member profile.
   const reveal = useScrollRevealHost();
-  const { stateFor, toggleInterest, toggleShortlist, busyMember, reset } =
+
+  // The list, page by page (cursor paging), cached: coming back shows it at
+  // once, and refetching reloads every page loaded, swapping them in
+  // together. A failed refetch keeps the list.
+  const query = useInfiniteQuery({
+    queryKey,
+    queryFn: ({ pageParam }) =>
+      getDiscoverProfiles({ section, cursor: pageParam }),
+    initialPageParam: null,
+    getNextPageParam: last => last.nextCursor || undefined,
+    enabled: memberId != null && Boolean(section),
+  });
+  const profiles = useMemo(
+    () =>
+      mergeProfiles(
+        [],
+        (query.data?.pages || []).flatMap(page => page.profiles),
+      ),
+    [query.data],
+  );
+
+  const { stateFor, toggleInterest, toggleShortlist, busyMember } =
     useMemberActions({
       confirmRemove: isShortlist,
+      // A removed shortlist leaves the cached list at once.
       onShortlistRemoved: isShortlist
         ? member =>
-            setProfiles(previous =>
-              previous.filter(item => memberKey(item) !== memberKey(member)),
+            queryClient.setQueryData(queryKey, data =>
+              data
+                ? {
+                    ...data,
+                    pages: data.pages.map(page => ({
+                      ...page,
+                      profiles: page.profiles.filter(
+                        item => memberKey(item) !== memberKey(member),
+                      ),
+                    })),
+                  }
+                : data,
             )
         : undefined,
     });
 
-  // Pages loaded so far, so coming back reloads as many (see reload).
-  const pages = useRef(0);
-  // Which load failed ('more' or 'reload'), so Retry repeats it.
-  const failed = useRef(null);
-
-  // Loads the next page (cursor) onto the list.
-  const load = useCallback(
-    async next => {
-      if (busy.current || !next) {
-        return;
-      }
-      busy.current = true;
-      const id = ++sequence.current;
-      setLoading(true);
-      setError('');
-      try {
-        const result = await getDiscoverProfiles({ section, cursor: next });
-        if (id !== sequence.current) {
-          return;
-        }
-        setProfiles(previous => mergeProfiles(previous, result.profiles));
-        setCursor(result.nextCursor);
-        pages.current += 1;
-      } catch (err) {
-        if (id === sequence.current) {
-          failed.current = 'more';
-          setError(err?.message || 'Unable to load profiles.');
-        }
-      } finally {
-        if (id === sequence.current) {
-          busy.current = false;
-          setLoading(false);
-        }
-      }
-    },
-    [section],
+  const refetch = useCallback(() => query.refetch(), [query]);
+  const refetchRef = useRef(refetch);
+  refetchRef.current = refetch;
+  useRefetchOnFocus(
+    useCallback(() => refetchRef.current(), []),
   );
 
-  // Loads the list afresh from its first page, `count` pages of it (fewer
-  // if it has fewer), and replaces the list once all have come, so coming
-  // back to the screen keeps what was loaded and where it was scrolled. A
-  // failure keeps the list as it was, with the error.
-  const reload = useCallback(
-    async count => {
-      busy.current = true;
-      const id = ++sequence.current;
-      setLoading(true);
-      setError('');
-      try {
-        const want = Math.min(Math.max(count, 1), MAX_RELOAD_PAGES);
-        let list = [];
-        let next = null;
-        let loaded = 0;
-        do {
-          const result = await getDiscoverProfiles({ section, cursor: next });
-          if (id !== sequence.current) {
-            return;
-          }
-          list = mergeProfiles(list, result.profiles);
-          next = result.nextCursor;
-          loaded += 1;
-        } while (loaded < want && next);
-        // A fresh list: the API's state is now newer than this session's.
-        reset();
-        setProfiles(list);
-        setCursor(next);
-        pages.current = loaded;
-      } catch (err) {
-        if (id === sequence.current) {
-          failed.current = 'reload';
-          setError(err?.message || 'Unable to load profiles.');
-        }
-      } finally {
-        if (id === sequence.current) {
-          busy.current = false;
-          setLoading(false);
-        }
-      }
-    },
-    [section, reset],
-  );
+  // Pull to refresh starts again from the first page.
+  const refresh = async () => {
+    setRefreshing(true);
+    try {
+      queryClient.setQueryData(queryKey, data =>
+        data
+          ? {
+              pages: data.pages.slice(0, 1),
+              pageParams: data.pageParams.slice(0, 1),
+            }
+          : data,
+      );
+      await refetch();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   // Mirrors the list for the member profile's Next button.
-  const listRef = useRef({ profiles, cursor });
-  listRef.current = { profiles, cursor };
+  const listRef = useRef({ profiles, query });
+  listRef.current = { profiles, query };
   const listKey = `activity:${section}`;
   useEffect(
     () =>
       registerProfileList(listKey, {
         ids: () => profileIds(listRef.current.profiles),
-        hasMore: () => Boolean(listRef.current.cursor),
-        loadMore: () => load(listRef.current.cursor),
+        hasMore: () => Boolean(listRef.current.query.hasNextPage),
+        loadMore: () =>
+          listRef.current.query.isFetchingNextPage
+            ? Promise.resolve()
+            : listRef.current.query.fetchNextPage(),
       }),
-    [listKey, load],
+    [listKey],
   );
 
-  useFocusEffect(
-    useCallback(() => {
-      reload(pages.current);
-      return () => {
-        sequence.current += 1;
-        busy.current = false;
-      };
-    }, [reload]),
-  );
+  const loading = query.isPending && query.isFetching;
+  const error = query.isError ? query.error?.message || LOAD_ERROR : '';
+  const loadMore = () => {
+    if (!query.isFetching && query.hasNextPage) {
+      query.fetchNextPage();
+    }
+  };
 
   const footer = () => {
-    if (loading && profiles.length) {
+    if (query.isFetching && profiles.length && !refreshing) {
       return <ActivityIndicator color={colors.primary} style={styles.footer} />;
     }
-    if (!loading && (error || cursor)) {
+    if (!query.isFetching && (error || query.hasNextPage)) {
       return (
         <Pressable
           style={styles.footer}
           accessibilityRole="button"
+          // Retry repeats whichever load failed: the next page, or the list.
           onPress={() =>
-            error && failed.current === 'reload'
-              ? reload(pages.current)
-              : load(cursor)
+            error && !query.isFetchNextPageError ? refetch() : loadMore()
           }
         >
           <Text style={styles.more}>{error ? 'Retry' : 'Load more'}</Text>
@@ -215,8 +200,8 @@ export default function ActivityProfilesScreen({ route }) {
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
-            refreshing={loading && !profiles.length}
-            onRefresh={() => reload(1)}
+            refreshing={refreshing || (loading && !profiles.length)}
+            onRefresh={refresh}
             colors={[colors.primary]}
           />
         }

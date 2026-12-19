@@ -20,7 +20,10 @@ const NOW = Date.parse('2026-12-17T10:00:00Z');
 const message = (id, extra = {}) => ({
   messageId: id,
   sentTime: NOW,
-  notification: { title: 'New interest', body: 'HIM10002 sent you an interest.' },
+  notification: {
+    title: 'New interest',
+    body: 'HIM10002 sent you an interest.',
+  },
   data: { type: 'interest_received', profile_id: 'HIM10002' },
   ...extra,
 });
@@ -92,9 +95,9 @@ test('parseUnread drops anything unreadable', () => {
   expect(parseUnread(null)).toEqual([]);
   expect(parseUnread('not json')).toEqual([]);
   expect(parseUnread('{"id":"a"}')).toEqual([]);
-  expect(
-    parseUnread(JSON.stringify([entry('a'), { id: 'b' }, null])),
-  ).toEqual([entry('a')]);
+  expect(parseUnread(JSON.stringify([entry('a'), { id: 'b' }, null]))).toEqual([
+    entry('a'),
+  ]);
 });
 
 test('timeAgo', () => {

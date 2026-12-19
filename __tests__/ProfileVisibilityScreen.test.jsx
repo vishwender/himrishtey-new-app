@@ -2,6 +2,9 @@ import React from 'react';
 import { Alert } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { QueryClientProvider } from '@tanstack/react-query';
+
+import createTestQueryClient from '../jest/queryClient';
 
 import { getProfileVisibility, setProfileHidden } from '../src/api/accountApi';
 import ProfileVisibilityScreen from '../src/screens/account/ProfileVisibilityScreen';
@@ -11,6 +14,9 @@ jest.mock('../src/api/accountApi', () => ({
   setProfileHidden: jest.fn(),
 }));
 
+jest.mock('../src/context/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 1, profile_id: 'HR1' } }),
+}));
 jest.mock('@react-navigation/native', () => {
   const { useEffect } = require('react');
   return { useFocusEffect: effect => useEffect(effect, [effect]) };
@@ -46,9 +52,12 @@ async function render() {
   let renderer;
   await act(async () => {
     renderer = ReactTestRenderer.create(
-      <SafeAreaProvider>
-        <ProfileVisibilityScreen />
-      </SafeAreaProvider>,
+      // A fresh cache per test (see ActivitiesScreens.test.jsx).
+      <QueryClientProvider client={createTestQueryClient()}>
+        <SafeAreaProvider>
+          <ProfileVisibilityScreen />
+        </SafeAreaProvider>
+      </QueryClientProvider>,
     );
   });
   mounted = renderer;

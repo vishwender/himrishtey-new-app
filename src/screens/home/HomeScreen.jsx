@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -9,16 +9,15 @@ import {
   Text,
   View,
 } from 'react-native';
-import { SHORTLIST_ADDED_MESSAGE } from '../../components/home/memberActions';
+import {
+  SHORTLIST_ADDED_MESSAGE,
+  memberActionState,
+} from '../../components/home/memberActions';
 import { useNavigation } from '@react-navigation/native';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Heart } from 'lucide-react-native';
 
-import {
-  addShortlist,
-  getDiscoverProfiles,
-  sendInterest,
-} from '../../api/discoverApi';
-import { cancelInterest, removeShortlist } from '../../api/memberApi';
+import { getDiscoverProfiles } from '../../api/discoverApi';
 import AppButton from '../../components/AppButton';
 import AppHeader from '../../components/AppHeader';
 import Screen from '../../components/Screen';
@@ -28,14 +27,16 @@ import useReduceMotion from '../../hooks/useReduceMotion';
 import CategoryTabs from '../../components/home/CategoryTabs';
 import MemberCard from '../../components/home/MemberCard';
 import { useAuth } from '../../context/AuthContext';
-import { subscribeMemberActed } from '../../services/memberEvents';
+import { queryKeys } from '../../query/keys';
+import {
+  useRelationActions,
+  useRelationOverrides,
+} from '../../query/relations';
 import { profileIds, registerProfileList } from '../../services/profileQueue';
 import { colors, iconColor, spacing, typography } from '../../theme';
 import {
   PAGE_SIZE,
   TABS,
-  createInitialTabStates,
-  createTabState,
   memberKey,
   mergeProfiles,
   nearbySubtitle,
@@ -50,9 +51,10 @@ const UNDO_MS = 6000;
 // Discover tab: header, category tabs, and a feed of member cards (one per
 // screen, snapping) for the selected category. Each category keeps its own
 // list, paging cursor and loading/error state, loaded the first time it is
-// opened. Sending an interest or shortlisting (here or on the member's
-// profile, via memberEvents) removes the member from every category, as the
-// feed only shows members you have not acted on. After an action an Undo
+// opened. Sending an interest or shortlisting (here, on the member's
+// profile or on any other card: the relation mutations, query/relations.js)
+// removes the member from every category, as the feed only shows members
+// you have not acted on. After an action an Undo
 // bar shows for a few seconds at the top of the feed (over the next card's
 // photo, clear of its buttons): Undo cancels the interest (while pending) or
 // removes the shortlist, and puts the card back where it was. Tapping a
@@ -61,158 +63,99 @@ export default function HomeScreen() {
   const navigation = useNavigation();
   const { user } = useAuth();
   const [selectedTab, setSelectedTab] = useState(TABS[0].id);
-  const [tabStates, setTabStates] = useState(createInitialTabStates);
   const [busyMember, setBusyMember] = useState(null);
   const reduceMotion = useReduceMotion();
   const [listHeight, setListHeight] = useState(0);
   // {message, revert: async () => void | null}: the last action, undoable.
   const [undo, setUndo] = useState(null);
   const [undoBusy, setUndoBusy] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  // Cards kept on screen while their button's tap animation plays, though
+  // their member has just been acted on. Members acted on are left out of
+  // every tab by their relations (query/relations.js), while the lists in
+  // the cache stay as the API sent them, so Undo, or a change on the
+  // member's profile, puts a card back in place.
+  const [holding, setHolding] = useState(() => new Set());
+  const overrideFor = useRelationOverrides();
+  const actions = useRelationActions();
+  // Tabs opened so far: each loads the first time it is opened.
+  const [opened, setOpened] = useState(() => new Set([TABS[0].id]));
+  const memberId = user?.id ?? null;
+  const queryClient = useQueryClient();
 
-  // Mirrors tabStates so async work reads the latest value.
-  const tabStatesRef = useRef(tabStates);
-  // One request at a time per tab; a version per tab drops stale results.
-  const requestsRef = useRef({});
-  const versionsRef = useRef({});
-  // Members acted on in this session, hidden from later pages too.
-  const hiddenRef = useRef(new Set());
   // Synchronous lock so a double tap cannot start two actions.
   const actionBusyRef = useRef(false);
   // Load more only after the user scrolls, not when a short list mounts.
   const userScrolledRef = useRef(false);
 
-  const updateTab = useCallback((tabId, updater) => {
-    const current = tabStatesRef.current;
-    const next = {
-      ...current,
-      [tabId]: updater(current[tabId] || createTabState()),
-    };
-    tabStatesRef.current = next;
-    setTabStates(next);
-  }, []);
+  // One cached list per tab, page by page.
+  const feeds = {
+    matches: useDiscoverFeed(memberId, 'matches', opened.has('matches')),
+    recent: useDiscoverFeed(memberId, 'recent', opened.has('recent')),
+    verified: useDiscoverFeed(memberId, 'verified', opened.has('verified')),
+    nearby: useDiscoverFeed(memberId, 'nearby', opened.has('nearby')),
+  };
+  const visibleFor = tabId =>
+    visibleProfiles(
+      mergeProfiles(
+        [],
+        (feeds[tabId].data?.pages || []).flatMap(page => page.profiles),
+      ),
+      member => memberActionState(member, overrideFor(member)),
+      holding,
+    );
 
-  const loadProfiles = useCallback(
-    async (tabId, mode = 'initial') => {
-      const current = tabStatesRef.current[tabId];
-      const tab = TABS.find(item => item.id === tabId);
-      if (!current || !tab || requestsRef.current[tabId]) {
-        return;
-      }
-      const isMore = mode === 'more';
-      if (isMore && (!current.loaded || !current.nextCursor)) {
-        return;
-      }
-      if (mode === 'initial' && current.loaded) {
-        return;
-      }
-
-      const version = (versionsRef.current[tabId] || 0) + 1;
-      versionsRef.current[tabId] = version;
-      requestsRef.current[tabId] = true;
-      updateTab(tabId, previous => ({
-        ...previous,
-        loading: mode === 'initial',
-        loadingMore: isMore,
-        refreshing: mode === 'refresh',
-        error: '',
-        errorMode: null,
-      }));
-
-      try {
-        const result = await getDiscoverProfiles({
-          section: tab.section,
-          perPage: PAGE_SIZE,
-          cursor: isMore ? current.nextCursor : null,
-        });
-        if (versionsRef.current[tabId] !== version) {
-          return;
-        }
-        const incoming = visibleProfiles(result.profiles, hiddenRef.current);
-        updateTab(tabId, previous => ({
-          ...previous,
-          profiles: mergeProfiles(isMore ? previous.profiles : [], incoming),
-          nextCursor: result.nextCursor,
-          loaded: true,
-          loading: false,
-          loadingMore: false,
-          refreshing: false,
-        }));
-      } catch (error) {
-        if (versionsRef.current[tabId] !== version) {
-          return;
-        }
-        updateTab(tabId, previous => ({
-          ...previous,
-          loading: false,
-          loadingMore: false,
-          refreshing: false,
-          error: error?.message || 'Unable to load profiles.',
-          errorMode: mode,
-        }));
-      } finally {
-        requestsRef.current[tabId] = false;
-      }
-    },
-    [updateTab],
-  );
-
-  useEffect(() => {
+  const selectTab = tabId => {
     userScrolledRef.current = false;
-    loadProfiles(selectedTab);
-  }, [selectedTab, loadProfiles]);
+    setSelectedTab(tabId);
+    setOpened(previous =>
+      previous.has(tabId) ? previous : new Set(previous).add(tabId),
+    );
+  };
 
-  const loadMore = useCallback(() => {
-    const current = tabStatesRef.current[selectedTab];
-    if (!userScrolledRef.current || current?.error) {
+  const feed = feeds[selectedTab];
+  const loadMore = () => {
+    if (!userScrolledRef.current || feed.isError) {
       return;
     }
     userScrolledRef.current = false;
-    loadProfiles(selectedTab, 'more');
-  }, [selectedTab, loadProfiles]);
+    if (feed.hasNextPage && !feed.isFetching) {
+      feed.fetchNextPage();
+    }
+  };
 
-  const refresh = useCallback(() => {
+  // Pull to refresh starts the tab again from its first page.
+  const refresh = async () => {
     userScrolledRef.current = false;
-    loadProfiles(selectedTab, 'refresh');
-  }, [selectedTab, loadProfiles]);
+    setRefreshing(true);
+    try {
+      queryClient.setQueryData(
+        queryKeys.discover(memberId, selectedTab),
+        data =>
+          data
+            ? {
+                pages: data.pages.slice(0, 1),
+                pageParams: data.pageParams.slice(0, 1),
+              }
+            : data,
+      );
+      await feed.refetch();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
-  // Removes a member from every category's list. Returns where they were
-  // ({tabId: {index, member}}), for restoreMember.
-  const hideMember = useCallback(key => {
-    hiddenRef.current.add(key);
-    const removed = {};
-    const next = { ...tabStatesRef.current };
-    TABS.forEach(tab => {
-      const list = next[tab.id].profiles;
-      const index = list.findIndex(item => memberKey(item) === key);
-      if (index >= 0) {
-        removed[tab.id] = { index, member: list[index] };
-      }
-      next[tab.id] = {
-        ...next[tab.id],
-        profiles: list.filter(item => memberKey(item) !== key),
-      };
-    });
-    tabStatesRef.current = next;
-    setTabStates(next);
-    return removed;
-  }, []);
+  // Retry repeats whichever load failed: the next page, or the list.
+  const retry = () =>
+    feed.isFetchNextPageError ? feed.fetchNextPage() : feed.refetch();
 
-  // Puts a member hidden by hideMember back where they were.
-  const restoreMember = useCallback((key, removed) => {
-    hiddenRef.current.delete(key);
-    const next = { ...tabStatesRef.current };
-    Object.entries(removed).forEach(([tabId, { index, member }]) => {
-      const list = next[tabId]?.profiles || [];
-      if (list.some(item => memberKey(item) === key)) {
-        return;
-      }
-      const profiles = [...list];
-      profiles.splice(Math.min(index, profiles.length), 0, member);
-      next[tabId] = { ...next[tabId], profiles };
+  const holdMember = key => setHolding(previous => new Set(previous).add(key));
+  const releaseMember = key =>
+    setHolding(previous => {
+      const next = new Set(previous);
+      next.delete(key);
+      return next;
     });
-    tabStatesRef.current = next;
-    setTabStates(next);
-  }, []);
 
   // The Undo bar goes after a while, but not while undoing.
   useEffect(() => {
@@ -226,33 +169,24 @@ export default function HomeScreen() {
     return () => clearTimeout(timer);
   }, [undo, undoBusy]);
 
-  // The profile view reports shortlists and interests made there.
-  useEffect(
-    () =>
-      subscribeMemberActed(({ memberId, acted }) => {
-        if (acted) {
-          hideMember(memberId);
-        } else {
-          hiddenRef.current.delete(memberId);
-        }
-      }),
-    [hideMember],
-  );
-
   // Each tab's feed, for the member profile's Next button.
+  const feedsRef = useRef({ feeds, visibleFor });
+  feedsRef.current = { feeds, visibleFor };
   useEffect(() => {
     const removers = TABS.map(item =>
       registerProfileList(`discover:${item.id}`, {
-        ids: () => profileIds(tabStatesRef.current[item.id]?.profiles),
-        hasMore: () => {
-          const current = tabStatesRef.current[item.id];
-          return Boolean(current?.loaded && current.nextCursor);
+        ids: () => profileIds(feedsRef.current.visibleFor(item.id)),
+        hasMore: () => Boolean(feedsRef.current.feeds[item.id].hasNextPage),
+        loadMore: () => {
+          const current = feedsRef.current.feeds[item.id];
+          return current.isFetching
+            ? Promise.resolve()
+            : current.fetchNextPage();
         },
-        loadMore: () => loadProfiles(item.id, 'more'),
       }),
     );
     return () => removers.forEach(remove => remove());
-  }, [loadProfiles]);
+  }, []);
 
   const openMember = member => {
     if (member?.profile_id) {
@@ -263,63 +197,50 @@ export default function HomeScreen() {
     }
   };
 
-  // Runs an action on a member (one at a time), then hides them and offers
-  // Undo. `action(id)` returns the function that reverts it, or null. The
-  // card stays until its button's tap animation has played (TAP_ANIMATION_TIME
+  // Runs an action on a member (one at a time) through the relation
+  // mutations, which leave the member out of every tab, and offers Undo.
+  // `action(id)` returns the function that reverts it, or null. The card is
+  // held until its button's tap animation has played (TAP_ANIMATION_TIME
   // from the tap), unless Remove animations is on.
-  const runAction = useCallback(
-    async (member, action, failureTitle, message) => {
-      const id = Number(member?.id);
-      if (!Number.isInteger(id) || id <= 0 || actionBusyRef.current) {
-        return;
+  const runAction = async (member, action, failureTitle, message) => {
+    const id = Number(member?.id);
+    if (!Number.isInteger(id) || id <= 0 || actionBusyRef.current) {
+      return;
+    }
+    const key = String(id);
+    actionBusyRef.current = true;
+    setBusyMember(key);
+    const tappedAt = Date.now();
+    holdMember(key);
+    try {
+      const revert = await action(id);
+      const left = reduceMotion
+        ? 0
+        : TAP_ANIMATION_TIME - (Date.now() - tappedAt);
+      if (left > 0) {
+        await new Promise(resolve => setTimeout(resolve, left));
       }
-      const key = String(id);
-      actionBusyRef.current = true;
-      setBusyMember(key);
-      const tappedAt = Date.now();
-      try {
-        const revert = await action(id);
-        const left = reduceMotion ? 0 : TAP_ANIMATION_TIME - (Date.now() - tappedAt);
-        if (left > 0) {
-          await new Promise(resolve => setTimeout(resolve, left));
-        }
-        const removed = hideMember(key);
-        setUndo({
-          message,
-          revert: revert
-            ? async () => {
-                await revert();
-                restoreMember(key, removed);
-              }
-            : null,
-        });
-      } catch (error) {
-        Alert.alert(failureTitle, error?.message || 'Please try again.');
-      } finally {
-        actionBusyRef.current = false;
-        setBusyMember(null);
-      }
-    },
-    [hideMember, restoreMember, reduceMotion],
-  );
+      setUndo({ message, revert });
+    } catch (error) {
+      Alert.alert(failureTitle, error?.message || 'Please try again.');
+    } finally {
+      releaseMember(key);
+      actionBusyRef.current = false;
+      setBusyMember(null);
+    }
+  };
 
   const handleInterest = member =>
     runAction(
       member,
       async id => {
-        const data = await sendInterest(id);
-        if (data?.sent !== true) {
-          throw new Error('The interest was not confirmed. Please try again.');
-        }
+        const data = await actions.sendInterest(id);
         // Only a pending interest can be withdrawn.
         if (!data.id || String(data.status ?? '0') !== '0') {
           return null;
         }
-        return async () => {
-          if (!(await cancelInterest(data.id))) {
-            throw new Error('The cancellation was not confirmed.');
-          }
-        };
+        return () =>
+          actions.cancelInterest({ otherId: id, interestId: data.id });
       },
       'Unable to send interest',
       'Interest sent',
@@ -329,15 +250,8 @@ export default function HomeScreen() {
     runAction(
       member,
       async id => {
-        const data = await addShortlist(id);
-        if (data?.shortlisted !== true) {
-          throw new Error('The shortlist was not confirmed. Please try again.');
-        }
-        return async () => {
-          if (await removeShortlist(id)) {
-            throw new Error('The removal was not confirmed.');
-          }
-        };
+        await actions.addShortlist(id);
+        return () => actions.removeShortlist(id);
       },
       'Unable to shortlist',
       SHORTLIST_ADDED_MESSAGE,
@@ -362,12 +276,14 @@ export default function HomeScreen() {
   };
 
   const tab = TABS.find(item => item.id === selectedTab) || TABS[0];
-  const state = tabStates[selectedTab] || createTabState();
-  const profiles = state.profiles;
+  const profiles = visibleFor(selectedTab);
+  const loadError = feed.isError
+    ? feed.error?.message || 'Unable to load profiles.'
+    : '';
   const cardHeight = listHeight ? listHeight - LIST_TOP - CARD_GAP : null;
 
   const renderEmpty = () => {
-    if (state.loading || (!state.loaded && !state.error)) {
+    if (feed.isPending && !feed.isError) {
       return (
         <View style={styles.empty}>
           <ActivityIndicator size="large" color={colors.primary} />
@@ -379,22 +295,19 @@ export default function HomeScreen() {
       <View style={styles.empty}>
         <Heart size={44} color={iconColor(Heart)} />
         <Text style={styles.emptyTitle}>
-          {state.error ? 'Unable to load profiles' : 'No profiles found'}
+          {loadError ? 'Unable to load profiles' : 'No profiles found'}
         </Text>
         <Text style={styles.muted}>
-          {state.error || 'There are no profiles in this category right now.'}
+          {loadError || 'There are no profiles in this category right now.'}
         </Text>
-        {state.error ? (
-          <AppButton
-            title="Retry"
-            onPress={() => loadProfiles(selectedTab, 'refresh')}
-            style={styles.emptyButton}
-          />
-        ) : state.nextCursor ? (
-          // Every profile on this page was filtered out; more may follow.
+        {loadError ? (
+          <AppButton title="Retry" onPress={retry} style={styles.emptyButton} />
+        ) : feed.hasNextPage ? (
+          // Every profile loaded was filtered out; more may follow.
           <AppButton
             title="Load more profiles"
-            onPress={() => loadProfiles(selectedTab, 'more')}
+            onPress={() => feed.fetchNextPage()}
+            loading={feed.isFetchingNextPage}
             style={styles.emptyButton}
           />
         ) : null}
@@ -403,7 +316,7 @@ export default function HomeScreen() {
   };
 
   const renderFooter = () => {
-    if (state.loadingMore) {
+    if (feed.isFetchingNextPage) {
       return (
         <View style={styles.footer}>
           <ActivityIndicator size="small" color={colors.primary} />
@@ -411,17 +324,12 @@ export default function HomeScreen() {
         </View>
       );
     }
-    if (state.error) {
+    if (loadError) {
       return (
         <Pressable
           style={styles.footer}
           accessibilityRole="button"
-          onPress={() =>
-            loadProfiles(
-              selectedTab,
-              state.errorMode === 'more' ? 'more' : 'refresh',
-            )
-          }
+          onPress={retry}
         >
           <Text style={styles.retry}>
             Unable to load profiles. Tap to retry
@@ -429,7 +337,7 @@ export default function HomeScreen() {
         </Pressable>
       );
     }
-    if (state.loaded && !state.nextCursor) {
+    if (feed.data && !feed.hasNextPage) {
       return (
         <View style={styles.footer}>
           <Text style={styles.muted}>
@@ -448,11 +356,7 @@ export default function HomeScreen() {
       edges={['left', 'right']}
       header={<AppHeader variant="banner" />}
     >
-      <CategoryTabs
-        tabs={TABS}
-        selected={selectedTab}
-        onSelect={setSelectedTab}
-      />
+      <CategoryTabs tabs={TABS} selected={selectedTab} onSelect={selectTab} />
       <View style={styles.sectionHeader}>
         <View style={styles.titleRow}>
           <View style={styles.accent} />
@@ -501,7 +405,7 @@ export default function HomeScreen() {
           onEndReachedThreshold={0.4}
           refreshControl={
             <RefreshControl
-              refreshing={state.refreshing}
+              refreshing={refreshing}
               onRefresh={refresh}
               colors={[colors.primary]}
             />
@@ -522,6 +426,24 @@ export default function HomeScreen() {
       </View>
     </Screen>
   );
+}
+
+// One tab's feed (discover/profiles, or search/nearby for Near Me), cached
+// page by page. Loads once `enabled` (the tab has been opened). Not
+// refetched when the app returns to the foreground, so the feed never
+// changes under the member while they read it: pull to refresh does that.
+function useDiscoverFeed(memberId, tabId, enabled) {
+  const section = TABS.find(item => item.id === tabId)?.section;
+  return useInfiniteQuery({
+    queryKey: queryKeys.discover(memberId, tabId),
+    queryFn: ({ pageParam }) =>
+      getDiscoverProfiles({ section, perPage: PAGE_SIZE, cursor: pageParam }),
+    initialPageParam: null,
+    getNextPageParam: last => last.nextCursor || undefined,
+    enabled: enabled && memberId != null && Boolean(section),
+    refetchOnWindowFocus: false,
+    staleTime: Infinity,
+  });
 }
 
 // Layout only: the visual design is still to come.

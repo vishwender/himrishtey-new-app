@@ -2,6 +2,7 @@ import React from 'react';
 import { Alert } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { QueryClientProvider } from '@tanstack/react-query';
 
 import {
   getWallet,
@@ -9,6 +10,7 @@ import {
   getWalletTransactions,
 } from '../src/api/walletApi';
 import WalletScreen from '../src/screens/wallet/WalletScreen';
+import createTestQueryClient from '../jest/queryClient';
 
 jest.mock('../src/api/walletApi', () => ({
   getWallet: jest.fn(),
@@ -18,11 +20,16 @@ jest.mock('../src/api/walletApi', () => ({
 jest.mock('../src/context/AuthContext', () => ({
   useAuth: () => ({ user: { id: 1, full_name: 'Me', profile_id: 'HR1' } }),
 }));
+// The latest focus effect, so a test can show the screen again.
+let mockFocusEffect;
 jest.mock('@react-navigation/native', () => {
   const { useEffect } = require('react');
   return {
     // Runs like a mount effect: the screen counts as focused once.
-    useFocusEffect: effect => useEffect(effect, [effect]),
+    useFocusEffect: effect => {
+      mockFocusEffect = effect;
+      useEffect(effect, [effect]);
+    },
   };
 });
 
@@ -75,13 +82,18 @@ afterEach(() => {
   mounted = null;
 });
 
-async function render() {
+// A fresh cache per test (see ActivitiesScreens.test.jsx).
+const newClient = () => createTestQueryClient();
+
+async function render(client = newClient()) {
   let renderer;
   await act(async () => {
     renderer = ReactTestRenderer.create(
-      <SafeAreaProvider>
-        <WalletScreen />
-      </SafeAreaProvider>,
+      <QueryClientProvider client={client}>
+        <SafeAreaProvider>
+          <WalletScreen />
+        </SafeAreaProvider>
+      </QueryClientProvider>,
     );
   });
   mounted = renderer;
@@ -156,6 +168,36 @@ test('a retry that fails keeps what loaded before', async () => {
   expect(text).toContain('Unable to load wallet transactions.');
   expect(text).toContain('₹1,250.50');
   expect(text).toContain('Money Added');
+});
+
+test('shown again, it refreshes all three without the spinner', async () => {
+  const screen = await render();
+  getWallet.mockResolvedValue({ member_id: 1, balance: 900, currency: 'INR' });
+
+  let shown;
+  act(() => {
+    shown = mockFocusEffect();
+  });
+  // The last balance stays on screen while it reloads.
+  expect(screen.texts()).toContain('₹1,250.50');
+  expect(screen.texts()).not.toContain('Loading wallet...');
+  await act(async () => shown);
+  await act(async () => {});
+  expect(getWallet).toHaveBeenCalledTimes(2);
+  expect(getWalletOffers).toHaveBeenCalledTimes(2);
+  expect(getWalletTransactions).toHaveBeenCalledTimes(2);
+  expect(screen.texts()).toContain('₹900.00');
+});
+
+test('opened again, it shows the last wallet at once', async () => {
+  const client = newClient();
+  await render(client);
+  act(() => mounted.unmount());
+
+  getWallet.mockReturnValue(new Promise(() => {}));
+  const screen = await render(client);
+  expect(screen.texts()).toContain('₹1,250.50');
+  expect(screen.texts()).not.toContain('Loading wallet...');
 });
 
 test('a wallet for another member or currency counts as failed', async () => {

@@ -2,6 +2,10 @@ import React from 'react';
 import { AccessibilityInfo, Alert } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { QueryClientProvider } from '@tanstack/react-query';
+
+import { queryKeys } from '../src/query/keys';
+import createTestQueryClient from '../jest/queryClient';
 
 import { getCurrentMember } from '../src/api/authApi';
 import {
@@ -162,13 +166,18 @@ afterEach(() => {
   mounted = null;
 });
 
-async function render(Component) {
+// A fresh cache per test (see ActivitiesScreens.test.jsx).
+const newClient = () => createTestQueryClient();
+
+async function render(Component, client = newClient()) {
   let renderer;
   await act(async () => {
     renderer = ReactTestRenderer.create(
-      <SafeAreaProvider>
-        <Component />
-      </SafeAreaProvider>,
+      <QueryClientProvider client={client}>
+        <SafeAreaProvider>
+          <Component />
+        </SafeAreaProvider>
+      </QueryClientProvider>,
     );
   });
   mounted = renderer;
@@ -200,9 +209,7 @@ describe('EditProfile hub', () => {
       await screen.press(basic);
       await screen.press(basic);
       expect(mockNavigate).not.toHaveBeenCalled();
-      await act(async () =>
-        jest.advanceTimersByTime(ROW_OPEN_DELAY),
-      );
+      await act(async () => jest.advanceTimersByTime(ROW_OPEN_DELAY));
       expect(mockNavigate).toHaveBeenCalledTimes(1);
       expect(mockNavigate).toHaveBeenCalledWith('EditBasic');
     } finally {
@@ -897,6 +904,23 @@ describe('EditLifestyle', () => {
       'Lifestyle details updated successfully.',
       expect.any(Array),
     );
+  });
+
+  test('opened from the hub it reuses the fresh profile; a save stores the result', async () => {
+    const client = newClient();
+    await render(EditProfileScreen, client);
+    act(() => mounted.unmount());
+
+    const screen = await render(EditLifestyleScreen, client);
+    // The hub's read, under 30 s old: no second read.
+    expect(getCurrentMember).toHaveBeenCalledTimes(1);
+    expect(screen.input('About Me').props.value).toBe('I like hiking.');
+
+    await act(async () => chips(screen.root, 'Diet').props.onChange('Veg'));
+    await save(screen);
+    // In the session and in the shared profile the other screens show.
+    expect(mockUpdateUser).toHaveBeenCalledWith(fresh);
+    expect(client.getQueryData(queryKeys.currentMember(1))).toEqual(fresh);
   });
 
   test('API field errors go under the field', async () => {

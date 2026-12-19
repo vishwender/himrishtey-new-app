@@ -2,6 +2,9 @@ import React from 'react';
 import { Alert, Switch, ToastAndroid } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { QueryClientProvider } from '@tanstack/react-query';
+
+import createTestQueryClient from '../jest/queryClient';
 import ImageCropPicker from 'react-native-image-crop-picker';
 
 import { getCurrentMember } from '../src/api/authApi';
@@ -63,9 +66,12 @@ async function render() {
   let renderer;
   await act(async () => {
     renderer = ReactTestRenderer.create(
-      <SafeAreaProvider>
-        <MyPhotosScreen />
-      </SafeAreaProvider>,
+      // A fresh cache per test (see ActivitiesScreens.test.jsx).
+      <QueryClientProvider client={createTestQueryClient()}>
+        <SafeAreaProvider>
+          <MyPhotosScreen />
+        </SafeAreaProvider>
+      </QueryClientProvider>,
     );
   });
   mounted = renderer;

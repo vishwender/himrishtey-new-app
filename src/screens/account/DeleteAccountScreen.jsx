@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Trash2 } from 'lucide-react-native';
 
 import {
@@ -19,6 +19,9 @@ import AppCheckbox from '../../components/AppCheckbox';
 import AppChipGroup from '../../components/AppChipGroup';
 import AppTextInput from '../../components/AppTextInput';
 import Screen from '../../components/Screen';
+import { useAuth } from '../../context/AuthContext';
+import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
+import { queryKeys } from '../../query/keys';
 import { colors, radius, shadows, spacing, typography } from '../../theme';
 import { firstFieldErrors } from '../profile/edit/editProfileForm';
 import {
@@ -33,37 +36,30 @@ import {
 
 // Delete Account: the old app's structure awaiting redesign. The API only
 // takes a deletion request (POST profile/delete-request), which staff
-// approve or reject later; the member stays signed in. Loads the member's
-// requests on focus (GET profile/delete-request). With one pending it shows
+// approve or reject later; the member stays signed in. The member's
+// requests (GET profile/delete-request) are a cached query, refetched each
+// time the screen is shown again. With one pending it shows
 // that request and no form; otherwise the latest earlier request, a reason,
 // a confirmation checkbox and Request Account Deletion, confirmed once more.
 // A 409 (already pending) reloads the list.
 export default function DeleteAccountScreen() {
-  const [requests, setRequests] = useState(null);
-  const [loadError, setLoadError] = useState('');
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const queryKey = queryKeys.deletionRequests(user?.id);
+  const requestsQuery = useQuery({ queryKey, queryFn: getDeletionRequests });
+  const requests = requestsQuery.data ?? null;
+  const loadError = requestsQuery.isError
+    ? requestsQuery.error?.message || 'Unable to load your deletion requests.'
+    : '';
+  const load = () => requestsQuery.refetch();
+  useRefetchOnFocus(load);
   const [reason, setReason] = useState('');
   const [details, setDetails] = useState('');
   const [confirmed, setConfirmed] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
-  const version = useRef(0);
   const mounted = useRef(true);
-
-  const load = useCallback(async () => {
-    const current = ++version.current;
-    setLoadError('');
-    try {
-      const list = await getDeletionRequests();
-      if (current === version.current) {
-        setRequests(list);
-      }
-    } catch (err) {
-      if (current === version.current) {
-        setLoadError(err?.message || 'Unable to load your deletion requests.');
-      }
-    }
-  }, []);
 
   useEffect(() => {
     mounted.current = true;
@@ -71,15 +67,6 @@ export default function DeleteAccountScreen() {
       mounted.current = false;
     };
   }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      load();
-      return () => {
-        version.current += 1;
-      };
-    }, [load]),
-  );
 
   const clearError = key =>
     setFieldErrors(current => {
@@ -92,13 +79,14 @@ export default function DeleteAccountScreen() {
     setSending(true);
     try {
       const created = await requestAccountDeletion(text);
-      if (!mounted.current) {
-        return;
-      }
-      setRequests(current => [
+      queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, current => [
         created,
         ...(current || []).filter(item => item?.id !== created?.id),
       ]);
+      if (!mounted.current) {
+        return;
+      }
       setConfirmed(false);
       Alert.alert(
         'Request submitted',

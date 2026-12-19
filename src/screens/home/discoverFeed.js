@@ -39,24 +39,6 @@ export function nearbySubtitle(user) {
   return city ? `Members living in ${city}` : 'Members living in your city';
 }
 
-export function createTabState() {
-  return {
-    profiles: [],
-    nextCursor: null,
-    loaded: false,
-    loading: false,
-    loadingMore: false,
-    refreshing: false,
-    error: '',
-    // Which load failed ('initial' | 'more' | 'refresh'), to retry the same.
-    errorMode: null,
-  };
-}
-
-export function createInitialTabStates() {
-  return Object.fromEntries(TABS.map(tab => [tab.id, createTabState()]));
-}
-
 export function memberKey(member) {
   return String(member?.id ?? member?.profile_id ?? '');
 }
@@ -82,17 +64,37 @@ export function isYes(value) {
   );
 }
 
-// The feed only shows members you have not acted on yet: not shortlisted,
-// no interest either way, and not removed in this session (`hidden`, a Set of
-// member keys). The API does not filter these out itself.
-export function visibleProfiles(profiles, hidden = new Set()) {
-  return profiles.filter(
-    member =>
-      !isYes(member.is_shortlisted) &&
-      (member.interest_status === null ||
-        member.interest_status === undefined) &&
-      !hidden.has(memberKey(member)),
-  );
+// The feed only shows members you have not acted on yet: not shortlisted
+// and no interest either way, by `stateFor(member)` (HomeScreen passes the
+// API's fields with this session's relations over them, memberActionState;
+// by default the API's fields alone), so
+// Undo or a change on the member's profile puts a card back. Members in
+// `holding` (a Set of member keys) stay while their card's button animates.
+// The API does not filter these out itself.
+export function visibleProfiles(
+  profiles,
+  stateFor = apiActionState,
+  holding = new Set(),
+) {
+  return profiles.filter(member => {
+    if (holding.has(memberKey(member))) {
+      return true;
+    }
+    const state = stateFor(member);
+    return !state.shortlisted && state.interestStatus === null;
+  });
+}
+
+// A member's shortlist and interest state as the API sent it.
+function apiActionState(member) {
+  const status = member?.interest_status;
+  return {
+    shortlisted: isYes(member?.is_shortlisted),
+    interestStatus:
+      status === null || status === undefined || status === ''
+        ? null
+        : String(status),
+  };
 }
 
 // The API's `age` when sent, otherwise worked out from the date part of

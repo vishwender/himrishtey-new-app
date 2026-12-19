@@ -97,7 +97,9 @@ test('a card already in view rises at once', async () => {
 
 test('outside a ProfileScroll it is drawn as it is', async () => {
   await render(null);
-  expect(r.root.findAll(n => typeof n.props.onLayout === 'function')).toHaveLength(0);
+  expect(
+    r.root.findAll(n => typeof n.props.onLayout === 'function'),
+  ).toHaveLength(0);
   expect(r.root.findByType(Text).props.children).toBe('Card');
 });
 
@@ -112,6 +114,8 @@ test('a list card that has risen does not rise again when drawn again', async ()
   act(() => r.unmount());
   r = null;
   await render(scroll, 'member-1');
-  expect(r.root.findAll(n => typeof n.props.onLayout === 'function')).toHaveLength(0);
+  expect(
+    r.root.findAll(n => typeof n.props.onLayout === 'function'),
+  ).toHaveLength(0);
   expect(timing).toHaveBeenCalledTimes(1);
 });

@@ -10,8 +10,9 @@ export const SHORTLIST_ADDED_MESSAGE =
 
 // Shown after liking or unliking a profile (a toast): the heart is the only
 // sign otherwise, and a second tap unlikes.
-export const LIKE_ADDED_MESSAGE = 'Profile added to your Likes in Activities.';
-export const LIKE_REMOVED_MESSAGE = 'Profile removed from your Likes.';
+export const LIKE_ADDED_MESSAGE =
+  'Profile added to Profiles I Liked in Activities.';
+export const LIKE_REMOVED_MESSAGE = 'Profile removed from Profiles I Liked.';
 
 // The member's state: the API's fields (discover/profiles sends
 // interest_status, interest_id and is_shortlisted; search results send

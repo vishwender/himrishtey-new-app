@@ -64,8 +64,9 @@ test('checks a reason, its length and the confirmation', () => {
       confirmed: true,
     }),
   ).toEqual({});
-  expect(validateDeletion({ reason: 'Found a partner', confirmed: true }))
-    .toEqual({});
+  expect(
+    validateDeletion({ reason: 'Found a partner', confirmed: true }),
+  ).toEqual({});
 });
 
 test('request view', () => {

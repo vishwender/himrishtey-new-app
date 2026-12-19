@@ -2,6 +2,9 @@ import React from 'react';
 import { AccessibilityInfo, Alert, Animated, Linking } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { QueryClientProvider } from '@tanstack/react-query';
+
+import createTestQueryClient from '../jest/queryClient';
 
 import { getCurrentMember } from '../src/api/authApi';
 import AccountScreen from '../src/screens/account/AccountScreen';
@@ -69,9 +72,12 @@ async function render() {
   let renderer;
   await act(async () => {
     renderer = ReactTestRenderer.create(
-      <SafeAreaProvider>
-        <AccountScreen />
-      </SafeAreaProvider>,
+      // A fresh cache per test (see ActivitiesScreens.test.jsx).
+      <QueryClientProvider client={createTestQueryClient()}>
+        <SafeAreaProvider>
+          <AccountScreen />
+        </SafeAreaProvider>
+      </QueryClientProvider>,
     );
   });
   mounted = renderer;

@@ -2,8 +2,9 @@
 // unit-tested directly.
 
 // Overview tiles, in screen order. `layout` places each one: 'hero' (the
-// large card at the top), 'grid' (two a row under "Interests & Matches") or
-// 'row' (a full-width row below). `screen`/`params` say where it opens.
+// large card at the top), 'grid' (two a row under "Interests & Matches":
+// interests received and sent, likes received and given) or 'row' (a
+// full-width row below). `screen`/`params` say where it opens.
 export const TILES = [
   {
     key: 'viewers',
@@ -30,16 +31,24 @@ export const TILES = [
     params: { direction: 'sent' },
   },
   {
+    key: 'likedYou',
+    layout: 'grid',
+    title: 'Liked You',
+    subtitle: 'Members who liked you',
+    screen: 'ActivityProfiles',
+    params: { section: 'liked_you' },
+  },
+  {
     key: 'likes',
     layout: 'grid',
-    title: 'Likes',
-    subtitle: 'Profiles liked',
+    title: 'Profiles I Liked',
+    subtitle: 'Profiles you liked',
     screen: 'ActivityProfiles',
     params: { section: 'liked_profiles' },
   },
   {
     key: 'shortlisted',
-    layout: 'grid',
+    layout: 'row',
     title: 'Shortlisted',
     subtitle: 'Saved matches',
     screen: 'ActivityProfiles',
@@ -67,8 +76,13 @@ export const SECTIONS = {
     description: 'Contact details unlocked',
     empty: 'You have not unlocked any contacts yet.',
   },
+  liked_you: {
+    title: 'Liked You',
+    description: 'Liked your profile',
+    empty: 'No one has liked your profile yet.',
+  },
   liked_profiles: {
-    title: 'Likes',
+    title: 'Profiles I Liked',
     description: 'You liked this profile',
     empty: 'You have not liked any profiles yet.',
   },
@@ -103,6 +117,7 @@ export function activityCounts([stats, received, sent, shortlist]) {
       viewers: countValue(value(stats)?.profile_views),
       contacts: countValue(value(stats)?.contacts_viewed),
       likes: countValue(value(stats)?.liked_profiles),
+      likedYou: countValue(value(stats)?.liked_you),
       received: length(received),
       sent: length(sent),
       shortlisted: countValue(value(shortlist)),

@@ -3,6 +3,7 @@ import ReactTestRenderer from 'react-test-renderer';
 
 import App from '../App';
 import { getCurrentMember } from '../src/api/authApi';
+import { queryClient } from '../src/query/queryClient';
 import { clearSession, saveSession } from '../src/services/authStorage';
 
 jest.mock('../src/api/authApi', () => ({
@@ -14,6 +15,9 @@ let renderer;
 afterEach(async () => {
   await ReactTestRenderer.act(async () => renderer?.unmount());
   renderer = null;
+  // The app's own query client: clearing it stops its clean-up timers,
+  // which would keep Jest from exiting.
+  queryClient.clear();
   await clearSession();
 });
 

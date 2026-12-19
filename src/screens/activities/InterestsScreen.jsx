@@ -15,7 +15,8 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Send, X } from 'lucide-react-native';
 
 import {
@@ -24,7 +25,6 @@ import {
   getSentInterests,
   rejectInterest,
 } from '../../api/activityApi';
-import { cancelInterest } from '../../api/memberApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
 import ActivityProfileCard from '../../components/activity/ActivityProfileCard';
@@ -32,7 +32,10 @@ import ScrollReveal, {
   ScrollRevealContext,
   useScrollRevealHost,
 } from '../../components/profile/ScrollReveal';
-import { notifyMemberActed } from '../../services/memberEvents';
+import { useAuth } from '../../context/AuthContext';
+import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
+import { queryKeys } from '../../query/keys';
+import { useRelationActions } from '../../query/relations';
 import { profileIds, registerProfileList } from '../../services/profileQueue';
 import { colors, radius, spacing, typography } from '../../theme';
 import {
@@ -56,59 +59,50 @@ const ACTIONS = {
 // Accepted and Rejected tabs over the whole list. Pending received
 // interests can be accepted or rejected; pending sent ones cancelled
 // (which tells the Discover feed). Each action is confirmed first. The
-// list reloads whenever the screen is shown.
+// list is cached (TanStack Query) with the Activities tab's counts, and
+// refetched whenever the screen is shown again.
 export default function InterestsScreen({ route }) {
   const direction = route?.params?.direction === 'sent' ? 'sent' : 'received';
   const navigation = useNavigation();
+  const { user } = useAuth();
+  const memberId = user?.id ?? null;
+  const queryClient = useQueryClient();
+  const actions = useRelationActions();
+  const queryKey = queryKeys.interests(memberId, direction);
   const [status, setStatus] = useState('0');
-  const [interests, setInterests] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [loaded, setLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState('');
   const [busyId, setBusyId] = useState(null);
-  const request = useRef(0);
   const busy = useRef(false);
 
-  const load = useCallback(
-    async (refresh = false) => {
-      const id = ++request.current;
-      if (refresh) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
-      setError('');
-      try {
-        const list = await (direction === 'sent'
-          ? getSentInterests()
-          : getReceivedInterests());
-        if (id === request.current) {
-          setInterests(list);
-          setLoaded(true);
-        }
-      } catch (err) {
-        if (id === request.current) {
-          setError(err?.message || 'Unable to load interests.');
-        }
-      } finally {
-        if (id === request.current) {
-          setLoading(false);
-          setRefreshing(false);
-        }
-      }
-    },
-    [direction],
-  );
+  // The whole list, cached and shared with the Activities tab's counts:
+  // showing the screen again shows it at once and refetches it, and a
+  // change made here updates both. A failed refetch keeps the list.
+  const query = useQuery({
+    queryKey,
+    queryFn: direction === 'sent' ? getSentInterests : getReceivedInterests,
+    enabled: memberId != null,
+  });
+  const interests = useMemo(() => query.data || [], [query.data]);
+  const error = query.isError
+    ? query.error?.message || 'Unable to load interests.'
+    : '';
 
-  useFocusEffect(
-    useCallback(() => {
-      load();
-      return () => {
-        request.current += 1;
-      };
-    }, [load]),
-  );
+  const refetchRef = useRef(query.refetch);
+  refetchRef.current = query.refetch;
+  useRefetchOnFocus(useCallback(() => refetchRef.current(), []));
+
+  const refresh = async () => {
+    setRefreshing(true);
+    try {
+      await query.refetch();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  // Changes one cached interest list (here, and the Activities counts).
+  const updateInterests = change =>
+    queryClient.setQueryData(queryKey, list => (list ? change(list) : list));
 
   const shown = useMemo(
     () => interestsWithStatus(interests, status),
@@ -135,11 +129,11 @@ export default function InterestsScreen({ route }) {
 
   const run = async (item, action) => {
     if (action === 'cancel') {
-      if (!(await cancelInterest(item.id))) {
-        throw new Error('The cancellation was not confirmed.');
-      }
-      setInterests(previous => previous.filter(entry => entry.id !== item.id));
-      notifyMemberActed(item.member?.id ?? item.profile_id, false);
+      await actions.cancelInterest({
+        otherId: item.member?.id ?? item.profile_id,
+        interestId: item.id,
+      });
+      updateInterests(list => list.filter(entry => entry.id !== item.id));
       return;
     }
     const result = await (action === 'accept'
@@ -149,8 +143,8 @@ export default function InterestsScreen({ route }) {
     if (next !== (action === 'accept' ? '1' : '2')) {
       throw new Error('The change was not confirmed.');
     }
-    setInterests(previous =>
-      previous.map(entry =>
+    updateInterests(list =>
+      list.map(entry =>
         entry.id === item.id ? { ...entry, status: next } : entry,
       ),
     );
@@ -277,9 +271,9 @@ export default function InterestsScreen({ route }) {
           );
         })}
       </View>
-      {/* The spinner only until the first load: reloads on focus keep the
-          list (and its scroll position) on screen. */}
-      {loading && !loaded ? (
+      {/* The spinner only until the first load: refetches keep the list
+          (and its scroll position) on screen. */}
+      {query.isPending && query.isFetching ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.muted}>Loading interests...</Text>
@@ -302,7 +296,7 @@ export default function InterestsScreen({ route }) {
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={() => load(true)}
+              onRefresh={refresh}
               colors={[colors.primary]}
             />
           }
@@ -310,10 +304,7 @@ export default function InterestsScreen({ route }) {
             error ? (
               <View style={styles.errorBox}>
                 <Text style={styles.error}>{error}</Text>
-                <Pressable
-                  onPress={() => load(true)}
-                  accessibilityRole="button"
-                >
+                <Pressable onPress={refresh} accessibilityRole="button">
                   <Text style={styles.retry}>Retry</Text>
                 </Pressable>
               </View>

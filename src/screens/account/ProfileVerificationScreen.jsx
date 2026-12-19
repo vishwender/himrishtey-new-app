@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import { BadgeCheck, KeyRound, Send } from 'lucide-react-native';
 
-import { getCurrentMember } from '../../api/authApi';
 import {
   requestVerificationOtp,
   verifyMobileOtp,
@@ -18,6 +17,7 @@ import AppButton from '../../components/AppButton';
 import AppTextInput from '../../components/AppTextInput';
 import Screen from '../../components/Screen';
 import { useAuth } from '../../context/AuthContext';
+import useCurrentMember from '../../query/useCurrentMember';
 import {
   colors,
   iconColor,
@@ -33,15 +33,21 @@ const RESEND_AFTER_SECONDS = 30;
 // Profile Verification: the old app's structure awaiting redesign. Verifies
 // the registered mobile number with a 4-digit SMS code
 // (profile/mobile-verification/otp/request, then /verify). Reads the
-// profile once with getCurrentMember (read only; the session's `user` is
+// profile with the shared useCurrentMember query (read only; the session's `user` is
 // used until then) to show whether the account is already verified. After a
 // correct code it reads the profile again and passes it to updateUser, so
 // the Verified badges update everywhere.
 export default function ProfileVerificationScreen() {
   const { user, updateUser } = useAuth();
-  const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
+  // The shared profile query: shown at once when another screen has just
+  // read it, and read afresh when it is older than 30 s.
+  const profileQuery = useCurrentMember();
+  const profile = profileQuery.data ?? null;
+  const loading = profileQuery.isFetching;
+  const loadError = profileQuery.isError
+    ? profileQuery.error?.message || 'Unable to check your profile.'
+    : '';
+  const load = () => profileQuery.refetch();
   const [confirmed, setConfirmed] = useState(false);
   const [challenge, setChallenge] = useState(null);
   const [otp, setOtp] = useState('');
@@ -51,7 +57,6 @@ export default function ProfileVerificationScreen() {
   const [otpError, setOtpError] = useState('');
   const [notice, setNotice] = useState('');
   const mounted = useRef(true);
-  const memberId = user?.id;
 
   useEffect(() => {
     mounted.current = true;
@@ -68,51 +73,16 @@ export default function ProfileVerificationScreen() {
     return () => clearTimeout(timer);
   }, [resendIn]);
 
-  // Reads the profile; returns it when it is the signed-in member's.
-  const readProfile = useCallback(async () => {
-    const member = await getCurrentMember();
-    if (String(member?.id) !== String(memberId)) {
-      throw new Error('');
-    }
-    return member;
-  }, [memberId]);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError('');
-    try {
-      const member = await readProfile();
-      if (mounted.current) {
-        setProfile(member);
-      }
-    } catch (err) {
-      if (mounted.current) {
-        setLoadError(err?.message || 'Unable to check your profile.');
-      }
-    } finally {
-      if (mounted.current) {
-        setLoading(false);
-      }
-    }
-  }, [readProfile]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
   // Marks the screen verified and shares the fresh profile with the session.
   const markVerified = async () => {
     setConfirmed(true);
     setChallenge(null);
     setOtp('');
-    try {
-      const member = await readProfile();
-      updateUser(member);
-      if (mounted.current) {
-        setProfile(member);
-      }
-    } catch {
-      // The verification happened; the badge updates on the next read.
+    // A failed read is fine: the verification happened, and the badge
+    // updates on the next read.
+    const result = await profileQuery.refetch();
+    if (result.isSuccess) {
+      updateUser(result.data);
     }
   };
 
@@ -184,7 +154,7 @@ export default function ProfileVerificationScreen() {
     });
   };
 
-  if (loading && !profile) {
+  if (profileQuery.isPending && profileQuery.isFetching) {
     return (
       <Screen edges={['left', 'right', 'bottom']} style={styles.center}>
         <ActivityIndicator size="large" color={colors.primary} />

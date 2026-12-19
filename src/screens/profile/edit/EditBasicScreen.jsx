@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -11,14 +11,12 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { Mail, MessageCircle, Phone, User } from 'lucide-react-native';
 
-import { getCurrentMember } from '../../../api/authApi';
-import { getRegistrationOptions } from '../../../api/optionsApi';
 import { updateBasicProfile } from '../../../api/profileApi';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppTextInput from '../../../components/AppTextInput';
 import Screen from '../../../components/Screen';
 import { cardStyle } from '../../../components/profile/ProfileSectionCard';
-import { useAuth } from '../../../context/AuthContext';
+import { useStoreMember } from '../../../query/useCurrentMember';
 import { colors, radius, spacing, typography } from '../../../theme';
 import { display } from '../memberProfile';
 import {
@@ -29,60 +27,45 @@ import {
   withCurrent,
 } from './editProfileForm';
 import SaveChangesButton from './SaveChangesButton';
+import useEditProfileLoad from './useEditProfileLoad';
 
 // Basic Details: the old app's form awaiting redesign. Loads the profile
-// with getCurrentMember once (read only) and the option lists, then edits
+// once with useEditProfileLoad (the shared profile, read only) and the option lists, then edits
 // profile created for (the API's list; it counts towards profile
 // completion), name, email and numbers; the profile ID is shown but cannot
 // change. Save sends
 // PUT profile/basic (basicPayload: email and mobile only when changed),
 // shows the API's message and goes back. Errors about a field go under it.
 export default function EditBasicScreen() {
-  const { user, updateUser } = useAuth();
+  const storeMember = useStoreMember();
   const navigation = useNavigation();
   const [original, setOriginal] = useState(null);
   const [form, setForm] = useState(null);
   const [profileId, setProfileId] = useState('');
   const [createdForOptions, setCreatedForOptions] = useState([]);
-  const [loadError, setLoadError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const mounted = useRef(true);
-  const memberId = user?.id;
 
-  const load = useCallback(async () => {
-    setLoadError('');
-    try {
-      const [member, lists] = await Promise.all([
-        getCurrentMember(),
-        getRegistrationOptions(),
-      ]);
-      if (!mounted.current) {
-        return;
-      }
-      if (String(member?.id) !== String(memberId)) {
-        throw new Error('');
-      }
+  // The profile (and lists), read afresh unless just read; once.
+  const { loadError, retry: load } = useEditProfileLoad(
+    (member, lists) => {
       setCreatedForOptions(lists?.profile_created_for || []);
       const values = basicForm(member);
       setOriginal(values);
       setForm(values);
       setProfileId(display(member.profile_id));
-    } catch (err) {
-      if (mounted.current) {
-        setLoadError(err?.message || 'Unable to load your profile.');
-      }
-    }
-  }, [memberId]);
+    },
+    { withOptions: true, fallback: 'Unable to load your profile.' },
+  );
 
   useEffect(() => {
     mounted.current = true;
-    load();
     return () => {
       mounted.current = false;
     };
-  }, [load]);
+  }, []);
 
   const setField = key => value => {
     setForm(current => ({ ...current, [key]: value }));
@@ -104,7 +87,7 @@ export default function EditBasicScreen() {
     try {
       const result = await updateBasicProfile(basicPayload(form, original));
       // Even if this screen has closed: the save happened.
-      updateUser(result.member);
+      storeMember(result.member);
       if (!mounted.current) {
         return;
       }

@@ -21,7 +21,12 @@ test('countValue accepts whole numbers from 0 only', () => {
 test('activityCounts combines stats, interest lists and the shortlist count', () => {
   expect(
     activityCounts([
-      ok({ profile_views: 7, contacts_viewed: 2, liked_profiles: 4 }),
+      ok({
+        profile_views: 7,
+        contacts_viewed: 2,
+        liked_profiles: 4,
+        liked_you: 6,
+      }),
       ok([{}, {}, {}]),
       ok([{}]),
       ok(5),
@@ -31,6 +36,7 @@ test('activityCounts combines stats, interest lists and the shortlist count', ()
       viewers: 7,
       contacts: 2,
       likes: 4,
+      likedYou: 6,
       received: 3,
       sent: 1,
       shortlisted: 5,
@@ -46,6 +52,7 @@ test('activityCounts keeps what loaded when a call fails', () => {
     viewers: null,
     contacts: null,
     likes: null,
+    likedYou: null,
     received: 0,
     sent: null,
     shortlisted: 0,

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert } from 'react-native';
+import { ActivityIndicator, Alert, RefreshControl } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { profileList } from '../src/services/profileQueue';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -18,7 +18,9 @@ import {
   sendInterest,
 } from '../src/api/discoverApi';
 import { cancelInterest, removeShortlist } from '../src/api/memberApi';
-import { subscribeMemberActed } from '../src/services/memberEvents';
+import { queryKeys } from '../src/query/keys';
+import { QueryClientProvider } from '@tanstack/react-query';
+import createTestQueryClient from '../jest/queryClient';
 import ActivitiesScreen from '../src/screens/activities/ActivitiesScreen';
 import ActivityProfilesScreen from '../src/screens/activities/ActivityProfilesScreen';
 import InterestsScreen from '../src/screens/activities/InterestsScreen';
@@ -44,7 +46,7 @@ jest.mock('../src/api/memberApi', () => ({
 // The tab header (AppHeader) reads the signed-in member.
 jest.mock('../src/context/AuthContext', () => ({
   useAuth: () => ({
-    user: { full_name: 'Me', profile_id: 'HR1' },
+    user: { id: 1, full_name: 'Me', profile_id: 'HR1' },
     signOut: jest.fn(),
   }),
 }));
@@ -90,11 +92,21 @@ afterEach(() => {
   mounted = null;
 });
 
+// The last render's cache, and a relation the actions stored in it.
+let client;
+const relation = (otherId, kind) =>
+  client.getQueryData(queryKeys.memberRelation(1, otherId, kind));
+
 async function render(element) {
   let renderer;
+  // A fresh cache per test; no retries, so a failure shows at once, and no
+  // clean-up timer (gcTime), which would keep Jest running.
+  client = createTestQueryClient();
   await act(async () => {
     renderer = ReactTestRenderer.create(
-      <SafeAreaProvider>{element}</SafeAreaProvider>,
+      <QueryClientProvider client={client}>
+        <SafeAreaProvider>{element}</SafeAreaProvider>
+      </QueryClientProvider>,
     );
   });
   mounted = renderer;
@@ -125,11 +137,12 @@ async function render(element) {
 }
 
 describe('ActivitiesScreen', () => {
-  test('shows the six counts and opens each list', async () => {
+  test('shows the seven counts and opens each list', async () => {
     getActivityStats.mockResolvedValue({
       profile_views: 7,
       contacts_viewed: 2,
       liked_profiles: 4,
+      liked_you: 3,
     });
     getReceivedInterests.mockResolvedValue([
       interest(1, '0'),
@@ -149,10 +162,19 @@ describe('ActivitiesScreen', () => {
     expect(mockNavigate).toHaveBeenCalledWith('ActivityInterests', {
       direction: 'sent',
     });
-    await screen.press('button', 'Likes, 4');
+    await screen.press('button', 'Profiles I Liked, 4');
     expect(mockNavigate).toHaveBeenCalledWith('ActivityProfiles', {
       section: 'liked_profiles',
     });
+    await screen.press('button', 'Liked You, 3');
+    expect(mockNavigate).toHaveBeenCalledWith('ActivityProfiles', {
+      section: 'liked_you',
+    });
+    // Likes received have the solid heart; likes given the outline one.
+    const hearts = screen.root
+      .findAll(n => n.type?.displayName === 'Heart')
+      .map(n => n.props.fill);
+    expect(hearts).toEqual([expect.not.stringMatching(/^none$/), 'none']);
   });
 
   test('counts each total up from 0, or shows it at once with Remove animations on', async () => {
@@ -188,6 +210,69 @@ describe('ActivitiesScreen', () => {
     expect(timing).not.toHaveBeenCalled();
     expect(screen.texts().split(' | ')).toContain('7');
     jest.restoreAllMocks();
+  });
+
+  test('coming back shows the counts at once and refreshes them', async () => {
+    getActivityStats.mockResolvedValue({ profile_views: 7 });
+    getReceivedInterests.mockResolvedValue([]);
+    getSentInterests.mockResolvedValue([]);
+    getShortlistCount.mockResolvedValue(5);
+    const screen = await render(<ActivitiesScreen />);
+    expect(screen.find('button', 'Profile Views, 7')).toHaveLength(1);
+
+    let finish;
+    getActivityStats.mockReturnValueOnce(
+      new Promise(resolve => {
+        finish = resolve;
+      }),
+    );
+    await act(async () => mockFocusEffect());
+    // The cached counts stay meanwhile: no spinners.
+    expect(screen.find('button', 'Profile Views, 7')).toHaveLength(1);
+    expect(screen.root.findAllByType(ActivityIndicator)).toHaveLength(0);
+
+    await act(async () => finish({ profile_views: 9 }));
+    expect(screen.find('button', 'Profile Views, 9')).toHaveLength(1);
+  });
+
+  test('coming back counts the cached totals up from 0 again', async () => {
+    const { AccessibilityInfo, Animated } = require('react-native');
+    jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockResolvedValue(false);
+    const timing = jest
+      .spyOn(Animated, 'timing')
+      .mockReturnValue({ start: jest.fn(), stop: jest.fn() });
+    getActivityStats.mockResolvedValue({ profile_views: 7 });
+    getReceivedInterests.mockResolvedValue([]);
+    getSentInterests.mockResolvedValue([]);
+    getShortlistCount.mockResolvedValue(5);
+    await render(<ActivitiesScreen />);
+    const toValues = () => timing.mock.calls.map(call => call[1].toValue);
+    expect(toValues()).toContain(7);
+
+    timing.mockClear();
+    await act(async () => mockFocusEffect());
+    expect(toValues()).toEqual(expect.arrayContaining([7, 5]));
+    jest.restoreAllMocks();
+  });
+
+  test('a failed refresh keeps the counts and offers Retry', async () => {
+    getActivityStats.mockResolvedValue({ profile_views: 7 });
+    getReceivedInterests.mockResolvedValue([]);
+    getSentInterests.mockResolvedValue([]);
+    getShortlistCount.mockResolvedValue(5);
+    const screen = await render(<ActivitiesScreen />);
+
+    getActivityStats.mockRejectedValueOnce({ message: 'offline' });
+    await act(async () => mockFocusEffect());
+    expect(screen.find('button', 'Profile Views, 7')).toHaveLength(1);
+    expect(screen.texts()).toContain('Some activity counts are unavailable.');
+
+    getActivityStats.mockResolvedValueOnce({ profile_views: 8 });
+    await screen.press('button', 'Retry');
+    expect(screen.find('button', 'Profile Views, 8')).toHaveLength(1);
+    expect(screen.texts()).not.toContain('unavailable');
   });
 
   test('keeps loaded counts and offers Retry when some fail', async () => {
@@ -270,13 +355,39 @@ describe('ActivityProfilesScreen', () => {
     await act(async () =>
       finishFirst({ profiles: [person(3)], nextCursor: 'c2' }),
     );
-    expect(getDiscoverProfiles.mock.calls.map(call => call[0].cursor)).toEqual(
-      [null, 'c2'],
-    );
+    expect(getDiscoverProfiles.mock.calls.map(call => call[0].cursor)).toEqual([
+      null,
+      'c2',
+    ]);
     expect(screen.texts()).not.toContain('Member 1');
     expect(screen.texts()).toContain('Member 3');
     expect(screen.texts()).toContain('Member 2');
     expect(screen.find('button', 'Load more')).toHaveLength(1);
+  });
+
+  test('pull to refresh starts again from the first page', async () => {
+    getDiscoverProfiles
+      .mockResolvedValueOnce({ profiles: [person(1)], nextCursor: 'c2' })
+      .mockResolvedValueOnce({ profiles: [person(2)], nextCursor: 'c3' });
+    const screen = await render(
+      <ActivityProfilesScreen route={{ params: { section: 'viewed_you' } }} />,
+    );
+    await screen.press('button', 'Load more');
+    expect(screen.texts()).toContain('Member 2');
+
+    getDiscoverProfiles.mockClear();
+    getDiscoverProfiles.mockResolvedValueOnce({
+      profiles: [person(1)],
+      nextCursor: 'c2',
+    });
+    await act(async () =>
+      screen.root.findByType(RefreshControl).props.onRefresh(),
+    );
+    expect(getDiscoverProfiles.mock.calls.map(call => call[0].cursor)).toEqual([
+      null,
+    ]);
+    expect(screen.texts()).toContain('Member 1');
+    expect(screen.texts()).not.toContain('Member 2');
   });
 
   test('a failed reload on coming back keeps the list', async () => {
@@ -310,8 +421,18 @@ describe('ActivityProfilesScreen', () => {
     getDiscoverProfiles.mockResolvedValue({
       profiles: [
         { ...person(1), interest_status: null, is_shortlisted: false },
-        { ...person(2), interest_status: '0', interest_id: 7, is_shortlisted: true },
-        { ...person(3), interest_status: '1', interest_id: 8, is_shortlisted: false },
+        {
+          ...person(2),
+          interest_status: '0',
+          interest_id: 7,
+          is_shortlisted: true,
+        },
+        {
+          ...person(3),
+          interest_status: '1',
+          interest_id: 8,
+          is_shortlisted: false,
+        },
       ],
       nextCursor: null,
     });
@@ -319,8 +440,6 @@ describe('ActivityProfilesScreen', () => {
     addShortlist.mockResolvedValue({ shortlisted: true });
     cancelInterest.mockResolvedValue(true);
     removeShortlist.mockResolvedValue(false);
-    const events = [];
-    const unsubscribe = subscribeMemberActed(e => events.push(e));
     const screen = await render(
       <ActivityProfilesScreen route={{ params: { section: 'viewed_you' } }} />,
     );
@@ -352,12 +471,13 @@ describe('ActivityProfilesScreen', () => {
     // Removing outside the Shortlisted list keeps the card.
     expect(screen.texts()).toContain('Member 2');
 
-    expect(events).toEqual([
-      { memberId: '1', acted: true },
-      { memberId: '2', acted: false },
-      { memberId: '2', acted: false },
-    ]);
-    unsubscribe();
+    // Stored for every screen (Discover, Search, the profile).
+    expect(relation(1, 'interest')).toEqual({
+      sent: true,
+      interest: { id: 5, status: '0' },
+    });
+    expect(relation(2, 'interest')).toEqual({ sent: false, interest: null });
+    expect(relation(2, 'shortlist')).toBe(false);
   });
 
   test('Shortlisted list: Remove asks, then drops the card', async () => {
@@ -471,8 +591,6 @@ describe('InterestsScreen', () => {
   test('sent: cancel removes the interest and tells Discover', async () => {
     getSentInterests.mockResolvedValue([interest(5, '0', 9)]);
     cancelInterest.mockResolvedValue(true);
-    const events = [];
-    const unsubscribe = subscribeMemberActed(e => events.push(e));
     const screen = await render(
       <InterestsScreen route={{ params: { direction: 'sent' } }} />,
     );
@@ -481,9 +599,29 @@ describe('InterestsScreen', () => {
     await screen.press('button', 'Cancel interest');
     await screen.answer('Yes');
     expect(cancelInterest).toHaveBeenCalledWith(5);
-    expect(events).toEqual([{ memberId: '9', acted: false }]);
+    expect(relation(9, 'interest')).toEqual({ sent: false, interest: null });
     expect(screen.texts()).toContain('No pending interests');
-    unsubscribe();
+  });
+
+  test('a cancelled interest updates the Activities count too (shared cache)', async () => {
+    getActivityStats.mockResolvedValue({});
+    getReceivedInterests.mockResolvedValue([]);
+    getSentInterests.mockResolvedValue([interest(5, '0', 9)]);
+    getShortlistCount.mockResolvedValue(0);
+    cancelInterest.mockResolvedValue(true);
+    const screen = await render(
+      <>
+        <ActivitiesScreen />
+        <InterestsScreen route={{ params: { direction: 'sent' } }} />
+      </>,
+    );
+    expect(screen.find('button', 'Interests Sent, 1')).toHaveLength(1);
+    // Both read the same list: it was fetched once.
+    expect(getSentInterests).toHaveBeenCalledTimes(1);
+
+    await screen.press('button', 'Cancel interest');
+    await screen.answer('Yes');
+    expect(screen.find('button', 'Interests Sent, 0')).toHaveLength(1);
   });
 
   test('a pending interest shows the paper plane, turned down when received', async () => {

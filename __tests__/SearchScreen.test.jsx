@@ -1,5 +1,6 @@
 import React from 'react';
-import { Alert, FlatList, ToastAndroid } from 'react-native';
+import { Alert, FlatList, RefreshControl, ToastAndroid } from 'react-native';
+import { QueryClientProvider } from '@tanstack/react-query';
 import ReactTestRenderer from 'react-test-renderer';
 import { profileList } from '../src/services/profileQueue';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -18,8 +19,9 @@ import {
 import { advancedSearch, quickSearch } from '../src/api/searchApi';
 import AppSelect from '../src/components/AppSelect';
 import AppTextInput from '../src/components/AppTextInput';
-import { subscribeMemberActed } from '../src/services/memberEvents';
+import { queryKeys } from '../src/query/keys';
 import SearchScreen from '../src/screens/search/SearchScreen';
+import createTestQueryClient from '../jest/queryClient';
 
 jest.mock('../src/api/searchApi', () => ({
   quickSearch: jest.fn(),
@@ -42,7 +44,7 @@ jest.mock('../src/api/optionsApi', () => ({
 // The tab header (AppHeader) reads the signed-in member.
 jest.mock('../src/context/AuthContext', () => ({
   useAuth: () => ({
-    user: { full_name: 'Me', profile_id: 'HR1' },
+    user: { id: 1, full_name: 'Me', profile_id: 'HR1' },
     signOut: jest.fn(),
   }),
 }));
@@ -100,13 +102,21 @@ afterEach(() => {
   mounted = null;
 });
 
-async function renderScreen() {
+// The last render's cache, and a relation stored in it.
+let lastClient;
+const relation = (otherId, kind) =>
+  lastClient.getQueryData(queryKeys.memberRelation(1, otherId, kind));
+
+async function renderScreen(client = createTestQueryClient()) {
+  lastClient = client;
   let renderer;
   await act(async () => {
     renderer = ReactTestRenderer.create(
-      <SafeAreaProvider>
-        <SearchScreen />
-      </SafeAreaProvider>,
+      <QueryClientProvider client={client}>
+        <SafeAreaProvider>
+          <SearchScreen />
+        </SafeAreaProvider>
+      </QueryClientProvider>,
     );
   });
   mounted = renderer;
@@ -361,6 +371,51 @@ test('loads the next page at the end of the results', async () => {
   expect(quickSearch).toHaveBeenCalledTimes(2);
 });
 
+test('each press of Search fetches afresh', async () => {
+  quickSearch
+    .mockResolvedValueOnce(page([member(1)]))
+    .mockResolvedValueOnce(page([member(2)]));
+  const screen = await renderScreen();
+
+  await screen.choose('Religion', 'Hindu');
+  await screen.press('button', 'Search profiles');
+  expect(screen.texts()).toContain('Member 1, 27');
+  await screen.press('button', 'Search profiles');
+  expect(quickSearch).toHaveBeenCalledTimes(2);
+  expect(screen.texts()).toContain('Member 2, 27');
+  expect(screen.texts()).not.toContain('Member 1, 27');
+});
+
+test('pull to refresh starts the results again from the first page', async () => {
+  quickSearch
+    .mockResolvedValueOnce(page([member(1)], 1, 2, 2))
+    .mockResolvedValueOnce(page([member(2)], 2, 2, 2))
+    .mockResolvedValueOnce(page([member(3)], 1, 2, 2));
+  const screen = await renderScreen();
+
+  await screen.choose('Religion', 'Hindu');
+  await screen.press('button', 'Search profiles');
+  await act(async () => screen.root.findByType(FlatList).props.onEndReached());
+  expect(screen.texts()).toContain('Member 2, 27');
+
+  await act(async () =>
+    screen.root.findByType(RefreshControl).props.onRefresh(),
+  );
+  expect(quickSearch).toHaveBeenCalledTimes(3);
+  expect(quickSearch).toHaveBeenLastCalledWith({ religion: 'Hindu' }, 1);
+  expect(screen.texts()).toContain('Member 3, 27');
+  expect(screen.texts()).not.toContain('Member 2, 27');
+});
+
+test('the filter lists load once and stay cached', async () => {
+  const client = createTestQueryClient();
+  await renderScreen(client);
+  act(() => mounted.unmount());
+  mounted = null;
+  await renderScreen(client);
+  expect(getRegistrationOptions).toHaveBeenCalledTimes(1);
+});
+
 test('shows the server message when a search fails', async () => {
   quickSearch.mockRejectedValue({
     message: 'Unable to reach the server.',
@@ -379,8 +434,6 @@ test('result buttons toggle and tell the Discover feed', async () => {
   addShortlist.mockResolvedValue({ shortlisted: true });
   cancelInterest.mockResolvedValue(true);
   removeShortlist.mockResolvedValue(false);
-  const events = [];
-  const unsubscribe = subscribeMemberActed(e => events.push(e));
   const screen = await renderScreen();
 
   await screen.choose('Religion', 'Hindu');
@@ -416,12 +469,9 @@ test('result buttons toggle and tell the Discover feed', async () => {
   expect(removeShortlist).toHaveBeenCalledWith(1);
   expect(screen.texts()).not.toContain('Shortlisted');
 
-  expect(events).toEqual([
-    { memberId: '1', acted: true },
-    { memberId: '1', acted: true },
-    { memberId: '1', acted: false },
-    { memberId: '1', acted: false },
-  ]);
+  // Stored where every screen reads it (Discover, the profile).
+  expect(relation(1, 'interest')).toEqual({ sent: false, interest: null });
+  expect(relation(1, 'shortlist')).toBe(false);
   // The card stays in the results.
   expect(screen.texts()).toContain('Member 1, 27');
 
@@ -433,7 +483,24 @@ test('result buttons toggle and tell the Discover feed', async () => {
   // The results are the Next button's list.
   expect(profileList('search').ids()).toEqual(['HR1']);
   expect(profileList('search').hasMore()).toBe(false);
-  unsubscribe();
+});
+
+test('a result shows what this session did on other screens', async () => {
+  quickSearch.mockResolvedValue(page([member(1), member(2)]));
+  const client = createTestQueryClient();
+  // An interest sent and a shortlist made earlier, e.g. on Discover.
+  client.setQueryData(queryKeys.memberRelation(1, 1, 'interest'), {
+    sent: true,
+    interest: { id: 4, status: '0' },
+  });
+  client.setQueryData(queryKeys.memberRelation(1, 2, 'shortlist'), true);
+  const screen = await renderScreen(client);
+
+  await screen.choose('Religion', 'Hindu');
+  await screen.press('button', 'Search profiles');
+  const text = screen.texts();
+  expect(text).toContain('Cancel Interest');
+  expect(text).toContain('Shortlisted');
 });
 
 test('a failed result action shows the message and keeps the button', async () => {

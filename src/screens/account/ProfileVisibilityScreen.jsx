@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -7,12 +7,15 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Circle, CircleCheck, Eye, EyeOff } from 'lucide-react-native';
 
 import { getProfileVisibility, setProfileHidden } from '../../api/accountApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
+import { useAuth } from '../../context/AuthContext';
+import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
+import { queryKeys } from '../../query/keys';
 import {
   colors,
   iconColor,
@@ -39,17 +42,26 @@ const OPTIONS = [
 ];
 
 // Profile Visibility: the old app's structure awaiting redesign. Loads
-// GET profile/visibility on focus (spinner, or the error with Retry), shows
+// GET profile/visibility as a cached query, refetched each time the screen
+// is shown again (spinner, or the error with Retry, until it first loads),
+// shows
 // the status (visibilityStatus) and two options; choosing the other one
 // asks first, then PUT profile/visibility and shows the API's message. A
 // failed save keeps the last state and shows its message. The profile does
 // not carry this setting, so the session's `user` is not touched.
 export default function ProfileVisibilityScreen() {
-  const [data, setData] = useState(null);
-  const [loadError, setLoadError] = useState('');
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const queryKey = queryKeys.profileVisibility(user?.id);
+  const visibilityQuery = useQuery({ queryKey, queryFn: getProfileVisibility });
+  const data = visibilityQuery.data ?? null;
+  const loadError = visibilityQuery.isError
+    ? visibilityQuery.error?.message || 'Unable to load your visibility.'
+    : '';
+  const load = () => visibilityQuery.refetch();
+  useRefetchOnFocus(load);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const version = useRef(0);
   const mounted = useRef(true);
 
   useEffect(() => {
@@ -59,30 +71,6 @@ export default function ProfileVisibilityScreen() {
     };
   }, []);
 
-  const load = useCallback(async () => {
-    const current = ++version.current;
-    setLoadError('');
-    try {
-      const result = await getProfileVisibility();
-      if (current === version.current) {
-        setData(result);
-      }
-    } catch (err) {
-      if (current === version.current) {
-        setLoadError(err?.message || 'Unable to load your visibility.');
-      }
-    }
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      load();
-      return () => {
-        version.current += 1;
-      };
-    }, [load]),
-  );
-
   const save = async hidden => {
     if (saving) {
       return;
@@ -90,14 +78,14 @@ export default function ProfileVisibilityScreen() {
     setSaving(true);
     setError('');
     // A load still running would overwrite the saved state.
-    version.current += 1;
+    queryClient.cancelQueries({ queryKey });
     try {
       const result = await setProfileHidden(hidden);
+      if (result.visibility) {
+        queryClient.setQueryData(queryKey, result.visibility);
+      }
       if (!mounted.current) {
         return;
-      }
-      if (result.visibility) {
-        setData(result.visibility);
       }
       Alert.alert(
         'Profile visibility updated',

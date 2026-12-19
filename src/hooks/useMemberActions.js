@@ -1,29 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, ToastAndroid } from 'react-native';
 
-import { addShortlist, sendInterest } from '../api/discoverApi';
-import { cancelInterest, removeShortlist } from '../api/memberApi';
 import {
   SHORTLIST_ADDED_MESSAGE,
   interestAction,
   memberActionState,
 } from '../components/home/memberActions';
+import { useRelationActions, useRelationOverrides } from '../query/relations';
 import { memberKey } from '../screens/home/discoverFeed';
-import { notifyMemberActed } from '../services/memberEvents';
 
 // Send Interest / Cancel Interest and Shortlist / Remove on member cards
-// that stay on screen (Search results, the Activities lists). Keeps this
-// session's changes over the API's state (memberActionState), one action
-// at a time, and tells other screens through memberEvents. Cancelling an
-// interest asks first; removing from the shortlist asks first only with
-// `confirmRemove`. `onShortlistRemoved(member)` runs after a removal.
-// Returns {stateFor(member), toggleInterest(member),
-// toggleShortlist(member), busyMember, reset()}.
+// that stay on screen (Search results, the Activities lists), one action at
+// a time, through the relation mutations (query/relations.js). A card's
+// state is the API's fields with the cached relations over them
+// (memberActionState), so a change made on any screen shows here too.
+// Cancelling an interest asks first; removing from the shortlist asks first
+// only with `confirmRemove`. `onShortlistRemoved(member)` runs after a
+// removal. Returns {stateFor(member), toggleInterest(member),
+// toggleShortlist(member), busyMember}.
 export default function useMemberActions({
   confirmRemove = false,
   onShortlistRemoved,
 } = {}) {
-  const [overrides, setOverrides] = useState({});
+  const overrideFor = useRelationOverrides();
+  const actions = useRelationActions();
   const [busyMember, setBusyMember] = useState(null);
   // Synchronous lock so a double tap cannot start two actions.
   const busyRef = useRef(false);
@@ -37,15 +37,9 @@ export default function useMemberActions({
   }, []);
 
   const stateFor = useCallback(
-    member => memberActionState(member, overrides[memberKey(member)]),
-    [overrides],
+    member => memberActionState(member, overrideFor(member)),
+    [overrideFor],
   );
-
-  const setOverride = (key, patch) =>
-    setOverrides(previous => ({
-      ...previous,
-      [key]: { ...previous[key], ...patch },
-    }));
 
   const run = async (member, work, failureTitle) => {
     const id = Number(member?.id);
@@ -56,7 +50,7 @@ export default function useMemberActions({
     busyRef.current = true;
     setBusyMember(key);
     try {
-      await work(id, key);
+      await work(id);
     } catch (err) {
       if (alive.current) {
         Alert.alert(failureTitle, err?.message || 'Please try again.');
@@ -75,21 +69,7 @@ export default function useMemberActions({
     if (action === 'send') {
       run(
         member,
-        async (id, key) => {
-          const data = await sendInterest(id);
-          if (data?.sent !== true) {
-            throw new Error(
-              'The interest was not confirmed. Please try again.',
-            );
-          }
-          notifyMemberActed(id, true);
-          if (alive.current) {
-            setOverride(key, {
-              interestStatus: String(data.status ?? '0'),
-              interestId: data.id ?? null,
-            });
-          }
-        },
+        id => actions.sendInterest(id),
         'Unable to send interest',
       );
     } else if (action === 'cancel' && state.interestId) {
@@ -104,18 +84,11 @@ export default function useMemberActions({
             onPress: () =>
               run(
                 member,
-                async (id, key) => {
-                  if (!(await cancelInterest(state.interestId))) {
-                    throw new Error('The cancellation was not confirmed.');
-                  }
-                  notifyMemberActed(id, false);
-                  if (alive.current) {
-                    setOverride(key, {
-                      interestStatus: null,
-                      interestId: null,
-                    });
-                  }
-                },
+                id =>
+                  actions.cancelInterest({
+                    otherId: id,
+                    interestId: state.interestId,
+                  }),
                 'Unable to cancel interest',
               ),
           },
@@ -127,13 +100,9 @@ export default function useMemberActions({
   const remove = member =>
     run(
       member,
-      async (id, key) => {
-        if (await removeShortlist(id)) {
-          throw new Error('The removal was not confirmed.');
-        }
-        notifyMemberActed(id, false);
+      async id => {
+        await actions.removeShortlist(id);
         if (alive.current) {
-          setOverride(key, { shortlisted: false });
           onShortlistRemoved?.(member);
         }
       },
@@ -144,17 +113,8 @@ export default function useMemberActions({
     if (!stateFor(member).shortlisted) {
       run(
         member,
-        async (id, key) => {
-          const data = await addShortlist(id);
-          if (data?.shortlisted !== true) {
-            throw new Error(
-              'The shortlist was not confirmed. Please try again.',
-            );
-          }
-          notifyMemberActed(id, true);
-          if (alive.current) {
-            setOverride(key, { shortlisted: true });
-          }
+        async id => {
+          await actions.addShortlist(id);
           ToastAndroid.show(SHORTLIST_ADDED_MESSAGE, ToastAndroid.LONG);
         },
         'Unable to shortlist',
@@ -177,9 +137,5 @@ export default function useMemberActions({
     }
   };
 
-  // Drops this session's changes: call when the list reloads, as the API's
-  // state is then the newer one.
-  const reset = useCallback(() => setOverrides({}), []);
-
-  return { stateFor, toggleInterest, toggleShortlist, busyMember, reset };
+  return { stateFor, toggleInterest, toggleShortlist, busyMember };
 }

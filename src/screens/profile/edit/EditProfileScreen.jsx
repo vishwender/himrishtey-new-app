@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Pressable,
   RefreshControl,
@@ -7,7 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import {
   CalendarDays,
   GraduationCap,
@@ -19,7 +19,6 @@ import {
   Users,
 } from 'lucide-react-native';
 
-import { getCurrentMember } from '../../../api/authApi';
 import Screen from '../../../components/Screen';
 import AccountRow, {
   ROW_OPEN_DELAY,
@@ -27,6 +26,8 @@ import AccountRow, {
 
 export { ROW_OPEN_DELAY };
 import { useAuth } from '../../../context/AuthContext';
+import useRefetchOnFocus from '../../../hooks/useRefetchOnFocus';
+import useCurrentMember from '../../../query/useCurrentMember';
 import { colors, radius, shadows, spacing, typography } from '../../../theme';
 import {
   EDIT_SECTIONS,
@@ -51,50 +52,33 @@ const ICONS = {
 // API's profile_completion_sections), and under it the empty fields that do
 // not count (optionalByForm), as "Optional: …"; fields no form here edits
 // are listed below the rows as "Also needed: …". Each form saves on its
-// own. The profile is read with getCurrentMember on focus (read only, never
-// refreshUser), so the notes update after a form saves; the session's
+// own. The profile is the shared useCurrentMember query, reread each time the
+// hub is shown again (read only, never refreshUser) and updated by each
+// form's save, so the notes update after a save; the session's
 // `user` is shown until then.
 export default function EditProfileScreen() {
   const { user } = useAuth();
   const navigation = useNavigation();
-  const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const version = useRef(0);
-  const memberId = user?.id;
+  const [refreshing, setRefreshing] = useState(false);
+  // The shared profile query: refetched each time the screen is shown
+  // again; a form's save puts its result there (useStoreMember).
+  const profileQuery = useCurrentMember();
+  const profile = profileQuery.data ?? null;
+  const loading = profileQuery.isFetching;
+  const error = profileQuery.isError
+    ? profileQuery.error?.message || 'Unable to refresh your profile.'
+    : '';
+  const load = () => profileQuery.refetch();
+  useRefetchOnFocus(load);
 
-  const load = useCallback(async () => {
-    const current = ++version.current;
-    setLoading(true);
-    setError('');
+  const refresh = async () => {
+    setRefreshing(true);
     try {
-      const member = await getCurrentMember();
-      if (current !== version.current) {
-        return;
-      }
-      if (String(member?.id) !== String(memberId)) {
-        throw new Error('');
-      }
-      setProfile(member);
-    } catch (err) {
-      if (current === version.current) {
-        setError(err?.message || 'Unable to refresh your profile.');
-      }
+      await load();
     } finally {
-      if (current === version.current) {
-        setLoading(false);
-      }
+      setRefreshing(false);
     }
-  }, [memberId]);
-
-  useFocusEffect(
-    useCallback(() => {
-      load();
-      return () => {
-        version.current += 1;
-      };
-    }, [load]),
-  );
+  };
 
   const missing = missingByForm(profile || user);
   const optional = optionalByForm(profile || user);
@@ -105,8 +89,8 @@ export default function EditProfileScreen() {
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
-            refreshing={loading}
-            onRefresh={load}
+            refreshing={refreshing}
+            onRefresh={refresh}
             colors={[colors.primary]}
           />
         }

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -10,15 +10,13 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
-import { getCurrentMember } from '../../../api/authApi';
-import { getRegistrationOptions } from '../../../api/optionsApi';
 import { updateReligionProfile } from '../../../api/profileApi';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
 import Screen from '../../../components/Screen';
 import { cardStyle } from '../../../components/profile/ProfileSectionCard';
-import { useAuth } from '../../../context/AuthContext';
+import { useStoreMember } from '../../../query/useCurrentMember';
 import { colors, spacing, typography } from '../../../theme';
 import {
   casteChoices,
@@ -29,9 +27,10 @@ import {
   withReligion,
 } from './editProfileForm';
 import SaveChangesButton from './SaveChangesButton';
+import useEditProfileLoad from './useEditProfileLoad';
 
 // Religion & Community: the old app's form awaiting redesign. Loads the
-// profile (getCurrentMember, read only) and the option lists
+// profile (useEditProfileLoad: the shared profile, read only) and the option lists
 // (options/registration) together, with one Retry if either fails.
 // Religion, mother tongue, caste (for the chosen religion, as in sign-up)
 // and manglik come from the API's lists; sub-caste and gotra are text.
@@ -39,49 +38,33 @@ import SaveChangesButton from './SaveChangesButton';
 // what changed (religionPayload) to PUT profile/religion, shows the API's
 // message and goes back; with no changes it says so.
 export default function EditReligionScreen() {
-  const { user, updateUser } = useAuth();
+  const storeMember = useStoreMember();
   const navigation = useNavigation();
   const [original, setOriginal] = useState(null);
   const [form, setForm] = useState(null);
   const [options, setOptions] = useState(null);
-  const [loadError, setLoadError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const mounted = useRef(true);
-  const memberId = user?.id;
 
-  const load = useCallback(async () => {
-    setLoadError('');
-    try {
-      const [member, lists] = await Promise.all([
-        getCurrentMember(),
-        getRegistrationOptions(),
-      ]);
-      if (!mounted.current) {
-        return;
-      }
-      if (String(member?.id) !== String(memberId)) {
-        throw new Error('');
-      }
+  // The profile (and lists), read afresh unless just read; once.
+  const { loadError, retry: load } = useEditProfileLoad(
+    (member, lists) => {
       const values = religionForm(member);
       setOriginal(values);
       setForm(values);
       setOptions(lists || {});
-    } catch (err) {
-      if (mounted.current) {
-        setLoadError(err?.message || 'Unable to load your details.');
-      }
-    }
-  }, [memberId]);
+    },
+    { withOptions: true, fallback: 'Unable to load your details.' },
+  );
 
   useEffect(() => {
     mounted.current = true;
-    load();
     return () => {
       mounted.current = false;
     };
-  }, [load]);
+  }, []);
 
   const clear = (...keys) =>
     setFieldErrors(current => {
@@ -111,7 +94,7 @@ export default function EditReligionScreen() {
     try {
       const result = await updateReligionProfile(payload);
       // Even if this screen has closed: the save happened.
-      updateUser(result.member);
+      storeMember(result.member);
       if (!mounted.current) {
         return;
       }

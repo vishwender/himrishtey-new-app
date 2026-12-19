@@ -28,7 +28,9 @@ afterEach(() => {
 
 async function render(props) {
   await act(async () => {
-    const element = <RoundButton label="Like profile" icon={Heart} {...props} />;
+    const element = (
+      <RoundButton label="Like profile" icon={Heart} {...props} />
+    );
     if (r) {
       r.update(element);
     } else {
@@ -37,7 +39,9 @@ async function render(props) {
   });
 }
 const button = () =>
-  r.root.find(n => n.props.accessibilityLabel === 'Like profile' && n.props.onPress);
+  r.root.find(
+    n => n.props.accessibilityLabel === 'Like profile' && n.props.onPress,
+  );
 const spinners = () => r.root.findAllByType(ActivityIndicator);
 
 test('plays its animation on tap and shows the spinner only after it', async () => {

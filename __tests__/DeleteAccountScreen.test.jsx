@@ -2,6 +2,9 @@ import React from 'react';
 import { Alert } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { QueryClientProvider } from '@tanstack/react-query';
+
+import createTestQueryClient from '../jest/queryClient';
 
 import {
   getDeletionRequests,
@@ -14,6 +17,9 @@ jest.mock('../src/api/accountApi', () => ({
   requestAccountDeletion: jest.fn(),
 }));
 
+jest.mock('../src/context/AuthContext', () => ({
+  useAuth: () => ({ user: { id: 1, profile_id: 'HR1' } }),
+}));
 jest.mock('@react-navigation/native', () => {
   const { useEffect } = require('react');
   return {
@@ -39,9 +45,12 @@ async function render() {
   let renderer;
   await act(async () => {
     renderer = ReactTestRenderer.create(
-      <SafeAreaProvider>
-        <DeleteAccountScreen />
-      </SafeAreaProvider>,
+      // A fresh cache per test (see ActivitiesScreens.test.jsx).
+      <QueryClientProvider client={createTestQueryClient()}>
+        <SafeAreaProvider>
+          <DeleteAccountScreen />
+        </SafeAreaProvider>
+      </QueryClientProvider>,
     );
   });
   mounted = renderer;
@@ -66,7 +75,8 @@ async function render() {
         typeof n.props.onPress === 'function' &&
         n.findAll(
           t =>
-            t.type === 'Text' && t.props.children === 'Request Account Deletion',
+            t.type === 'Text' &&
+            t.props.children === 'Request Account Deletion',
         ).length,
     );
   const checkbox = () =>
@@ -145,7 +155,12 @@ test('Other sends the typed details', async () => {
 
 test('a pending request shows instead of the form', async () => {
   getDeletionRequests.mockResolvedValue([
-    { id: 8, status: 0, date: '2026-12-01 09:30:00', reason: 'Found a partner' },
+    {
+      id: 8,
+      status: 0,
+      date: '2026-12-01 09:30:00',
+      reason: 'Found a partner',
+    },
     { id: 2, status: 2, date: '2026-01-01 09:30:00', reason: null },
   ]);
   const screen = await render();

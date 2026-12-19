@@ -70,7 +70,9 @@ test('popIn springs the icon in once, and only when asked for', async () => {
   expect(spring).not.toHaveBeenCalled();
   await act(async () => r.update(<SectionTitle title="Location" popIn={80} />));
   expect(spring).toHaveBeenCalledTimes(1);
-  await act(async () => r.update(<SectionTitle title="Location" popIn={160} />));
+  await act(async () =>
+    r.update(<SectionTitle title="Location" popIn={160} />),
+  );
   expect(spring).toHaveBeenCalledTimes(1);
   act(() => r.unmount());
   jest.restoreAllMocks();

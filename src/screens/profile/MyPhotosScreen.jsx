@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -12,10 +12,9 @@ import {
   ToastAndroid,
   View,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, EyeOff, ImagePlus, Trash2 } from 'lucide-react-native';
 
-import { getCurrentMember } from '../../api/authApi';
 import {
   deleteGalleryPhoto,
   getGalleryPhotos,
@@ -27,6 +26,9 @@ import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
 import { memberPhotoUrl } from '../../config/images';
 import { useAuth } from '../../context/AuthContext';
+import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
+import { queryKeys } from '../../query/keys';
+import useCurrentMember, { useStoreMember } from '../../query/useCurrentMember';
 import { pickSquarePhoto } from '../../services/photoPicker';
 import {
   colors,
@@ -49,25 +51,43 @@ import MemberPlaceholder from '../../components/MemberPlaceholder';
 // profile photo and up to 5 gallery photos. Photos are picked from the
 // gallery or taken with the camera and cropped square (pickSquarePhoto),
 // then uploaded; every new photo shows "Awaiting approval" until an admin
-// approves it, and other members see it only then. The profile is read with
-// getCurrentMember on focus (read only); after a new main photo it is read
-// again and passed to updateUser so the header shows it. Gallery photos
-// load on focus and on pull to refresh; a failed load keeps the last list
-// with Retry. Uploading writes to the live database and files.
+// approves it, and other members see it only then. The profile is the
+// shared useCurrentMember query and the gallery a cached query, both
+// refetched each time the screen is shown again and on pull to refresh; a
+// failed gallery load keeps the last list with Retry. After a new main
+// photo the profile is read again and stored with useStoreMember (the
+// session and the shared query), so the header and My Profile show it. Uploading writes to the live database and files.
 export default function MyPhotosScreen() {
-  const { user, updateUser } = useAuth();
+  const { user } = useAuth();
   const memberId = user?.id;
-  const [profile, setProfile] = useState(null);
-  const [photos, setPhotos] = useState([]);
-  const [maxPhotos, setMaxPhotos] = useState(5);
-  const [galleryLoaded, setGalleryLoaded] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [galleryError, setGalleryError] = useState('');
+  const storeMember = useStoreMember();
+  const queryClient = useQueryClient();
+  const galleryKey = queryKeys.galleryPhotos(memberId);
+  const profileQuery = useCurrentMember();
+  const galleryQuery = useQuery({
+    queryKey: galleryKey,
+    queryFn: getGalleryPhotos,
+  });
+  const profile = profileQuery.data ?? null;
+  const photos = galleryQuery.data?.photos ?? [];
+  const maxPhotos = galleryQuery.data?.maxPhotos ?? 5;
+  const galleryLoaded = galleryQuery.data !== undefined;
+  const loading = profileQuery.isFetching || galleryQuery.isFetching;
+  const galleryError = galleryQuery.isError
+    ? galleryQuery.error?.message || 'Unable to load your photos.'
+    : '';
+  const [refreshing, setRefreshing] = useState(false);
+  // Changes the cached gallery list (an upload or a delete).
+  const setPhotos = change => {
+    queryClient.cancelQueries({ queryKey: galleryKey });
+    queryClient.setQueryData(galleryKey, data =>
+      data ? { ...data, photos: change(data.photos) } : data,
+    );
+  };
   const [mainBusy, setMainBusy] = useState(false);
   const [addingGallery, setAddingGallery] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [blurSaving, setBlurSaving] = useState(false);
-  const version = useRef(0);
   const mounted = useRef(true);
   const picking = useRef(false);
 
@@ -78,41 +98,18 @@ export default function MyPhotosScreen() {
     };
   }, []);
 
-  const load = useCallback(async () => {
-    const current = ++version.current;
-    setLoading(true);
-    setGalleryError('');
-    const [member, gallery] = await Promise.allSettled([
-      getCurrentMember(),
-      getGalleryPhotos(),
-    ]);
-    if (current !== version.current) {
-      return;
-    }
-    if (
-      member.status === 'fulfilled' &&
-      String(member.value?.id) === String(memberId)
-    ) {
-      setProfile(member.value);
-    }
-    if (gallery.status === 'fulfilled') {
-      setPhotos(gallery.value.photos);
-      setMaxPhotos(gallery.value.maxPhotos);
-      setGalleryLoaded(true);
-    } else {
-      setGalleryError(gallery.reason?.message || 'Unable to load your photos.');
-    }
-    setLoading(false);
-  }, [memberId]);
+  const load = () =>
+    Promise.all([profileQuery.refetch(), galleryQuery.refetch()]);
+  useRefetchOnFocus(load);
 
-  useFocusEffect(
-    useCallback(() => {
-      load();
-      return () => {
-        version.current += 1;
-      };
-    }, [load]),
-  );
+  const refresh = async () => {
+    setRefreshing(true);
+    try {
+      await load();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   // Asks for the camera or gallery, then picks and crops. Resolves to the
   // photo, or null when cancelled (a picker error is shown here).
@@ -158,14 +155,9 @@ export default function MyPhotosScreen() {
       const result = await uploadMainPhoto(photo);
       // The new photo is saved: read the profile so the header and this
       // screen show it (a failed read leaves the old one until next focus).
-      try {
-        const member = await getCurrentMember();
-        updateUser(member);
-        if (mounted.current && String(member?.id) === String(memberId)) {
-          setProfile(member);
-        }
-      } catch (err) {
-        // Shown on the next focus.
+      const reread = await profileQuery.refetch();
+      if (reread.isSuccess) {
+        storeMember(reread.data);
       }
       if (mounted.current) {
         Alert.alert('Photo uploaded', result.message);
@@ -195,11 +187,12 @@ export default function MyPhotosScreen() {
     setAddingGallery(true);
     try {
       const result = await uploadGalleryPhoto(photo);
-      if (!mounted.current) {
-        return;
-      }
+      // Kept even if the screen has closed: the upload happened.
       if (result.photo) {
         setPhotos(current => [...current, result.photo]);
+      }
+      if (!mounted.current) {
+        return;
       }
       Alert.alert('Photo uploaded', result.message);
     } catch (err) {
@@ -232,9 +225,7 @@ export default function MyPhotosScreen() {
           setDeletingId(photo.id);
           try {
             await deleteGalleryPhoto(photo.id);
-            if (mounted.current) {
-              setPhotos(current => current.filter(p => p.id !== photo.id));
-            }
+            setPhotos(current => current.filter(p => p.id !== photo.id));
           } catch (err) {
             if (mounted.current) {
               Alert.alert(
@@ -264,12 +255,10 @@ export default function MyPhotosScreen() {
     setBlurSaving(true);
     try {
       const result = await setPhotoBlur(value);
+      storeMember({ ...member, photo_blurred: result.photoBlurred });
       if (!mounted.current) {
         return;
       }
-      const updated = { ...member, photo_blurred: result.photoBlurred };
-      setProfile(updated);
-      updateUser(updated);
       ToastAndroid.show(result.message, ToastAndroid.SHORT);
     } catch (err) {
       if (mounted.current) {
@@ -294,8 +283,8 @@ export default function MyPhotosScreen() {
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
-            refreshing={loading && galleryLoaded}
-            onRefresh={load}
+            refreshing={refreshing}
+            onRefresh={refresh}
             colors={[colors.primary]}
           />
         }

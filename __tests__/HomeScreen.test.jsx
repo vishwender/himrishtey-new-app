@@ -11,8 +11,10 @@ import {
 } from '../src/api/discoverApi';
 import { cancelInterest, removeShortlist } from '../src/api/memberApi';
 import { TAP_ANIMATION_TIME } from '../src/components/tapMotion';
+import { QueryClientProvider } from '@tanstack/react-query';
+import createTestQueryClient from '../jest/queryClient';
 import HomeScreen from '../src/screens/home/HomeScreen';
-import { notifyMemberActed } from '../src/services/memberEvents';
+import { queryKeys } from '../src/query/keys';
 
 jest.mock('../src/api/discoverApi', () => ({
   getDiscoverProfiles: jest.fn(),
@@ -32,7 +34,7 @@ jest.mock('@react-navigation/native', () => ({
 const mockSignOut = jest.fn();
 jest.mock('../src/context/AuthContext', () => ({
   useAuth: () => ({
-    user: { full_name: 'Me', profile_id: 'HR1', plan_id: '0' },
+    user: { id: 100, full_name: 'Me', profile_id: 'HR1', plan_id: '0' },
     signOut: mockSignOut,
   }),
 }));
@@ -64,13 +66,25 @@ afterEach(() => {
   mounted = null;
 });
 
+// The last render's cache; `storeRelation` acts like the member profile's
+// mutations, which store the change there.
+let client;
+const storeRelation = (otherId, kind, value) =>
+  act(async () =>
+    client.setQueryData(queryKeys.memberRelation(100, otherId, kind), value),
+  );
+
 async function renderScreen() {
   let renderer;
+  // A fresh cache per test (see ActivitiesScreens.test.jsx).
+  client = createTestQueryClient();
   await act(async () => {
     renderer = ReactTestRenderer.create(
-      <SafeAreaProvider>
-        <HomeScreen />
-      </SafeAreaProvider>,
+      <QueryClientProvider client={client}>
+        <SafeAreaProvider>
+          <HomeScreen />
+        </SafeAreaProvider>
+      </QueryClientProvider>,
     );
   });
   mounted = renderer;
@@ -261,7 +275,9 @@ test('shortlisting removes the member and offers Undo', async () => {
   expect(addShortlist).toHaveBeenCalledWith(1);
   expect(Alert.alert).not.toHaveBeenCalled();
   expect(screen.texts()).toContain('No profiles found');
-  expect(screen.texts()).toContain('Profile added to your Shortlisted profiles in Activities.');
+  expect(screen.texts()).toContain(
+    'Profile added to your Shortlisted profiles in Activities.',
+  );
 });
 
 test('Undo after an interest cancels it and puts the card back in place', async () => {
@@ -339,9 +355,13 @@ test('the Undo bar goes after a few seconds', async () => {
     const screen = await renderScreen();
 
     await screen.press('button', 'Shortlist');
-    expect(screen.texts()).toContain('Profile added to your Shortlisted profiles in Activities.');
+    expect(screen.texts()).toContain(
+      'Profile added to your Shortlisted profiles in Activities.',
+    );
     await act(async () => jest.advanceTimersByTime(6000));
-    expect(screen.texts()).not.toContain('Profile added to your Shortlisted profiles in Activities.');
+    expect(screen.texts()).not.toContain(
+      'Profile added to your Shortlisted profiles in Activities.',
+    );
   } finally {
     jest.useRealTimers();
   }
@@ -386,7 +406,48 @@ test('an action on the profile view removes the card', async () => {
   });
   const screen = await renderScreen();
 
-  await act(async () => notifyMemberActed(1, true));
+  await storeRelation(1, 'shortlist', true);
   expect(screen.texts()).not.toContain('Member 1');
   expect(screen.texts()).toContain('Member 2');
+});
+
+test('an interest cancelled on the profile view brings the card back', async () => {
+  getDiscoverProfiles.mockResolvedValue({
+    profiles: [member(1), member(2)],
+    nextCursor: null,
+  });
+  const screen = await renderScreen();
+
+  await storeRelation(1, 'interest', {
+    sent: true,
+    interest: { id: 3, status: '0' },
+  });
+  expect(screen.texts()).not.toContain('Member 1');
+  await storeRelation(1, 'interest', { sent: false, interest: null });
+  const text = screen.texts();
+  expect(text.indexOf('Member 1')).toBeLessThan(text.indexOf('Member 2'));
+});
+
+test('pull to refresh starts the tab again from its first page', async () => {
+  getDiscoverProfiles
+    .mockResolvedValueOnce({ profiles: [member(1)], nextCursor: 'c2' })
+    .mockResolvedValueOnce({ profiles: [member(2)], nextCursor: 'c3' });
+  const screen = await renderScreen();
+  await act(async () => {
+    screen.list().props.onScrollBeginDrag();
+    screen.list().props.onEndReached();
+  });
+  expect(screen.texts()).toContain('Member 2');
+
+  getDiscoverProfiles.mockClear();
+  getDiscoverProfiles.mockResolvedValueOnce({
+    profiles: [member(3)],
+    nextCursor: 'c2',
+  });
+  await act(async () => screen.list().props.refreshControl.props.onRefresh());
+  expect(getDiscoverProfiles.mock.calls.map(call => call[0].cursor)).toEqual([
+    null,
+  ]);
+  expect(screen.texts()).toContain('Member 3');
+  expect(screen.texts()).not.toContain('Member 2');
 });

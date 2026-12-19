@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Alert,
   Image,
@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import {
   BadgeCheck,
   Camera,
@@ -28,8 +28,9 @@ import {
   Wallet,
 } from 'lucide-react-native';
 
-import { getCurrentMember } from '../../api/authApi';
 import AppButton from '../../components/AppButton';
+import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
+import useCurrentMember from '../../query/useCurrentMember';
 import AnimatedPercent from '../../components/AnimatedPercent';
 import AppHeader from '../../components/AppHeader';
 import Screen from '../../components/Screen';
@@ -100,57 +101,37 @@ function ManagerAction({ icon: Icon, label, url }) {
 // Account tab ("My Account"): the old app's structure awaiting redesign.
 // Profile card (photo, name, profile ID, location, completion, View My
 // Profile → MyProfile), relationship manager, and link sections (ACCOUNT_SECTIONS; rows
-// whose screen is not built yet show "Coming soon"), with Log out. On focus
-// and pull to refresh it reads the profile with getCurrentMember (read only:
-// it never replaces the session's `user`, which is shown until then); a
-// failed read keeps the last details and offers Retry. Each time the tab is
+// whose screen is not built yet show "Coming soon"), with Log out. The
+// profile is the shared useCurrentMember query (read only: it never replaces
+// the session's `user`, which is shown until it loads), refetched each time
+// the tab is shown again and on pull to refresh; a failed read keeps the
+// last details and offers Retry. Each time the tab is
 // shown, the completion bar fills from empty while its percentage counts up
 // (useCountUp).
 export default function AccountScreen() {
   const { user, signOut } = useAuth();
   const navigation = useNavigation();
-  const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
-  // Bumped on every focus, so the completion animation plays again.
+  // Bumped on every showing, so the completion animation plays again.
   const [shownCount, setShownCount] = useState(0);
-  const version = useRef(0);
-  const memberId = user?.id;
+  const profileQuery = useCurrentMember();
+  const profile = profileQuery.data ?? null;
+  const loading = profileQuery.isFetching;
+  const error = profileQuery.isError
+    ? profileQuery.error?.message || 'Unable to refresh your profile.'
+    : '';
+  const load = () => profileQuery.refetch();
+  useRefetchOnFocus(load, () => setShownCount(count => count + 1));
 
-  const load = useCallback(async () => {
-    const current = ++version.current;
-    setLoading(true);
-    setError('');
+  const refresh = async () => {
+    setRefreshing(true);
     try {
-      const member = await getCurrentMember();
-      if (current !== version.current) {
-        return;
-      }
-      if (String(member?.id) !== String(memberId)) {
-        throw new Error('');
-      }
-      setProfile(member);
-    } catch (err) {
-      if (current === version.current) {
-        setError(err?.message || 'Unable to refresh your profile.');
-      }
+      await load();
     } finally {
-      if (current === version.current) {
-        setLoading(false);
-      }
+      setRefreshing(false);
     }
-  }, [memberId]);
-
-  useFocusEffect(
-    useCallback(() => {
-      setShownCount(count => count + 1);
-      load();
-      return () => {
-        version.current += 1;
-      };
-    }, [load]),
-  );
+  };
 
   const confirmLogout = () => {
     Alert.alert('Log out', 'Are you sure you want to log out?', [
@@ -188,8 +169,8 @@ export default function AccountScreen() {
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
-            refreshing={loading}
-            onRefresh={load}
+            refreshing={refreshing}
+            onRefresh={refresh}
             colors={[colors.primary]}
           />
         }
