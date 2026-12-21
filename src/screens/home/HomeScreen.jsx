@@ -43,8 +43,9 @@ import {
   visibleProfiles,
 } from './discoverFeed';
 
-const LIST_TOP = spacing.md;
-const CARD_GAP = spacing.lg;
+// The space below each card. The space above is the list's margin, not part of
+// what scrolls, so nothing of the previous card (nor its shadow) shows there.
+const CARD_GAP = spacing.sm;
 // How long the Undo bar stays after an action.
 const UNDO_MS = 6000;
 
@@ -280,7 +281,7 @@ export default function HomeScreen() {
   const loadError = feed.isError
     ? feed.error?.message || 'Unable to load profiles.'
     : '';
-  const cardHeight = listHeight ? listHeight - LIST_TOP - CARD_GAP : null;
+  const cardHeight = listHeight ? listHeight - CARD_GAP : null;
 
   const renderEmpty = () => {
     if (feed.isPending && !feed.isError) {
@@ -368,6 +369,7 @@ export default function HomeScreen() {
           {tab.id === 'nearby' ? nearbySubtitle(user) : tab.subtitle}
         </Text>
       </View>
+      <View style={styles.titleLine} />
       {/* The feed and, over its top, the Undo bar (clear of the buttons). */}
       <View style={styles.feed}>
         <FlatList
@@ -378,15 +380,18 @@ export default function HomeScreen() {
           data={profiles}
           keyExtractor={(item, index) => memberKey(item) || String(index)}
           renderItem={({ item }) => (
-            <MemberCard
-              member={item}
-              tabId={selectedTab}
-              height={cardHeight}
-              busy={busyMember !== null}
-              onViewProfile={() => openMember(item)}
-              onInterest={() => handleInterest(item)}
-              onShortlist={() => handleShortlist(item)}
-            />
+            // One scroll step tall, whatever margin the card has.
+            <View style={cardHeight ? { height: cardHeight + CARD_GAP } : null}>
+              <MemberCard
+                member={item}
+                tabId={selectedTab}
+                height={cardHeight}
+                busy={busyMember !== null}
+                onViewProfile={() => openMember(item)}
+                onInterest={() => handleInterest(item)}
+                onShortlist={() => handleShortlist(item)}
+              />
+            </View>
           )}
           snapToInterval={cardHeight ? cardHeight + CARD_GAP : undefined}
           snapToAlignment="start"
@@ -452,8 +457,15 @@ const styles = StyleSheet.create({
   // The tab's heading: a crimson accent, the title and how the list is made.
   sectionHeader: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    paddingTop: spacing.lg,
     gap: spacing.xs,
+  },
+  // Between the title and the cards, as wide as a card.
+  titleLine: {
+    height: StyleSheet.hairlineWidth,
+    marginTop: spacing.sm + 2,
+    marginHorizontal: spacing.md,
+    backgroundColor: colors.divider,
   },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   accent: {
@@ -469,9 +481,8 @@ const styles = StyleSheet.create({
     // Lines up with the title, past the accent and its gap.
     marginLeft: 4 + spacing.sm,
   },
-  list: { flex: 1 },
+  list: { flex: 1, marginTop: spacing.sm + 2 },
   listContent: {
-    paddingTop: LIST_TOP,
     paddingHorizontal: spacing.md,
     flexGrow: 1,
   },

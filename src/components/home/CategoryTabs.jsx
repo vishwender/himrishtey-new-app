@@ -6,9 +6,17 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  View,
+  useWindowDimensions,
 } from 'react-native';
 import { BadgeCheck, Clock, MapPin, Sparkles } from 'lucide-react-native';
-import { Circle } from 'react-native-svg';
+import Svg, {
+  Circle,
+  Defs,
+  LinearGradient,
+  Rect,
+  Stop,
+} from 'react-native-svg';
 
 import useReduceMotion from '../../hooks/useReduceMotion';
 import { colors, radius, spacing, typography } from '../../theme';
@@ -19,6 +27,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const ICON_SIZE = 16;
 // The pills are 36 dp tall; this makes their touch area 48 dp.
 const HIT_SLOP = { top: 6, bottom: 6 };
+const SHADOW_HEIGHT = 6;
 
 // Each tab's icon. `solid` ones are filled and come after the label.
 const ICONS = {
@@ -162,36 +171,66 @@ function CategoryTab({ tab, active, onSelect, reduceMotion }) {
 // tabs: [{id, short}], selected: id, onSelect(id).
 export default function CategoryTabs({ tabs, selected, onSelect }) {
   const reduceMotion = useReduceMotion();
+  const { width } = useWindowDimensions();
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={styles.scroll}
-      contentContainerStyle={styles.row}
-      accessibilityRole="tablist"
-    >
-      {tabs.map(tab => (
-        <CategoryTab
-          key={tab.id}
-          tab={tab}
-          active={tab.id === selected}
-          onSelect={onSelect}
-          reduceMotion={reduceMotion}
-        />
-      ))}
-    </ScrollView>
+    <View style={styles.bar}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.scroll}
+        contentContainerStyle={styles.row}
+        accessibilityRole="tablist"
+      >
+        {tabs.map(tab => (
+          <CategoryTab
+            key={tab.id}
+            tab={tab}
+            active={tab.id === selected}
+            onSelect={onSelect}
+            reduceMotion={reduceMotion}
+          />
+        ))}
+      </ScrollView>
+      <View style={styles.line} />
+      {/* A slight shadow below the line. Not an elevation shadow: Android
+          also draws that above the bar, over the banner's fade. */}
+      <Svg
+        style={styles.shadow}
+        width={Math.ceil(width) + 1}
+        height={SHADOW_HEIGHT}
+        pointerEvents="none"
+      >
+        <Defs>
+          <LinearGradient id="tabsShadow" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={colors.photoShade} stopOpacity="0.09" />
+            <Stop
+              offset="0.4"
+              stopColor={colors.photoShade}
+              stopOpacity="0.03"
+            />
+            <Stop offset="1" stopColor={colors.photoShade} stopOpacity="0" />
+          </LinearGradient>
+        </Defs>
+        <Rect width="100%" height="100%" fill="url(#tabsShadow)" />
+      </Svg>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  // The line and shadow separate the pills from the open category's title.
+  bar: { backgroundColor: colors.surface },
+  line: { height: StyleSheet.hairlineWidth, backgroundColor: colors.divider },
+  shadow: { position: 'absolute', top: '100%', left: 0 },
   // A ScrollView grows to fill its column unless told not to.
-  scroll: { flexGrow: 0, flexShrink: 0, backgroundColor: colors.surface },
+  scroll: { flexGrow: 0, flexShrink: 0 },
   row: {
     flexGrow: 1,
     justifyContent: 'space-between',
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
   },
   pill: {
     flexDirection: 'row',
