@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
   // Sized to the artwork (1017x314, as in BrandLogo) so it starts at the
   // left edge; the auto margin keeps the buttons on the right. Width must be
   // explicit: with only aspectRatio, Android uses the file's full size.
-  logo: { width: (44 * 1017) / 314, height: 44, marginRight: 'auto' },
+  logo: { width: (54 * 1017) / 314, height: 54, marginRight: 'auto' },
   // Swings from its top, like a ringing bell.
   bell: { transformOrigin: 'top' },
   iconButton: {
