@@ -24,3 +24,27 @@ export async function getWalletOffers() {
   const offers = response.data.data?.offers;
   return Array.isArray(offers) ? offers : [];
 }
+
+// Starts a top-up of `amount` rupees (1–1,00,000, up to 2 decimals): makes
+// the Razorpay order the payment screen needs. Nothing is charged yet.
+export async function createTopUpOrder(amount) {
+  const response = await api.post('wallet/add-money/order', { amount });
+  const data = response.data.data;
+  return {
+    orderId: data.order_id,
+    amountInPaise: data.amount_in_paise,
+    key: data.razorpay_key,
+  };
+}
+
+// Confirms a paid top-up ({orderId, paymentId, signature} from
+// openCheckout) with Razorpay and credits the wallet, once per payment.
+// Returns {wallet_balance, amount_added, already_processed, ...}.
+export async function verifyTopUp({ orderId, paymentId, signature }) {
+  const response = await api.post('wallet/add-money/verify', {
+    razorpay_order_id: orderId,
+    razorpay_payment_id: paymentId,
+    razorpay_signature: signature,
+  });
+  return response.data.data;
+}

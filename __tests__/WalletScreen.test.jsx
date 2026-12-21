@@ -3,16 +3,22 @@ import { Alert } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import RazorpayCheckout from 'react-native-razorpay';
 
 import {
+  createTopUpOrder,
   getWallet,
   getWalletOffers,
   getWalletTransactions,
+  verifyTopUp,
 } from '../src/api/walletApi';
 import WalletScreen from '../src/screens/wallet/WalletScreen';
 import createTestQueryClient from '../jest/queryClient';
 
 jest.mock('../src/api/walletApi', () => ({
+  createTopUpOrder: jest.fn(),
+  verifyTopUp: jest.fn(),
   getWallet: jest.fn(),
   getWalletOffers: jest.fn(),
   getWalletTransactions: jest.fn(),
@@ -62,9 +68,23 @@ const transactions = [
   },
 ];
 
+const paid = {
+  razorpay_payment_id: 'pay_1',
+  razorpay_order_id: 'order_1',
+  razorpay_signature: 'sig',
+};
+const PENDING_KEY = 'pendingTopUps:1';
+
 let mounted;
-beforeEach(() => {
+beforeEach(async () => {
   jest.clearAllMocks();
+  await AsyncStorage.clear();
+  createTopUpOrder.mockResolvedValue({
+    orderId: 'order_1',
+    amountInPaise: 50000,
+    key: 'rzp_test_x',
+  });
+  verifyTopUp.mockResolvedValue({ wallet_balance: 1750.5, amount_added: 500 });
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   getWallet.mockResolvedValue({
     member_id: 1,
@@ -229,13 +249,11 @@ test('Buy says buying offers is not available yet', async () => {
   );
 });
 
-test('Add Money opens the amount sheet with paying turned off', async () => {
-  const screen = await render();
+// Opens the sheet, picks ₹500 and presses its Add Money button.
+const sheetOpen = screen =>
+  screen.root.findAllByProps({ placeholder: 'Enter amount' }).length > 0;
+async function payFiveHundred(screen) {
   await screen.press('Add Money');
-
-  expect(screen.texts()).toContain(
-    'Adding money is not available in the app yet.',
-  );
   await act(async () =>
     screen.root
       .find(
@@ -245,24 +263,113 @@ test('Add Money opens the amount sheet with paying turned off', async () => {
       )
       .props.onPress(),
   );
-  expect(
-    screen.root.findByProps({ placeholder: 'Enter amount' }).props.value,
-  ).toBe('500');
-  const pay = screen
-    .find('Add Money')
-    .filter(n => n.props.accessibilityState?.disabled);
-  expect(pay).toHaveLength(1);
+  await act(async () => screen.find('Add Money').at(-1).props.onPress());
+}
 
-  // The X.
-  await screen.press('Close');
-  expect(screen.texts()).not.toContain('Adding money is not available');
+test('Add Money pays with Razorpay, confirms it and refreshes the wallet', async () => {
+  RazorpayCheckout.open.mockResolvedValueOnce(paid);
+  const screen = await render();
+  await payFiveHundred(screen);
+
+  expect(createTopUpOrder).toHaveBeenCalledWith(500);
+  expect(RazorpayCheckout.open.mock.calls[0][0]).toMatchObject({
+    key: 'rzp_test_x',
+    order_id: 'order_1',
+    amount: 50000,
+    currency: 'INR',
+    prefill: { name: 'Me' },
+  });
+  expect(verifyTopUp.mock.calls[0][0]).toMatchObject({
+    orderId: 'order_1',
+    paymentId: 'pay_1',
+    signature: 'sig',
+  });
+  expect(Alert.alert).toHaveBeenCalledWith(
+    'Money added',
+    '₹500.00 has been added to your wallet.',
+  );
+  expect(getWallet).toHaveBeenCalledTimes(2);
+  expect(sheetOpen(screen)).toBe(false);
+  expect(await AsyncStorage.getItem(PENDING_KEY)).toBeNull();
 });
 
-test('tapping outside the Add Money sheet closes it', async () => {
+test('a cancelled payment adds nothing', async () => {
+  const screen = await render();
+  await payFiveHundred(screen);
+
+  expect(verifyTopUp).not.toHaveBeenCalled();
+  expect(Alert.alert).toHaveBeenCalledWith(
+    'Payment cancelled',
+    'No money was added.',
+  );
+});
+
+test('a wrong amount or a refused order shows under the field', async () => {
+  createTopUpOrder.mockRejectedValueOnce({ message: 'Unable to reach us.' });
   const screen = await render();
   await screen.press('Add Money');
-  expect(screen.texts()).toContain('Adding money is not available');
+  await act(async () => screen.find('Add Money').at(-1).props.onPress());
+  expect(screen.texts()).toContain('Enter an amount.');
+  expect(createTopUpOrder).not.toHaveBeenCalled();
+  await screen.press('Close');
 
-  await screen.press('Close Add Money');
-  expect(screen.texts()).not.toContain('Adding money is not available');
+  await payFiveHundred(screen);
+  expect(screen.texts()).toContain('Unable to reach us.');
+  expect(sheetOpen(screen)).toBe(true);
+  expect(RazorpayCheckout.open).not.toHaveBeenCalled();
+});
+
+test('a second tap while the order is being made does nothing', async () => {
+  let answer;
+  createTopUpOrder.mockReturnValueOnce(
+    new Promise(resolve => {
+      answer = resolve;
+    }),
+  );
+  const screen = await render();
+  await screen.press('Add Money');
+  const field = screen.root.findByProps({ placeholder: 'Enter amount' });
+  await act(async () => field.props.onChangeText('250'));
+  const pay = screen.find('Add Money').at(-1).props.onPress;
+  await act(async () => {
+    pay();
+    pay();
+  });
+  expect(createTopUpOrder).toHaveBeenCalledTimes(1);
+  // Nor can the sheet be closed under it.
+  await screen.press('Close');
+  expect(sheetOpen(screen)).toBe(true);
+  await act(async () =>
+    answer({ orderId: 'order_1', amountInPaise: 25000, key: 'k' }),
+  );
+  expect(RazorpayCheckout.open).toHaveBeenCalledTimes(1);
+});
+
+test('a payment that cannot be confirmed is kept and tried again later', async () => {
+  RazorpayCheckout.open.mockResolvedValueOnce(paid);
+  verifyTopUp.mockRejectedValueOnce({ message: 'Unable to reach the server.' });
+  const screen = await render();
+  await payFiveHundred(screen);
+
+  expect(Alert.alert.mock.calls.at(-1)[0]).toBe('Payment not confirmed yet');
+  expect(screen.texts()).toContain('₹500.00 waiting to be confirmed');
+  expect(screen.texts()).toContain('Payment ID pay_1');
+  expect(await AsyncStorage.getItem(PENDING_KEY)).toContain('pay_1');
+
+  // Opened again: confirmed this time, and forgotten.
+  act(() => mounted.unmount());
+  const again = await render();
+  expect(verifyTopUp).toHaveBeenCalledTimes(2);
+  expect(again.texts()).not.toContain('waiting to be confirmed');
+  expect(await AsyncStorage.getItem(PENDING_KEY)).toBeNull();
+});
+
+test('the X and a tap outside close the Add Money sheet', async () => {
+  const screen = await render();
+  for (const label of ['Close', 'Close Add Money']) {
+    await screen.press('Add Money');
+    expect(sheetOpen(screen)).toBe(true);
+    await screen.press(label);
+    expect(sheetOpen(screen)).toBe(false);
+  }
 });

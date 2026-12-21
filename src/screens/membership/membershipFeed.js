@@ -122,8 +122,12 @@ export function planView(plan) {
     Number.isFinite(Number(value)) && value !== null && value !== ''
       ? String(value)
       : '—';
+  const paise = Math.round(Number(plan?.final_cost) * 100);
   return {
     key: String(plan?.id),
+    id: plan?.id,
+    // What Buy pays, or null when it cannot be bought (free, or no price).
+    amountInPaise: paise >= 100 ? paise : null,
     name: String(plan?.plan_name || '').trim() || 'Membership plan',
     price: rupees(plan?.final_cost),
     discount: discounted ? `${discount}% OFF` : '',

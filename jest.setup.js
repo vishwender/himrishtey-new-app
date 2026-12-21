@@ -79,6 +79,17 @@ jest.mock('@react-native-async-storage/async-storage', () => {
   return { __esModule: true, default: storage };
 });
 
+// Razorpay's payment screen: closed without paying unless a test resolves it
+// with {razorpay_payment_id, razorpay_order_id, razorpay_signature}.
+jest.mock('react-native-razorpay', () => ({
+  __esModule: true,
+  default: {
+    open: jest.fn(async () => {
+      throw { code: 0, description: 'Payment Cancelled' };
+    }),
+  },
+}));
+
 // App version for Settings' About.
 jest.mock('react-native-device-info', () => ({
   __esModule: true,

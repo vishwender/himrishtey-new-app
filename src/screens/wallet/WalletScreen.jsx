@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -21,6 +21,7 @@ import {
 } from 'lucide-react-native';
 
 import {
+  createTopUpOrder,
   getWallet,
   getWalletOffers,
   getWalletTransactions,
@@ -30,8 +31,11 @@ import AppChipGroup from '../../components/AppChipGroup';
 import AppTextInput from '../../components/AppTextInput';
 import Screen from '../../components/Screen';
 import { useAuth } from '../../context/AuthContext';
+import { useNotifications } from '../../context/NotificationContext';
 import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
 import { queryKeys } from '../../query/keys';
+import { openCheckout } from '../../services/payments';
+import { confirmTopUp, retryPendingTopUps } from '../../services/pendingTopUps';
 import { walletBalance } from '../../services/reminders';
 import {
   colors,
@@ -46,6 +50,7 @@ import {
   ADD_AMOUNTS,
   formatMoney,
   offerView,
+  parseTopUp,
   transactionView,
 } from './walletFeed';
 
@@ -55,7 +60,8 @@ const MESSAGES = {
   offers: 'Unable to load wallet offers.',
   transactions: 'Unable to load wallet transactions.',
 };
-const PAYMENTS_OFF = 'Adding money is not available in the app yet.';
+const UNCONFIRMED =
+  'Your payment is not confirmed yet. Please do not pay again: it is checked each time you open your wallet.';
 
 // "My Wallet" (signed-in stack, opened from the header's photo menu, the
 // low-balance reminder and ContactDetails): balance with Add Money, wallet
@@ -64,14 +70,23 @@ const PAYMENTS_OFF = 'Adding money is not available in the app yet.';
 // shown and on pull to refresh, each on its own: a failed one shows its own
 // message and Retry, and keeps what it loaded last.
 //
-// Payments are not built (no Razorpay yet): Add Money opens the amount
-// sheet with its button disabled, and an offer's Buy says it is not
-// available, as in the old app.
+// Add Money: the amount sheet makes an order (createTopUpOrder), Razorpay's
+// screen takes the payment, and the API confirms it before the wallet is
+// credited (confirmTopUp). A payment that could not be confirmed is kept on
+// the phone and tried again when this screen opens and on pull to refresh.
+// Offers cannot be bought yet (the API has no call for it): Buy says so.
 export default function WalletScreen() {
   const { user } = useAuth();
   const memberId = user?.id;
   const [refreshing, setRefreshing] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  // A paid top-up is being confirmed.
+  const [confirming, setConfirming] = useState(false);
+  // Paid top-ups still not confirmed after a retry.
+  const [waiting, setWaiting] = useState([]);
+  // One payment at a time.
+  const payingRef = useRef(false);
+  const { refresh: refreshReminders } = useNotifications();
 
   const [balanceQuery, offersQuery, transactionsQuery] = useQueries({
     queries: [
@@ -120,10 +135,84 @@ export default function WalletScreen() {
     Promise.all(SECTIONS.map(section => queries[section].refetch()));
   useRefetchOnFocus(refetchAll);
 
+  // The new balance and transaction here, and the balance in the header menu.
+  const showCredit = () => {
+    refetchAll();
+    refreshReminders();
+  };
+
+  const retryWaiting = async () => {
+    if (memberId == null || payingRef.current) {
+      return;
+    }
+    const result = await retryPendingTopUps(memberId);
+    setWaiting(result.waiting);
+    if (result.confirmed.length) {
+      showCredit();
+    }
+  };
+  const retryRef = useRef(retryWaiting);
+  retryRef.current = retryWaiting;
+  useEffect(() => {
+    retryRef.current();
+  }, [memberId]);
+
+  // Returns an error message for the sheet, or '' once it has closed.
+  const addMoney = async amount => {
+    if (payingRef.current) {
+      return '';
+    }
+    payingRef.current = true;
+    try {
+      let order;
+      try {
+        order = await createTopUpOrder(amount);
+      } catch (error) {
+        return (
+          error?.fieldErrors?.amount?.[0] ||
+          error?.message ||
+          'Unable to start the payment. Please try again.'
+        );
+      }
+      setAddOpen(false);
+      let payment;
+      try {
+        payment = await openCheckout({
+          ...order,
+          description: 'Add money to wallet',
+          member: user,
+        });
+      } catch (error) {
+        Alert.alert(
+          error.cancelled ? 'Payment cancelled' : 'Payment failed',
+          error.cancelled ? 'No money was added.' : error.message,
+        );
+        return '';
+      }
+      setConfirming(true);
+      try {
+        await confirmTopUp(memberId, { ...payment, amount });
+        Alert.alert(
+          'Money added',
+          `${formatMoney(amount)} has been added to your wallet.`,
+        );
+        showCredit();
+      } catch {
+        setWaiting(list => [...list, { ...payment, amount }]);
+        Alert.alert('Payment not confirmed yet', UNCONFIRMED);
+      } finally {
+        setConfirming(false);
+      }
+      return '';
+    } finally {
+      payingRef.current = false;
+    }
+  };
+
   const refresh = async () => {
     setRefreshing(true);
     try {
-      await refetchAll();
+      await Promise.all([refetchAll(), retryWaiting()]);
     } finally {
       setRefreshing(false);
     }
@@ -173,11 +262,27 @@ export default function WalletScreen() {
           icon={Plus}
           variant="secondary"
           size="small"
+          loading={confirming}
           onPress={() => setAddOpen(true)}
           style={styles.addButton}
         />
       </View>
       {retry('balance')}
+      {waiting.map(payment => (
+        <View
+          key={payment.paymentId}
+          style={styles.waiting}
+          accessibilityLiveRegion="polite"
+        >
+          <Text style={styles.cardTitle}>
+            {`${formatMoney(payment.amount)} waiting to be confirmed`}
+          </Text>
+          <Text style={styles.muted}>{UNCONFIRMED}</Text>
+          <Text style={styles.caption} selectable>
+            {`Payment ID ${payment.paymentId}`}
+          </Text>
+        </View>
+      ))}
 
       <Text style={styles.sectionTitle}>Wallet Offers</Text>
       {retry('offers')}
@@ -255,7 +360,11 @@ export default function WalletScreen() {
           <TransactionRow view={transactionView(item, index)} />
         )}
       />
-      <AddMoneySheet visible={addOpen} onClose={() => setAddOpen(false)} />
+      <AddMoneySheet
+        visible={addOpen}
+        onClose={() => setAddOpen(false)}
+        onPay={addMoney}
+      />
     </Screen>
   );
 }
@@ -283,23 +392,58 @@ function TransactionRow({ view }) {
   );
 }
 
-// The old app's Add Money sheet: amount field and quick amounts. Paying is
-// not built yet, so the button stays disabled with a note. The X, a tap
-// outside the dialog and the phone's back button close it.
-function AddMoneySheet({ visible, onClose }) {
+// The Add Money sheet: amount field and quick amounts. onPay(amount) makes
+// the order and closes the sheet, or resolves with a message shown under the
+// field. The X, a tap outside the dialog and the phone's back button close
+// it, except while the order is being made.
+function AddMoneySheet({ visible, onClose, onPay }) {
   const [amount, setAmount] = useState('');
+  const [error, setError] = useState('');
+  const [starting, setStarting] = useState(false);
+  // Set at once, so a second tap before the button redraws does nothing.
+  const lock = useRef(false);
+
+  const change = value => {
+    setAmount(value);
+    setError('');
+  };
+  const close = () => {
+    if (!starting) {
+      onClose();
+    }
+  };
+  const pay = async () => {
+    if (lock.current) {
+      return;
+    }
+    const parsed = parseTopUp(amount);
+    if (parsed.error) {
+      setError(parsed.error);
+      return;
+    }
+    lock.current = true;
+    setError('');
+    setStarting(true);
+    try {
+      setError(await onPay(parsed.amount));
+    } finally {
+      lock.current = false;
+      setStarting(false);
+    }
+  };
+
   return (
     <Modal
       visible={visible}
       transparent
       animationType="fade"
-      onRequestClose={onClose}
-      onShow={() => setAmount('')}
+      onRequestClose={close}
+      onShow={() => change('')}
     >
       <View style={styles.overlay}>
         <Pressable
           style={StyleSheet.absoluteFill}
-          onPress={onClose}
+          onPress={close}
           accessibilityRole="button"
           accessibilityLabel="Close Add Money"
         />
@@ -309,7 +453,7 @@ function AddMoneySheet({ visible, onClose }) {
               Add Money
             </Text>
             <Pressable
-              onPress={onClose}
+              onPress={close}
               style={styles.close}
               accessibilityRole="button"
               accessibilityLabel="Close"
@@ -322,23 +466,24 @@ function AddMoneySheet({ visible, onClose }) {
             placeholder="Enter amount"
             keyboardType="decimal-pad"
             value={amount}
-            onChangeText={setAmount}
+            onChangeText={change}
+            editable={!starting}
+            error={error}
           />
           <AppChipGroup
             value={amount}
-            onChange={setAmount}
+            onChange={change}
             options={ADD_AMOUNTS.map(value => ({
               value: String(value),
               label: formatMoney(value).replace('.00', ''),
             }))}
           />
-          <Text style={styles.muted}>{PAYMENTS_OFF}</Text>
           <AppButton
             title="Add Money"
             icon={Plus}
             size="small"
-            disabled
-            onPress={() => {}}
+            loading={starting}
+            onPress={pay}
           />
         </View>
       </View>
@@ -376,6 +521,13 @@ const styles = StyleSheet.create({
   balanceLabel: { ...typography.label, color: colors.textSecondary },
   balance: { ...typography.title, color: colors.heading },
   addButton: { marginTop: spacing.md },
+  waiting: {
+    gap: spacing.xs,
+    marginBottom: spacing.sm,
+    padding: spacing.lg,
+    borderRadius: radius.md,
+    backgroundColor: colors.accentSoft,
+  },
   sectionTitle: {
     ...typography.heading,
     color: colors.heading,

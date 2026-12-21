@@ -3,13 +3,17 @@ import { Alert, ScrollView } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
+import RazorpayCheckout from 'react-native-razorpay';
 
 import { getCurrentMember } from '../src/api/authApi';
 import {
+  createPurchase,
   getMembershipPlans,
   getMemberships,
+  getPendingPurchases,
   getRecentPurchases,
   requestCallback,
+  verifyPurchase,
 } from '../src/api/membershipApi';
 import MembershipPlansScreen from '../src/screens/membership/MembershipPlansScreen';
 import MembershipScreen from '../src/screens/membership/MembershipScreen';
@@ -17,6 +21,9 @@ import createTestQueryClient from '../jest/queryClient';
 
 jest.mock('../src/api/authApi', () => ({ getCurrentMember: jest.fn() }));
 jest.mock('../src/api/membershipApi', () => ({
+  createPurchase: jest.fn(),
+  getPendingPurchases: jest.fn(),
+  verifyPurchase: jest.fn(),
   getMemberships: jest.fn(),
   getMembershipPlans: jest.fn(),
   getRecentPurchases: jest.fn(),
@@ -32,8 +39,9 @@ const mockUser = {
   membership_expires_on: '2026-12-31',
   membership_days_remaining: 19,
 };
+const mockUpdateUser = jest.fn();
 jest.mock('../src/context/AuthContext', () => ({
-  useAuth: () => ({ user: mockUser }),
+  useAuth: () => ({ user: mockUser, updateUser: mockUpdateUser }),
 }));
 
 const mockNavigate = jest.fn();
@@ -53,11 +61,25 @@ jest.mock('@react-navigation/native', () => {
 
 const { act } = ReactTestRenderer;
 
+const purchase = {
+  id: 'buy-1',
+  order_id: 'order_9',
+  plan_name: 'Gold 90',
+  amount_in_paise: 200000,
+  razorpay_key: 'rzp_test_x',
+  status: 'pending',
+};
+const started = { ...purchase, status: 'paid', already_processed: false };
+
 let mounted;
 beforeEach(() => {
   jest.clearAllMocks();
   jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   getCurrentMember.mockResolvedValue({ ...mockUser, plan_name: 'Gold' });
+  getPendingPurchases.mockResolvedValue([]);
+  createPurchase.mockResolvedValue(purchase);
+  verifyPurchase.mockReset();
+  verifyPurchase.mockResolvedValue(purchase);
   getRecentPurchases.mockResolvedValue([
     {
       id: 'p1',
@@ -401,14 +423,104 @@ describe('MembershipPlansScreen', () => {
     expect(cardTitle.props.icon.displayName).toBe('Gem');
   });
 
-  test('Buy says buying a membership is not available yet', async () => {
-    const screen = await render(<MembershipPlansScreen />);
-    await screen.press('Premium');
-    await screen.press('Buy Gold 90');
-    expect(Alert.alert).toHaveBeenCalledWith(
-      'Buy membership',
-      'You selected Gold 90. Buying a membership is not available in the app yet.',
-    );
+  describe('Buy', () => {
+    const paid = {
+      razorpay_payment_id: 'pay_9',
+      razorpay_order_id: 'order_9',
+      razorpay_signature: 'sig',
+    };
+    const buy = async () => {
+      const screen = await render(<MembershipPlansScreen />);
+      await screen.press('Premium');
+      await screen.press('Buy Gold 90');
+      return screen;
+    };
+    const lastAlert = () => Alert.alert.mock.calls.at(-1);
+
+    test('pays the price shown and starts the membership', async () => {
+      RazorpayCheckout.open.mockResolvedValueOnce(paid);
+      verifyPurchase
+        .mockResolvedValueOnce(purchase)
+        .mockResolvedValueOnce(started);
+      await buy();
+
+      expect(createPurchase).toHaveBeenCalledWith(
+        7,
+        200000,
+        expect.stringMatching(
+          /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+        ),
+      );
+      expect(RazorpayCheckout.open.mock.calls[0][0]).toMatchObject({
+        order_id: 'order_9',
+        amount: 200000,
+        key: 'rzp_test_x',
+      });
+      expect(lastAlert()).toEqual([
+        'Membership activated',
+        'Your Gold 90 membership is now active.',
+      ]);
+      expect(mockUpdateUser).toHaveBeenCalledWith(
+        expect.objectContaining({ plan_name: 'Gold' }),
+      );
+    });
+
+    test('cancelled: the membership does not change', async () => {
+      const screen = await buy();
+      expect(lastAlert()[0]).toBe('Payment cancelled');
+      expect(verifyPurchase).toHaveBeenCalledTimes(1);
+      expect(mockUpdateUser).not.toHaveBeenCalled();
+      // It can be tried again.
+      await screen.press('Buy Gold 90');
+      expect(createPurchase).toHaveBeenCalledTimes(2);
+    });
+
+    test('a second tap does not start a second payment', async () => {
+      const screen = await render(<MembershipPlansScreen />);
+      await screen.press('Premium');
+      const { onPress } = screen.find('Buy Gold 90')[0].props;
+      await act(async () => {
+        onPress();
+        onPress();
+      });
+      expect(createPurchase).toHaveBeenCalledTimes(1);
+    });
+
+    test('a purchase already paid is not paid again', async () => {
+      verifyPurchase.mockResolvedValueOnce(started);
+      await buy();
+      expect(RazorpayCheckout.open).not.toHaveBeenCalled();
+      expect(lastAlert()[0]).toBe('Membership activated');
+    });
+
+    test('a changed price reloads the plans and charges nothing', async () => {
+      createPurchase.mockRejectedValueOnce({
+        status: 409,
+        message: 'The plan price changed. Refresh plans before paying.',
+      });
+      await buy();
+      expect(RazorpayCheckout.open).not.toHaveBeenCalled();
+      expect(lastAlert()[0]).toBe('Price changed');
+      expect(getMembershipPlans).toHaveBeenCalledTimes(2);
+    });
+
+    test('a payment not confirmed yet says not to pay again', async () => {
+      RazorpayCheckout.open.mockResolvedValueOnce(paid);
+      verifyPurchase
+        .mockResolvedValueOnce(purchase)
+        .mockRejectedValueOnce({ message: 'Unable to reach the server.' });
+      await buy();
+      expect(lastAlert()[0]).toBe('Payment not confirmed yet');
+      expect(lastAlert()[1]).toContain('do not pay again');
+    });
+
+    test('a purchase paid earlier starts when the screen opens', async () => {
+      getPendingPurchases.mockResolvedValueOnce([purchase]);
+      verifyPurchase.mockResolvedValueOnce(started);
+      await render(<MembershipPlansScreen />);
+      expect(verifyPurchase).toHaveBeenCalledWith('buy-1');
+      expect(lastAlert()[0]).toBe('Membership activated');
+    });
   });
 
   test('a failed plan load shows Retry for that type', async () => {

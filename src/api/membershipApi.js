@@ -25,7 +25,7 @@ export async function getMembershipPlans(membershipTypeId) {
 // The member's last 5 paid membership purchases, newest first: [{id,
 // plan_name, amount_in_paise, duration_days, wallet_reward, activated_on
 // ('YYYY-MM-DD'), ...}]. From memberships/purchases, which also lists
-// pending ones (used once payments are built).
+// pending ones (getPendingPurchases).
 export async function getRecentPurchases() {
   const response = await api.get('memberships/purchases');
   const list = response.data.data?.recent_purchases;
@@ -33,6 +33,35 @@ export async function getRecentPurchases() {
     throw new Error('Unable to load recent purchases.');
   }
   return list;
+}
+
+// Purchases started but not confirmed as paid, newest first, in the same
+// form with `status: 'pending'`. Some were simply never paid.
+export async function getPendingPurchases() {
+  const response = await api.get('memberships/purchases');
+  const list = response.data.data?.purchases;
+  return Array.isArray(list) ? list : [];
+}
+
+// Starts buying a plan at the price shown: {id, order_id, amount_in_paise,
+// razorpay_key, status, ...}. 409 when the price has changed. An unpaid
+// purchase of the same plan is returned again instead of a new one.
+export async function createPurchase(planId, amountInPaise, key) {
+  const response = await api.post('memberships/purchases', {
+    plan_id: planId,
+    expected_amount_in_paise: amountInPaise,
+    request_key: key,
+  });
+  return response.data.data;
+}
+
+// Asks the API to check a purchase with Razorpay and start the membership
+// if it is paid (once). Returns the purchase: `status` 'paid' or 'pending'.
+export async function verifyPurchase(purchaseId) {
+  const response = await api.post(
+    `memberships/purchases/${encodeURIComponent(purchaseId)}/verify`,
+  );
+  return response.data.data;
 }
 
 // Asks the team to call the member about membership plans (texts support

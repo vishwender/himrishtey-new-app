@@ -3,6 +3,26 @@
 // Quick amounts offered in the Add Money sheet (₹).
 export const ADD_AMOUNTS = [100, 200, 500, 1000];
 
+// What the API accepts for one top-up (₹).
+export const MIN_TOP_UP = 1;
+export const MAX_TOP_UP = 100000;
+
+// The amount typed → {amount} (a number) or {error} (shown under the field).
+export function parseTopUp(text) {
+  const value = String(text ?? '').trim();
+  if (!value) {
+    return { error: 'Enter an amount.' };
+  }
+  if (!/^\d+(\.\d{1,2})?$/.test(value)) {
+    return { error: 'Enter a valid amount, with up to 2 decimals.' };
+  }
+  const amount = Number(value);
+  if (amount < MIN_TOP_UP || amount > MAX_TOP_UP) {
+    return { error: 'Enter an amount from ₹1 to ₹1,00,000.' };
+  }
+  return { amount };
+}
+
 const MONTHS = [
   'Jan',
   'Feb',

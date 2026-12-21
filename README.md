@@ -58,6 +58,5 @@ Release tasks fail unless these Gradle properties are set (put them in `~/.gradl
 - **Application ID** is `com.app.himrishtey`: this app ships as an update to the Play listing of the live Flutter app.
   It must be signed with that listing's upload key, and its `versionCode` must be higher than the Flutter app's.
 - **API**: the Laravel API in `~/Documents/production/gallpakki.com` (`/api/v1`), with `X-App-Code: himrishtey`.
-- **Design**: new theme to be built. `src/theme/` holds neutral placeholder tokens; the launcher icon is the RN default.
-- **Not yet installed** (old-app features): Razorpay payments, image picker/cropper. Add them when those features are built.
+- **Design**: follows the himrishtey.com website (crimson, indigo and gold; Inter). Colours, fonts and the logo are set in `src/theme/brand.js`; the launcher icon is the website's emblem, made by `scripts/make-app-icons.py`.
 # himrishtey-new-app

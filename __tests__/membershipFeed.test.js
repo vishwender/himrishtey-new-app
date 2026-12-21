@@ -117,6 +117,8 @@ test('a plan card shows price, discount and details', () => {
     }),
   ).toEqual({
     key: '7',
+    id: 7,
+    amountInPaise: 200000,
     name: 'Gold 90',
     price: '₹2,000',
     discount: '20% OFF',

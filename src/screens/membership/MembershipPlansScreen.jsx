@@ -10,19 +10,26 @@ import {
   View,
 } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, LifeBuoy, PhoneCall } from 'lucide-react-native';
+import { Check, LifeBuoy, PhoneCall, ShoppingBag } from 'lucide-react-native';
 
 import {
+  createPurchase,
   getMembershipPlans,
   getMemberships,
+  getPendingPurchases,
   requestCallback,
+  verifyPurchase,
 } from '../../api/membershipApi';
+import { getCurrentMember } from '../../api/authApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
 import SectionTitle from '../../components/profile/SectionTitle';
 import { useAuth } from '../../context/AuthContext';
+import { useNotifications } from '../../context/NotificationContext';
 import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
 import { queryKeys } from '../../query/keys';
+import { useStoreMember } from '../../query/useCurrentMember';
+import { openCheckout, requestKey } from '../../services/payments';
 import {
   brand,
   colors,
@@ -84,14 +91,21 @@ function BulletList({ title, items }) {
 // and its terms (split into sentences by termsPoints) as bullets. With none
 // selected, a hint says to choose one.
 //
-// Payments are not built (no Razorpay yet): Buy says buying a membership is
-// not available in the app.
+// Buy starts a purchase at the price shown (409 when it has changed: the
+// plans reload), opens Razorpay's screen, then has the API confirm the
+// payment and start the membership. The purchase is checked once before the
+// screen opens, so one already paid (e.g. the app closed too soon) is not
+// paid again. Purchases left pending are checked when this screen opens.
 //
 // "Need Help Choosing?" asks for a callback (memberships/callback-request)
 // after a confirmation; the API allows one every 10 minutes (429 says how
 // long to wait).
 // The Request a Callback icon rings this long after the plans have loaded.
 const CALLBACK_RING_DELAY = 600;
+// Pending purchases checked when the screen opens (most were never paid).
+const MAX_PENDING_CHECKS = 3;
+const UNCONFIRMED =
+  'Your payment is not confirmed yet. Please do not pay again: it is checked each time you open Membership Plans.';
 
 export default function MembershipPlansScreen() {
   const { user } = useAuth();
@@ -101,6 +115,11 @@ export default function MembershipPlansScreen() {
   const [calling, setCalling] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const callbackLock = useRef(false);
+  // The plan being bought (its key), one at a time.
+  const [buying, setBuying] = useState(null);
+  const buyLock = useRef(false);
+  const storeMember = useStoreMember();
+  const { refresh: refreshReminders } = useNotifications();
   const alive = useRef(true);
   const scrollRef = useRef(null);
   // Set when a type is selected: the details card scrolls into view once
@@ -237,11 +256,120 @@ export default function MembershipPlansScreen() {
     });
   };
 
-  const buy = view =>
+  // A membership has started: refresh the profile everywhere, the recent
+  // purchases, and the wallet (some plans add to it).
+  const membershipStarted = async purchase => {
     Alert.alert(
-      'Buy membership',
-      `You selected ${view.name}. Buying a membership is not available in the app yet.`,
+      'Membership activated',
+      `Your ${purchase.plan_name || 'new'} membership is now active.`,
     );
+    queryClient.invalidateQueries({
+      queryKey: queryKeys.membershipPurchases(memberId),
+    });
+    ['balance', 'transactions'].forEach(part =>
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.wallet(memberId, part),
+      }),
+    );
+    refreshReminders();
+    try {
+      storeMember(await getCurrentMember());
+    } catch {
+      // Screens showing the profile load it again when they open.
+    }
+  };
+
+  const checkPending = async () => {
+    if (memberId == null || buyLock.current) {
+      return;
+    }
+    try {
+      const pending = await getPendingPurchases();
+      for (const { id } of pending.slice(0, MAX_PENDING_CHECKS)) {
+        const purchase = await verifyPurchase(id);
+        if (purchase?.status === 'paid' && !purchase.already_processed) {
+          await membershipStarted(purchase);
+        }
+      }
+    } catch {
+      // Checked again next time.
+    }
+  };
+  const checkPendingRef = useRef(checkPending);
+  checkPendingRef.current = checkPending;
+  useEffect(() => {
+    checkPendingRef.current();
+  }, [memberId]);
+
+  const buy = async view => {
+    if (buyLock.current) {
+      return;
+    }
+    if (!view.amountInPaise) {
+      Alert.alert('Buy membership', 'This plan cannot be bought in the app.');
+      return;
+    }
+    buyLock.current = true;
+    setBuying(view.key);
+    try {
+      let purchase;
+      let checked;
+      try {
+        purchase = await createPurchase(
+          view.id,
+          view.amountInPaise,
+          requestKey(),
+        );
+        checked = await verifyPurchase(purchase.id);
+      } catch (err) {
+        if (err?.status === 409) {
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.membershipPlans(memberId),
+          });
+        }
+        Alert.alert(
+          err?.status === 409 ? 'Price changed' : 'Unable to start payment',
+          err?.message || 'Please try again.',
+        );
+        return;
+      }
+      if (checked?.status === 'paid') {
+        await membershipStarted(checked);
+        return;
+      }
+      try {
+        await openCheckout({
+          key: purchase.razorpay_key,
+          orderId: purchase.order_id,
+          amountInPaise: purchase.amount_in_paise,
+          description: `${view.name} membership`,
+          member: user,
+        });
+      } catch (err) {
+        Alert.alert(
+          err.cancelled ? 'Payment cancelled' : 'Payment failed',
+          err.cancelled ? 'Your membership has not changed.' : err.message,
+        );
+        return;
+      }
+      let result = null;
+      try {
+        result = await verifyPurchase(purchase.id);
+      } catch {
+        // Told below; checked again when the screen opens.
+      }
+      if (result?.status === 'paid') {
+        await membershipStarted(result);
+      } else {
+        Alert.alert('Payment not confirmed yet', UNCONFIRMED);
+      }
+    } finally {
+      buyLock.current = false;
+      if (alive.current) {
+        setBuying(null);
+      }
+    }
+  };
 
   return (
     <Screen edges={['left', 'right', 'bottom']} style={styles.screen}>
@@ -412,7 +540,11 @@ export default function MembershipPlansScreen() {
                   ))}
                   <AppButton
                     title={`Buy ${view.name}`}
+                    icon={ShoppingBag}
+                    size="small"
                     onPress={() => buy(view)}
+                    loading={buying === view.key}
+                    disabled={buying !== null}
                     style={styles.buy}
                   />
                 </View>
