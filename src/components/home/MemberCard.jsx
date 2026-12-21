@@ -45,7 +45,8 @@ export default function MemberCard({
 }) {
   const uri = memberPhotoUrl(member?.photo);
   const [failedPhoto, setFailedPhoto] = useState(null);
-  const name = member?.full_name || member?.name || 'Member';
+  const name =
+    String(member?.full_name || member?.name || '').trim() || 'Member';
   const age = memberAge(member);
   const location = memberLocation(member);
   const education = member?.education ? String(member.education).trim() : '';

@@ -5,7 +5,9 @@ import api from './client';
 //
 // Most categories use discover/profiles (cursor paging). Near Me uses
 // search/nearby, which pages by number: its "cursor" is the next page
-// number as a string. Nearby members carry no shortlist/interest state.
+// number as a string. `wider` adds the nearest towns after the member's own
+// city, then the rest of the state (a server without it lists the city only).
+// Nearby members carry no shortlist/interest state.
 export async function getDiscoverProfiles({
   section,
   perPage = 10,
@@ -14,7 +16,7 @@ export async function getDiscoverProfiles({
   if (section === 'nearby') {
     const page = cursor ? Number(cursor) : 1;
     const response = await api.get('search/nearby', {
-      params: { per_page: perPage, page },
+      params: { per_page: perPage, page, wider: 1 },
     });
     const data = response.data.data;
     const current = Number(data?.pagination?.current_page) || page;

@@ -65,8 +65,8 @@ describe('Help & Support', () => {
     const screen = await render(<HelpScreen />);
     const text = screen.texts();
     expect(text).toContain('Help & Support');
-    expect(text).toContain('Contact us');
-    expect(text).toContain('Follow us');
+    expect(text).toContain('Contact Us');
+    expect(text).toContain('Follow Us');
     for (const title of [
       'Policies',
       'About Application',
@@ -102,7 +102,7 @@ describe('Help & Support', () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     const screen = await render(<HelpScreen />);
     const text = screen.texts();
-    expect(text).toContain('Follow us');
+    expect(text).toContain('Follow Us');
     expect(text).toContain('Instagram');
 
     await screen.press('HimRishtey on Facebook');

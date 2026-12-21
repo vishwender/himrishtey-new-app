@@ -1,5 +1,11 @@
 import React from 'react';
-import { AccessibilityInfo, Alert, FlatList } from 'react-native';
+import {
+  AccessibilityInfo,
+  Alert,
+  FlatList,
+  PixelRatio,
+  StyleSheet,
+} from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { profileList } from '../src/services/profileQueue';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -110,6 +116,36 @@ async function renderScreen() {
   return { root, texts, pressables, press, list };
 }
 
+test('each swipe moves exactly one card, in whole pixels', async () => {
+  // A phone's density, where most heights are not whole dp.
+  const density = 2.625;
+  const get = jest.spyOn(PixelRatio, 'get').mockReturnValue(density);
+  const round = jest
+    .spyOn(PixelRatio, 'roundToNearestPixel')
+    .mockImplementation(dp => Math.round(dp * density) / density);
+  getDiscoverProfiles.mockResolvedValue({
+    profiles: [member(1)],
+    nextCursor: null,
+  });
+  const screen = await renderScreen();
+  for (let pixels = 990; pixels < 1030; pixels += 1) {
+    // As Android sends it: a 32-bit number, a hair above or below.
+    const height = Math.fround(pixels / density);
+    await act(async () =>
+      screen.list().props.onLayout({ nativeEvent: { layout: { height } } }),
+    );
+    const { snapToInterval, renderItem } = screen.list().props;
+    const slot = StyleSheet.flatten(
+      renderItem({ item: member(1) }).props.style,
+    ).height;
+    // Android rounds a view's height, but cuts the interval's fraction off.
+    expect(Math.round(slot * density)).toBe(pixels);
+    expect(Math.trunc(Math.fround(snapToInterval) * density)).toBe(pixels);
+  }
+  get.mockRestore();
+  round.mockRestore();
+});
+
 test('loads Matches first and shows each card with its match badge', async () => {
   getDiscoverProfiles.mockResolvedValue({
     profiles: [
@@ -162,7 +198,9 @@ test('switching category loads that section once', async () => {
 
   // The signed-in member here has no city.
   await screen.press('tab', 'Near Me');
-  expect(screen.texts()).toContain('Near You | Members living in your city');
+  expect(screen.texts()).toContain(
+    'Near Me | Members in your city, then nearby towns',
+  );
 });
 
 test('loads the next page after the user scrolls to the end', async () => {
@@ -373,7 +411,7 @@ test('the header has no Search button; the menu shows the plan', async () => {
 
   // The tab bar's Search tab is the only way to Search.
   expect(
-    screen.root.findAll(n => n.props.accessibilityLabel === 'Search profiles'),
+    screen.root.findAll(n => n.props.accessibilityLabel === 'Search Profiles'),
   ).toHaveLength(0);
 
   await screen.press('button', 'Open profile menu');

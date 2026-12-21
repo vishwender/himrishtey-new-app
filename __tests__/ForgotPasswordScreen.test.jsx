@@ -91,7 +91,7 @@ test('walks through mobile, OTP and new password', async () => {
 
   await s.type('New password', 'newpass123');
   await s.type('Confirm new password', 'newpass123');
-  await s.press('Reset password');
+  await s.press('Reset Password');
   expect(resetPassword).toHaveBeenCalledWith('r1', 'newpass123', 'newpass123');
   expect(s.texts()).toContain('Password changed');
 
@@ -138,7 +138,7 @@ test('requires matching passwords', async () => {
   await s.press('Verify OTP');
   await s.type('New password', 'newpass123');
   await s.type('Confirm new password', 'different1');
-  await s.press('Reset password');
+  await s.press('Reset Password');
   expect(resetPassword).not.toHaveBeenCalled();
   expect(s.texts()).toContain('Passwords do not match.');
 });
@@ -159,13 +159,13 @@ test('accepts a 6-character password but not 5', async () => {
 
   await s.type('New password', 'abc12');
   await s.type('Confirm new password', 'abc12');
-  await s.press('Reset password');
+  await s.press('Reset Password');
   expect(resetPassword).not.toHaveBeenCalled();
   expect(s.texts()).toContain('Password must be at least 6 characters.');
 
   await s.type('New password', 'abc123');
   await s.type('Confirm new password', 'abc123');
-  await s.press('Reset password');
+  await s.press('Reset Password');
   expect(resetPassword).toHaveBeenCalledWith('r1', 'abc123', 'abc123');
 });
 
@@ -190,7 +190,7 @@ test('each check is shown under its own field', async () => {
   await s.press('Verify OTP');
   await s.type('New password', 'abc123');
   await s.type('Confirm new password', 'abc124');
-  await s.press('Reset password');
+  await s.press('Reset Password');
   expect(fieldError(mounted.root, 'Confirm new password')).toBe(
     'Passwords do not match.',
   );

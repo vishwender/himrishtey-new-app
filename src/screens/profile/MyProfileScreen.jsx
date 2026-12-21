@@ -47,7 +47,7 @@ import { myProfileSections, profileLocation } from './myProfile';
 // and a camera button (My Photos); Profile Highlights (its start shows
 // below the photo); and the ten sections of myProfileSections, each with
 // its pencil (an empty one says "Not added yet."). The photo is never
-// blurred here. Edit My Profile opens the
+// blurred here. Edit Profile opens the
 // EditProfile hub; a section's pencil opens its form once it is built
 // (isEditReady) and is disabled with "Coming soon" until then. The camera
 // button and Manage Photos open My Photos. Each time it is
@@ -180,7 +180,7 @@ export default function MyProfileScreen() {
       {/* Compact pill buttons with icons, clear of the screen's bottom edge. */}
       <View style={styles.bar}>
         <AppButton
-          title="Edit My Profile"
+          title="Edit Profile"
           icon={UserPen}
           iconAnimation="shake"
           pressDelay={ROW_OPEN_DELAY}

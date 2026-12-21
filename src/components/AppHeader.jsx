@@ -121,7 +121,7 @@ export default function AppHeader({ variant = 'compact', title }) {
 
   const confirmLogout = () => {
     setMenuOpen(false);
-    Alert.alert('Log out', 'Are you sure you want to log out?', [
+    Alert.alert('Log out?', 'Are you sure you want to log out?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Log out',
@@ -249,7 +249,9 @@ export default function AppHeader({ variant = 'compact', title }) {
           <View style={styles.identity}>
             <Avatar photo={user?.photo} gender={user?.gender} />
             <View style={styles.fill}>
-              <Text style={styles.name}>{user?.full_name || 'My Account'}</Text>
+              <Text style={styles.name}>
+                {String(user?.full_name || '').trim() || 'My Account'}
+              </Text>
               {user?.profile_id ? (
                 <Text style={styles.caption}>{user.profile_id}</Text>
               ) : null}
@@ -265,7 +267,7 @@ export default function AppHeader({ variant = 'compact', title }) {
             accessibilityHint="Opens your membership"
           >
             <PlanIcon size={20} color={iconColor(PlanIcon)} />
-            <Text style={[styles.value, styles.fill]} numberOfLines={1}>
+            <Text style={[styles.value, styles.fill]} numberOfLines={2}>
               {planLabel(user)}
             </Text>
             {status.tone === 'muted' ? (

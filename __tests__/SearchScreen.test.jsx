@@ -155,7 +155,7 @@ test('Quick search needs a filter, then sends only the chosen ones', async () =>
   quickSearch.mockResolvedValue(page([member(1), member(2)], 1, 1, 2));
   const screen = await renderScreen();
 
-  await screen.press('button', 'Search profiles');
+  await screen.press('button', 'Search Profiles');
   expect(quickSearch).not.toHaveBeenCalled();
   expect(screen.texts()).toContain('Choose at least one filter.');
 
@@ -166,7 +166,7 @@ test('Quick search needs a filter, then sends only the chosen ones', async () =>
     'Jat',
   ]);
   await screen.choose('From', '25');
-  await screen.press('button', 'Search profiles');
+  await screen.press('button', 'Search Profiles');
   expect(quickSearch).toHaveBeenCalledWith(
     { age_from: '25', religion: 'Sikh' },
     1,
@@ -181,7 +181,7 @@ test('a reversed age range shows the error under the field', async () => {
 
   await screen.choose('From', '40');
   await screen.choose('To', '30');
-  await screen.press('button', 'Search profiles');
+  await screen.press('button', 'Search Profiles');
   expect(quickSearch).not.toHaveBeenCalled();
   expect(screen.select('To').props.error).toBe(
     'Must be at least the minimum age.',
@@ -198,7 +198,7 @@ test('Advanced search sends location names and loads states for the country', as
   await screen.choose('State', 'Himachal Pradesh');
   await screen.choose('Education', ' B.Tech');
   await screen.choose('From', '5.2', 1);
-  await screen.press('button', 'Search profiles');
+  await screen.press('button', 'Search Profiles');
   expect(advancedSearch).toHaveBeenCalledWith(
     {
       height_from: '5.2',
@@ -217,7 +217,7 @@ test('filters are grouped in titled sections: one in Quick, six in Advanced, one
     screen.root
       .findAll(n => n.type === 'Text' && n.props.accessibilityRole === 'header')
       .map(n => n.props.children)
-      .filter(title => title !== 'Search Profiles'); // the page title
+      .filter(title => title !== 'Search'); // the page title
 
   expect(headers()).toEqual(['Basic Details']);
   await screen.press('tab', 'Advanced');
@@ -295,7 +295,7 @@ test('a new search scrolls to its results, loading more does not', async () => {
     );
 
   await screen.choose('Religion', 'Hindu');
-  await screen.press('button', 'Search profiles');
+  await screen.press('button', 'Search Profiles');
   await layoutHeading(900);
   expect(scroll).toHaveBeenCalledTimes(1);
   // A little space (spacing.md) above the heading.
@@ -320,7 +320,7 @@ test('a new search scrolls to the topi while it loads', async () => {
   );
   const screen = await renderScreen();
   await screen.choose('Religion', 'Hindu');
-  await screen.press('button', 'Search profiles');
+  await screen.press('button', 'Search Profiles');
   await act(async () =>
     screen.root
       .findByType(TopiLoader)
@@ -359,14 +359,14 @@ test('Advanced search sends job location, the income range and family filters', 
   ]);
 
   // 10 Lakh is above 2 Lakh in the list.
-  await screen.press('button', 'Search profiles');
+  await screen.press('button', 'Search Profiles');
   expect(advancedSearch).not.toHaveBeenCalled();
   expect(screen.select('To', 2).props.error).toBe(
     'Must be at least the minimum income.',
   );
 
   await screen.choose('From', '1 Lakh', 2);
-  await screen.press('button', 'Search profiles');
+  await screen.press('button', 'Search Profiles');
   expect(advancedSearch).toHaveBeenCalledWith(
     {
       job_location: 'Chandigarh',
@@ -387,7 +387,7 @@ test('loads the next page at the end of the results', async () => {
   const screen = await renderScreen();
 
   await screen.choose('Religion', 'Hindu');
-  await screen.press('button', 'Search profiles');
+  await screen.press('button', 'Search Profiles');
   await act(async () => screen.root.findByType(FlatList).props.onEndReached());
   expect(quickSearch).toHaveBeenLastCalledWith({ religion: 'Hindu' }, 2);
   expect(screen.texts()).toContain('Member 2, 27');
@@ -404,9 +404,9 @@ test('each press of Search fetches afresh', async () => {
   const screen = await renderScreen();
 
   await screen.choose('Religion', 'Hindu');
-  await screen.press('button', 'Search profiles');
+  await screen.press('button', 'Search Profiles');
   expect(screen.texts()).toContain('Member 1, 27');
-  await screen.press('button', 'Search profiles');
+  await screen.press('button', 'Search Profiles');
   expect(quickSearch).toHaveBeenCalledTimes(2);
   expect(screen.texts()).toContain('Member 2, 27');
   expect(screen.texts()).not.toContain('Member 1, 27');
@@ -420,7 +420,7 @@ test('pull to refresh starts the results again from the first page', async () =>
   const screen = await renderScreen();
 
   await screen.choose('Religion', 'Hindu');
-  await screen.press('button', 'Search profiles');
+  await screen.press('button', 'Search Profiles');
   await act(async () => screen.root.findByType(FlatList).props.onEndReached());
   expect(screen.texts()).toContain('Member 2, 27');
 
@@ -450,7 +450,7 @@ test('shows the server message when a search fails', async () => {
   const screen = await renderScreen();
 
   await screen.choose('Religion', 'Hindu');
-  await screen.press('button', 'Search profiles');
+  await screen.press('button', 'Search Profiles');
   expect(screen.texts()).toContain('Unable to reach the server.');
 });
 
@@ -463,7 +463,7 @@ test('result buttons toggle and tell the Discover feed', async () => {
   const screen = await renderScreen();
 
   await screen.choose('Religion', 'Hindu');
-  await screen.press('button', 'Search profiles');
+  await screen.press('button', 'Search Profiles');
   await screen.press('button', 'Send Interest');
   expect(sendInterest).toHaveBeenCalledWith(1);
   expect(Alert.alert).not.toHaveBeenCalled();
@@ -523,7 +523,7 @@ test('a result shows what this session did on other screens', async () => {
   const screen = await renderScreen(client);
 
   await screen.choose('Religion', 'Hindu');
-  await screen.press('button', 'Search profiles');
+  await screen.press('button', 'Search Profiles');
   const text = screen.texts();
   expect(text).toContain('Cancel Interest');
   expect(text).toContain('Shortlisted');
@@ -535,7 +535,7 @@ test('a failed result action shows the message and keeps the button', async () =
   const screen = await renderScreen();
 
   await screen.choose('Religion', 'Hindu');
-  await screen.press('button', 'Search profiles');
+  await screen.press('button', 'Search Profiles');
   await screen.press('button', 'Send Interest');
   expect(Alert.alert).toHaveBeenCalledWith(
     'Unable to send interest',
@@ -556,7 +556,7 @@ test('your own Profile ID opens My Profile, without a lookup', async () => {
       )
       .props.onChangeText(' hr1 '),
   );
-  await screen.press('button', 'Find profile');
+  await screen.press('button', 'Find Profile');
   expect(getMemberProfile).not.toHaveBeenCalled();
   expect(mockNavigate).toHaveBeenCalledWith('MyProfile');
 });
@@ -573,15 +573,15 @@ test('Profile ID checks the profile exists, then opens it', async () => {
       n =>
         n.type === 'TextInput' && n.props.accessibilityLabel === 'Profile ID',
     );
-  await screen.press('button', 'Find profile');
+  await screen.press('button', 'Find Profile');
   expect(screen.texts()).toContain('Enter a profile ID.');
 
   await act(async () => input().props.onChangeText(' HR5 '));
-  await screen.press('button', 'Find profile');
+  await screen.press('button', 'Find Profile');
   expect(screen.texts()).toContain('Profile not found.');
   expect(mockNavigate).not.toHaveBeenCalled();
 
-  await screen.press('button', 'Find profile');
+  await screen.press('button', 'Find Profile');
   expect(getMemberProfile).toHaveBeenLastCalledWith('HR5');
   expect(mockNavigate).toHaveBeenCalledWith('MemberProfile', {
     profileId: 'HR5',

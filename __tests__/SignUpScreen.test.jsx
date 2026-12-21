@@ -200,7 +200,7 @@ const photo = {
 // Steps 1-4 with valid answers, ending on the photo step.
 async function reachPhotoStep(s) {
   await fillAccount(s);
-  await s.press('Create account');
+  await s.press('Create Account');
   await s.choose('Hour', '07');
   await s.choose('Min', '30');
   await s.choose('AM/PM', 'AM');
@@ -239,7 +239,7 @@ test('completes all four steps with the registration token', async () => {
   const s = await renderScreen();
 
   await fillAccount(s);
-  await s.press('Create account');
+  await s.press('Create Account');
   expect(registerAccount).toHaveBeenCalledWith(
     expect.objectContaining({
       full_name: 'Asha Sharma',
@@ -294,8 +294,8 @@ test('completes all four steps with the registration token', async () => {
 
   expect(s.texts()).toContain('Add a profile photo');
   launchImageLibrary.mockResolvedValueOnce({ assets: [photo] });
-  await s.press('Choose from gallery');
-  await s.press('Upload and finish');
+  await s.press('Choose from Gallery');
+  await s.press('Upload and Finish');
   expect(submitRegistrationPhoto).toHaveBeenCalledWith(77, 'tok', photo);
 
   expect(s.texts()).toContain('Your profile is ready');
@@ -306,7 +306,7 @@ test('completes all four steps with the registration token', async () => {
 
 test('does not call the API when step 1 is incomplete', async () => {
   const s = await renderScreen();
-  await s.press('Create account');
+  await s.press('Create Account');
   expect(registerAccount).not.toHaveBeenCalled();
   expect(s.texts()).toContain('Please check the highlighted fields.');
 });
@@ -318,7 +318,7 @@ test('the terms link opens the website without ticking the box', async () => {
   const link = root.find(
     n =>
       n.props.accessibilityRole === 'link' &&
-      n.props.accessibilityLabel === 'Terms and Conditions' &&
+      n.props.accessibilityLabel === 'Terms & Conditions' &&
       typeof n.props.onPress === 'function',
   );
   await ReactTestRenderer.act(async () => link.props.onPress());
@@ -331,7 +331,7 @@ test('the terms link opens the website without ticking the box', async () => {
       typeof n.props.onPress === 'function',
   );
   expect(box.props.accessibilityState).toEqual({ checked: false });
-  expect(s.texts()).toContain('Terms and Conditions');
+  expect(s.texts()).toContain('Terms & Conditions');
   open.mockRestore();
 });
 
@@ -342,7 +342,7 @@ test('shows a server error such as a duplicate mobile number', async () => {
   });
   const s = await renderScreen();
   await fillAccount(s);
-  await s.press('Create account');
+  await s.press('Create Account');
   expect(s.texts()).toContain(
     'An account with this mobile number already exists.',
   );
@@ -362,7 +362,7 @@ test('offers a retry when options fail to load', async () => {
 test('the photo can be skipped', async () => {
   const s = await renderScreen();
   await reachPhotoStep(s);
-  await s.press('Skip for now');
+  await s.press('Skip for Now');
   expect(submitRegistrationPhoto).toHaveBeenCalledWith(77, 'tok', null);
   expect(s.texts().join(' ')).toContain(
     'You can add a photo from your profile.',
@@ -375,10 +375,10 @@ test('a photo over 5 MB is rejected before upload', async () => {
   launchImageLibrary.mockResolvedValueOnce({
     assets: [{ ...photo, fileSize: 6 * 1024 * 1024 }],
   });
-  await s.press('Choose from gallery');
+  await s.press('Choose from Gallery');
   expect(s.texts()).toContain(
     'That photo is larger than 5 MB. Choose a smaller one.',
   );
-  expect(s.texts()).toContain('Skip for now');
+  expect(s.texts()).toContain('Skip for Now');
   expect(submitRegistrationPhoto).not.toHaveBeenCalled();
 });

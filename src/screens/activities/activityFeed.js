@@ -67,7 +67,7 @@ export const TILES = [
 // Profile lists (discover/profiles sections) opened from the overview.
 export const SECTIONS = {
   viewed_you: {
-    title: 'Viewed My Profile',
+    title: 'Profile Views',
     description: 'Viewed your profile',
     empty: 'No one has viewed your profile yet.',
   },
@@ -87,7 +87,7 @@ export const SECTIONS = {
     empty: 'You have not liked any profiles yet.',
   },
   shortlisted: {
-    title: 'Shortlisted Profiles',
+    title: 'Shortlisted',
     description: 'Shortlisted profile',
     empty: 'You have not shortlisted any profiles yet.',
   },

@@ -71,15 +71,15 @@ describe('About', () => {
       await screen.press(label);
       expect(mockNavigate).toHaveBeenLastCalledWith('Information', { page });
     }
-    // Open source licences is hidden for now (commented out).
-    expect(screen.texts()).not.toContain('Open source licences');
+    // Open Source Licences is hidden for now (commented out).
+    expect(screen.texts()).not.toContain('Open Source Licences');
   });
 });
 
 describe('Licences', () => {
   test('lists packages and fonts, and shows a licence when tapped', async () => {
     const screen = await render(<LicencesScreen />);
-    expect(screen.texts()).toContain('Open source licences');
+    expect(screen.texts()).toContain('Open Source Licences');
     expect(screen.texts()).toContain('@babel/runtime');
     expect(screen.texts()).toMatch(/@babel\/runtime \| [0-9.]+ · MIT/);
     expect(screen.texts()).not.toContain('Permission is hereby granted');

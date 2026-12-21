@@ -141,7 +141,7 @@ export default function AccountScreen() {
   };
 
   const confirmLogout = () => {
-    Alert.alert('Log out', 'Are you sure you want to log out?', [
+    Alert.alert('Log out?', 'Are you sure you want to log out?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Log out',
@@ -189,7 +189,7 @@ export default function AccountScreen() {
             <Photo photo={member?.photo} gender={member?.gender} />
             <View style={styles.fill}>
               <Text style={styles.name} numberOfLines={2}>
-                {member?.full_name || 'My Profile'}
+                {String(member?.full_name || '').trim() || 'My Profile'}
               </Text>
               {member?.profile_id ? (
                 <View style={styles.idPill}>

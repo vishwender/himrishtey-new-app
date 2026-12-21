@@ -284,10 +284,10 @@ describe('EditBasic', () => {
   test('loads the details, saves only what is needed and goes back', async () => {
     const screen = await render(EditBasicScreen);
     expect(screen.texts()).toContain('HR1');
-    expect(screen.input('Full Name').props.value).toBe('Asha');
+    expect(screen.input('Full name').props.value).toBe('Asha');
 
     await act(async () =>
-      screen.input('Full Name').props.onChangeText('Asha Devi'),
+      screen.input('Full name').props.onChangeText('Asha Devi'),
     );
     await screen.press(
       screen.root.find(
@@ -311,7 +311,7 @@ describe('EditBasic', () => {
 
   test('checks fields before saving and clears an error on typing', async () => {
     const screen = await render(EditBasicScreen);
-    await act(async () => screen.input('Full Name').props.onChangeText(' '));
+    await act(async () => screen.input('Full name').props.onChangeText(' '));
     await act(async () => screen.input('Email').props.onChangeText('bad'));
     const save = screen.root.find(
       n => n.props.title === 'Save Changes' && n.props.onPress,
@@ -358,11 +358,11 @@ describe('EditBasic', () => {
     await screen.press(
       screen.root.find(
         n =>
-          n.props.accessibilityLabel === 'Retry loading your profile' &&
+          n.props.title === 'Retry' &&
           typeof n.props.onPress === 'function',
       ),
     );
-    expect(screen.input('Full Name').props.value).toBe('Asha');
+    expect(screen.input('Full name').props.value).toBe('Asha');
   });
 });
 
@@ -392,7 +392,7 @@ describe('EditPersonal', () => {
     const text = screen.texts();
     expect(text).toContain('Female');
     expect(text).toContain('Gender changes are not available in this form.');
-    expect(screen.input('Place of Birth').props.value).toBe('Shimla');
+    expect(screen.input('Place of birth').props.value).toBe('Shimla');
     expect(select(screen.root, 'Height').props.options).toContainEqual({
       value: '5.11',
       label: '5 ft 11 in',
@@ -426,15 +426,15 @@ describe('EditPersonal', () => {
   test('Never Married sets children to 0 and sends only the changes', async () => {
     const screen = await render(EditPersonalScreen);
     // "Any" is for partner preferences, not a member's own status.
-    expect(select(screen.root, 'Marital Status').props.options).toEqual([
+    expect(select(screen.root, 'Marital status').props.options).toEqual([
       'Never Married',
       'Divorced',
       'Widowed',
     ]);
     await act(async () =>
-      select(screen.root, 'Marital Status').props.onChange('Never Married'),
+      select(screen.root, 'Marital status').props.onChange('Never Married'),
     );
-    expect(screen.input('Number of Children').props.editable).toBe(false);
+    expect(screen.input('Number of children').props.editable).toBe(false);
     await act(async () => select(screen.root, 'Height').props.onChange('5.8'));
     await screen.press(
       screen.root.find(
@@ -483,11 +483,11 @@ describe('EditPersonal', () => {
     await screen.press(
       screen.root.find(
         n =>
-          n.props.accessibilityLabel === 'Retry loading your details' &&
+          n.props.title === 'Retry' &&
           typeof n.props.onPress === 'function',
       ),
     );
-    expect(screen.input('Place of Birth').props.value).toBe('Shimla');
+    expect(screen.input('Place of birth').props.value).toBe('Shimla');
   });
 });
 
@@ -602,7 +602,7 @@ describe('EditEducationCareer', () => {
     );
     expect(field(screen.root, 'Occupation').props.options).toContain('Old Job');
     expect(screen.input('Designation').props.value).toBe('Lead');
-    expect(screen.input('About My Career').props.multiline).toBe(true);
+    expect(screen.input('About my career').props.multiline).toBe(true);
   });
 
   test('with nothing changed it says so', async () => {
@@ -618,10 +618,10 @@ describe('EditEducationCareer', () => {
   test('sends only the changes', async () => {
     const screen = await render(EditEducationCareerScreen);
     await act(async () =>
-      field(screen.root, 'Annual Income').props.onChange('4-6 Lakh'),
+      field(screen.root, 'Annual income').props.onChange('4-6 Lakh'),
     );
     await act(async () =>
-      screen.input('About My Career').props.onChangeText(' Teaching. '),
+      screen.input('About my career').props.onChangeText(' Teaching. '),
     );
     await save(screen);
     expect(updateEducationCareerProfile).toHaveBeenCalledWith({
@@ -685,7 +685,7 @@ describe('EditLocation', () => {
       'Punjab',
     ]);
     expect(select(screen.root, 'City').props.value).toBe('Kangra');
-    expect(screen.input('Native Place').props.value).toBe('Palampur');
+    expect(screen.input('Native place').props.value).toBe('Palampur');
   });
 
   test('with nothing changed it says so', async () => {
@@ -736,7 +736,7 @@ describe('EditLocation', () => {
       fieldErrors: { native_place: ['The native place is too long.'] },
     });
     const screen = await render(EditLocationScreen);
-    await act(async () => screen.input('Native Place').props.onChangeText('X'));
+    await act(async () => screen.input('Native place').props.onChangeText('X'));
     await save(screen);
     expect(screen.texts()).toContain('The native place is too long.');
     expect(screen.texts()).not.toContain('Invalid.');
@@ -772,17 +772,17 @@ describe('EditFamily', () => {
 
   test('loads the details, keeping stored values not offered', async () => {
     const screen = await render(EditFamilyScreen);
-    expect(select(screen.root, 'Family Type').props.value).toBe('Nuclear');
-    expect(select(screen.root, 'Family Status').props.options).toContain(
+    expect(select(screen.root, 'Family type').props.value).toBe('Nuclear');
+    expect(select(screen.root, 'Family status').props.options).toContain(
       'Upper middle class',
     );
-    expect(select(screen.root, 'Number of Sisters').props.value).toBe('5+');
-    expect(select(screen.root, 'Married Brothers').props.options).toEqual([
+    expect(select(screen.root, 'Number of sisters').props.value).toBe('5+');
+    expect(select(screen.root, 'Married brothers').props.options).toEqual([
       '0',
       '1',
       '2',
     ]);
-    expect(screen.input("Father's Name").props.value).toBe('Ram');
+    expect(screen.input("Father's name").props.value).toBe('Ram');
   });
 
   test('with nothing changed it says so', async () => {
@@ -798,16 +798,16 @@ describe('EditFamily', () => {
   test('no brothers locks married at 0; only changes are sent', async () => {
     const screen = await render(EditFamilyScreen);
     await act(async () =>
-      select(screen.root, 'Number of Brothers').props.onChange('0'),
+      select(screen.root, 'Number of brothers').props.onChange('0'),
     );
-    const married = select(screen.root, 'Married Brothers');
+    const married = select(screen.root, 'Married brothers');
     expect(married.props.value).toBe('0');
     expect(married.props.disabled).toBe(true);
     await act(async () =>
-      select(screen.root, 'Family Status').props.onChange('Rich'),
+      select(screen.root, 'Family status').props.onChange('Rich'),
     );
     await act(async () =>
-      screen.input("Mother's Name").props.onChangeText(' Sita '),
+      screen.input("Mother's name").props.onChangeText(' Sita '),
     );
     await save(screen);
     expect(updateFamilyProfile).toHaveBeenCalledWith({
@@ -830,7 +830,7 @@ describe('EditFamily', () => {
     });
     const screen = await render(EditFamilyScreen);
     await act(async () =>
-      screen.input("Father's Name").props.onChangeText('X'),
+      screen.input("Father's name").props.onChangeText('X'),
     );
     await save(screen);
     expect(screen.texts()).toContain('The father name is too long.');
@@ -864,14 +864,14 @@ describe('EditLifestyle', () => {
 
   test('loads the details, keeping a stored diet not offered', async () => {
     const screen = await render(EditLifestyleScreen);
-    expect(screen.input('About Me').props.value).toBe('I like hiking.');
+    expect(screen.input('About me').props.value).toBe('I like hiking.');
     expect(chips(screen.root, 'Diet').props.options).toEqual([
       'Veg',
       'Non Veg',
       'Veg & Non-Veg',
       'Pure Veg',
     ]);
-    expect(chips(screen.root, 'Do You Drink?').props.value).toBe('No');
+    expect(chips(screen.root, 'Do you drink?').props.value).toBe('No');
   });
 
   test('with nothing changed it says so', async () => {
@@ -888,10 +888,10 @@ describe('EditLifestyle', () => {
     const screen = await render(EditLifestyleScreen);
     await act(async () => chips(screen.root, 'Diet').props.onChange('Veg'));
     await act(async () =>
-      chips(screen.root, 'Do You Smoke?').props.onChange('No'),
+      chips(screen.root, 'Do you smoke?').props.onChange('No'),
     );
     await act(async () =>
-      screen.input('About Me').props.onChangeText(' I like music. '),
+      screen.input('About me').props.onChangeText(' I like music. '),
     );
     await save(screen);
     expect(updateLifestyleProfile).toHaveBeenCalledWith({
@@ -914,7 +914,7 @@ describe('EditLifestyle', () => {
     const screen = await render(EditLifestyleScreen, client);
     // The hub's read, under 30 s old: no second read.
     expect(getCurrentMember).toHaveBeenCalledTimes(1);
-    expect(screen.input('About Me').props.value).toBe('I like hiking.');
+    expect(screen.input('About me').props.value).toBe('I like hiking.');
 
     await act(async () => chips(screen.root, 'Diet').props.onChange('Veg'));
     await save(screen);
@@ -929,7 +929,7 @@ describe('EditLifestyle', () => {
       fieldErrors: { about_me: ['The about me is too long.'] },
     });
     const screen = await render(EditLifestyleScreen);
-    await act(async () => screen.input('About Me').props.onChangeText('X'));
+    await act(async () => screen.input('About me').props.onChangeText('X'));
     await save(screen);
     expect(screen.texts()).toContain('The about me is too long.');
     expect(screen.texts()).not.toContain('Invalid.');
@@ -976,7 +976,7 @@ describe('EditPartnerPreferences', () => {
 
   test('loads the preferences as picks, keeping values not offered', async () => {
     const screen = await render(EditPartnerPreferencesScreen);
-    expect(field(screen.root, 'Looking For').props.value).toEqual([
+    expect(field(screen.root, 'Looking for').props.value).toEqual([
       'Never Married',
     ]);
     const caste = field(screen.root, 'Caste');

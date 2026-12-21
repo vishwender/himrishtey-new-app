@@ -142,7 +142,7 @@ test('Other sends the typed details', async () => {
   await screen.press(screen.byLabel('radio', 'Other'));
   const input = screen.root.find(
     n =>
-      n.props.accessibilityLabel === 'Additional Details (Optional)' &&
+      n.props.accessibilityLabel === 'Additional details (optional)' &&
       typeof n.props.onChangeText === 'function',
   );
   await act(async () => input.props.onChangeText('  Moving abroad '));

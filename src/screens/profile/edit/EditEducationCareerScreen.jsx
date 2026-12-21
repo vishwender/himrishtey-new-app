@@ -1,16 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, Keyboard, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Briefcase, GraduationCap } from 'lucide-react-native';
 
 import { updateEducationCareerProfile } from '../../../api/profileApi';
+import AppButton from '../../../components/AppButton';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
 import Screen from '../../../components/Screen';
@@ -124,14 +118,7 @@ export default function EditEducationCareerScreen() {
         {loadError ? (
           <>
             <Text style={styles.error}>{loadError}</Text>
-            <Pressable
-              onPress={load}
-              style={styles.retry}
-              accessibilityRole="button"
-              accessibilityLabel="Retry loading your details"
-            >
-              <Text style={styles.link}>Retry</Text>
-            </Pressable>
+            <AppButton title="Retry" onPress={load} style={styles.retry} />
           </>
         ) : (
           <TopiLoader message="Loading your details..." />
@@ -177,8 +164,8 @@ export default function EditEducationCareerScreen() {
           style={styles.cardTitle}
         />
         {select('education', 'Highest Qualification', 'educations')}
-        {text('any_other_qualifications', 'Other Qualifications', 2000)}
-        {text('about_my_education', 'About My Education', 3000, true)}
+        {text('any_other_qualifications', 'Other qualifications', 2000)}
+        {text('about_my_education', 'About my education', 3000, true)}
       </View>
 
       <View style={styles.card}>
@@ -187,13 +174,13 @@ export default function EditEducationCareerScreen() {
           icon={Briefcase}
           style={styles.cardTitle}
         />
-        {select('employed_in', 'Employed In', 'employed_in')}
+        {select('employed_in', 'Employed in', 'employed_in')}
         {select('occupation', 'Occupation', 'occupations')}
         {text('designation', 'Designation', 255)}
-        {text('organization_name', 'Organization Name', 255)}
-        {text('job_location', 'Job Location', 255)}
-        {select('annual_income', 'Annual Income', 'annual_incomes')}
-        {text('about_my_career', 'About My Career', 3000, true)}
+        {text('organization_name', 'Organization name', 255)}
+        {text('job_location', 'Job location', 255)}
+        {select('annual_income', 'Annual income', 'annual_incomes')}
+        {text('about_my_career', 'About my career', 3000, true)}
       </View>
       {error ? (
         <Text style={styles.error} accessibilityLiveRegion="polite">
@@ -225,14 +212,13 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     marginBottom: spacing.md,
   },
-  link: { ...typography.label, color: colors.primary },
   error: {
     ...typography.body,
     color: colors.error,
     marginTop: spacing.sm,
     textAlign: 'center',
   },
-  retry: { minHeight: 44, justifyContent: 'center' },
+  retry: { alignSelf: 'stretch' },
   // The fields sit in cards (cardStyle, with its shadow). The cards' own gap
   // is dropped: each field already has its margin.
   card: {

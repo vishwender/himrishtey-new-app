@@ -58,7 +58,7 @@ export const queryKeys = {
   currentMember: memberId => [...queryKeys.member(memberId), 'currentMember'],
   // My Photos' gallery: {photos, maxPhotos}.
   galleryPhotos: memberId => [...queryKeys.member(memberId), 'galleryPhotos'],
-  // Your Membership's recent purchases.
+  // My Membership's recent purchases.
   membershipPurchases: memberId => [
     ...queryKeys.member(memberId),
     'membershipPurchases',

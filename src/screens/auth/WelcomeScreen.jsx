@@ -70,7 +70,10 @@ export default function WelcomeScreen({ navigation }) {
             </View>
             <View style={styles.linkRow}>
               <Text style={styles.muted}>Need help? </Text>
-              <TextLink title="Contact Support" url={brand.links.support} />
+              <TextLink
+                title="Contact Support"
+                onPress={() => navigation.navigate('Help')}
+              />
             </View>
           </Animated.View>
         </View>
@@ -84,11 +87,12 @@ export default function WelcomeScreen({ navigation }) {
 }
 
 // A website link, opened in the phone's browser.
-function TextLink({ title, url }) {
+// Opens `url` in the browser, or runs `onPress` instead.
+function TextLink({ title, url, onPress }) {
   return (
     <Pressable
-      onPress={() => Linking.openURL(url).catch(() => {})}
-      accessibilityRole="link"
+      onPress={onPress || (() => Linking.openURL(url).catch(() => {}))}
+      accessibilityRole={onPress ? 'button' : 'link'}
       hitSlop={{ top: 10, bottom: 10, left: 6, right: 6 }}
     >
       {({ pressed }) => (

@@ -294,6 +294,24 @@ describe('ActivitiesScreen', () => {
 });
 
 describe('ActivityProfilesScreen', () => {
+  test('shows the loader, not the empty text, until the list loads', async () => {
+    let answer;
+    getDiscoverProfiles.mockReturnValueOnce(
+      new Promise(resolve => {
+        answer = resolve;
+      }),
+    );
+    const screen = await render(
+      <ActivityProfilesScreen route={{ params: { section: 'viewed_you' } }} />,
+    );
+    expect(screen.texts()).toContain('Loading profiles...');
+    expect(screen.texts()).not.toContain('No one has viewed');
+
+    await act(async () => answer({ profiles: [], nextCursor: null }));
+    expect(screen.texts()).not.toContain('Loading profiles...');
+    expect(screen.texts()).toContain('No one has viewed your profile yet.');
+  });
+
   test('lists a section, loads more and opens a profile', async () => {
     getDiscoverProfiles
       .mockResolvedValueOnce({ profiles: [person(1)], nextCursor: 'c2' })
@@ -306,7 +324,7 @@ describe('ActivityProfilesScreen', () => {
       section: 'viewed_you',
       cursor: null,
     });
-    expect(screen.texts()).toContain('Viewed My Profile');
+    expect(screen.texts()).toContain('Profile Views');
     expect(screen.texts()).toContain('Viewed your profile');
 
     await screen.press('button', 'Load more');
@@ -596,7 +614,7 @@ describe('InterestsScreen', () => {
     );
 
     expect(screen.texts()).toContain('Interests Sent');
-    await screen.press('button', 'Cancel interest');
+    await screen.press('button', 'Cancel Interest');
     await screen.answer('Yes');
     expect(cancelInterest).toHaveBeenCalledWith(5);
     expect(relation(9, 'interest')).toEqual({ sent: false, interest: null });
@@ -619,7 +637,7 @@ describe('InterestsScreen', () => {
     // Both read the same list: it was fetched once.
     expect(getSentInterests).toHaveBeenCalledTimes(1);
 
-    await screen.press('button', 'Cancel interest');
+    await screen.press('button', 'Cancel Interest');
     await screen.answer('Yes');
     expect(screen.find('button', 'Interests Sent, 0')).toHaveLength(1);
   });

@@ -71,7 +71,7 @@ export default function LicencesScreen() {
         ListHeaderComponent={
           <View style={styles.intro}>
             <Text style={styles.title} accessibilityRole="header">
-              Open source licences
+              Open Source Licences
             </Text>
             <Text style={styles.muted}>
               {brand.name} is built with these open-source packages and fonts.

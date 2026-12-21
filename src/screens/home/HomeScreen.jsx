@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
+  PixelRatio,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -282,7 +283,12 @@ export default function HomeScreen() {
   const loadError = feed.isError
     ? feed.error?.message || 'Unable to load profiles.'
     : '';
-  const cardHeight = listHeight ? listHeight - CARD_GAP : null;
+  // One scroll step: a card and the gap below it, in whole pixels. Android cuts
+  // the fraction off snapToInterval's pixels instead of rounding (993.9999
+  // becomes 993), so half a pixel is added there: otherwise every swipe stops a
+  // pixel short and the cards slip down.
+  const cardStep = PixelRatio.roundToNearestPixel(listHeight);
+  const cardHeight = cardStep ? cardStep - CARD_GAP : null;
 
   const renderEmpty = () => {
     if (feed.isPending && !feed.isError) {
@@ -306,7 +312,7 @@ export default function HomeScreen() {
         ) : feed.hasNextPage ? (
           // Every profile loaded was filtered out; more may follow.
           <AppButton
-            title="Load more profiles"
+            title="Load More Profiles"
             onPress={() => feed.fetchNextPage()}
             loading={feed.isFetchingNextPage}
             style={styles.emptyButton}
@@ -381,7 +387,7 @@ export default function HomeScreen() {
           keyExtractor={(item, index) => memberKey(item) || String(index)}
           renderItem={({ item }) => (
             // One scroll step tall, whatever margin the card has.
-            <View style={cardHeight ? { height: cardHeight + CARD_GAP } : null}>
+            <View style={cardStep ? { height: cardStep } : null}>
               <MemberCard
                 member={item}
                 tabId={selectedTab}
@@ -393,7 +399,9 @@ export default function HomeScreen() {
               />
             </View>
           )}
-          snapToInterval={cardHeight ? cardHeight + CARD_GAP : undefined}
+          snapToInterval={
+            cardStep ? cardStep + 0.5 / PixelRatio.get() : undefined
+          }
           snapToAlignment="start"
           decelerationRate="fast"
           disableIntervalMomentum

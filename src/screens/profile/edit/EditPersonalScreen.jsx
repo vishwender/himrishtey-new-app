@@ -1,16 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Alert,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, Keyboard, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { MapPin, Users } from 'lucide-react-native';
 
 import { updatePersonalProfile } from '../../../api/profileApi';
+import AppButton from '../../../components/AppButton';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppDateInput from '../../../components/AppDateInput';
 import AppSelect from '../../../components/AppSelect';
@@ -145,14 +139,7 @@ export default function EditPersonalScreen() {
         {loadError ? (
           <>
             <Text style={styles.error}>{loadError}</Text>
-            <Pressable
-              onPress={load}
-              style={styles.retry}
-              accessibilityRole="button"
-              accessibilityLabel="Retry loading your details"
-            >
-              <Text style={styles.link}>Retry</Text>
-            </Pressable>
+            <AppButton title="Retry" onPress={load} style={styles.retry} />
           </>
         ) : (
           <TopiLoader message="Loading your details..." />
@@ -182,7 +169,7 @@ export default function EditPersonalScreen() {
         </View>
 
         <AppDateInput
-          label="Date of Birth"
+          label="Date of birth"
           value={form.birth_date}
           onChange={setBirth('birth_date')}
           minimumDate={limits.minimumDate}
@@ -191,7 +178,7 @@ export default function EditPersonalScreen() {
           error={fieldErrors.birth_date_time}
         />
 
-        <Text style={styles.fieldLabel}>Time of Birth</Text>
+        <Text style={styles.fieldLabel}>Time of birth</Text>
         <View style={styles.row}>
           <AppSelect
             value={form.birth_hour}
@@ -221,7 +208,7 @@ export default function EditPersonalScreen() {
         <FieldError message={fieldErrors.birth_time} style={styles.rowError} />
 
         <AppTextInput
-          label="Place of Birth"
+          label="Place of birth"
           icon={MapPin}
           value={form.birth_place}
           onChangeText={setField('birth_place')}
@@ -238,7 +225,7 @@ export default function EditPersonalScreen() {
           error={fieldErrors.height}
         />
         <AppSelect
-          label="Marital Status"
+          label="Marital status"
           value={form.marital_status}
           options={withCurrent(
             ownMaritalStatuses(options.marital_statuses),
@@ -251,7 +238,7 @@ export default function EditPersonalScreen() {
           error={fieldErrors.marital_status}
         />
         <AppTextInput
-          label="Number of Children"
+          label="Number of children"
           icon={Users}
           value={form.no_of_child}
           onChangeText={value =>
@@ -264,7 +251,7 @@ export default function EditPersonalScreen() {
           error={fieldErrors.no_of_child}
         />
         <AppChipGroup
-          label="Blood Group"
+          label="Blood group"
           value={form.blood_group}
           options={withCurrent(BLOOD_GROUPS, original.blood_group)}
           onChange={setField('blood_group')}
@@ -308,14 +295,13 @@ const styles = StyleSheet.create({
     color: colors.text,
     marginBottom: spacing.xs,
   },
-  link: { ...typography.label, color: colors.primary },
   error: {
     ...typography.body,
     color: colors.error,
     marginTop: spacing.sm,
     textAlign: 'center',
   },
-  retry: { minHeight: 44, justifyContent: 'center' },
+  retry: { alignSelf: 'stretch' },
   readonly: {
     padding: spacing.md,
     marginBottom: spacing.md,

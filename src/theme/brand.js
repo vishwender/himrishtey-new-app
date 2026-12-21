@@ -37,7 +37,6 @@ const brand = {
   links: {
     terms: 'https://himrishtey.com/terms-and-conditions',
     privacy: 'https://himrishtey.com/privacy-policy',
-    support: 'https://himrishtey.com/contact-us',
     // The live Play Store listing (com.app.himrishtey, today the Flutter
     // app), used by Settings' Rate and Share. This app ships as an update
     // to that listing.

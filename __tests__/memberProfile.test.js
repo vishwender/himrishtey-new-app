@@ -63,8 +63,8 @@ test('profileSections keeps only sections and rows with data', () => {
   ]);
   expect(sections[2].rows).toEqual([{ label: 'Religion', value: 'Hindu' }]);
   expect(sections[3].rows).toEqual([
-    { label: 'Date of Birth', value: '1998-04-02' },
-    { label: 'Time of Birth', value: '10:30 AM' },
+    { label: 'Date of birth', value: '1998-04-02' },
+    { label: 'Time of birth', value: '10:30 AM' },
   ]);
 });
 
@@ -119,7 +119,7 @@ test('glanceFacts lists the facts that are set', () => {
       diet: 'Veg',
     }),
   ).toEqual([
-    { key: 'marital', label: 'Marital Status', value: 'Never Married' },
+    { key: 'marital', label: 'Marital status', value: 'Never Married' },
     { key: 'religion', label: 'Religion', value: 'Hindu' },
     { key: 'caste', label: 'Caste', value: 'Rajput' },
     { key: 'education', label: 'Education', value: 'M.A.' },

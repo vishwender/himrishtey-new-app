@@ -86,6 +86,9 @@ test('Log in and Sign up open their screens', async () => {
 
   act(() => button(r, 'Sign up').props.onPress());
   expect(navigation.navigate).toHaveBeenLastCalledWith('SignUp');
+  // Help is in the app, as from Login.
+  await act(async () => button(r, 'Contact Support').props.onPress());
+  expect(navigation.navigate).toHaveBeenLastCalledWith('Help');
 });
 
 test('the content slides in and ends fully visible', async () => {
@@ -121,7 +124,6 @@ test('with Remove animations on, the content shows at once', async () => {
 test.each([
   ['Terms & Conditions', 'https://himrishtey.com/terms-and-conditions'],
   ['Privacy Policy', 'https://himrishtey.com/privacy-policy'],
-  ['Contact Support', 'https://himrishtey.com/contact-us'],
 ])('%s opens the website page', async (title, url) => {
   jest
     .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')

@@ -208,7 +208,7 @@ export default function DeleteAccountScreen() {
           />
           {reason === OTHER_REASON ? (
             <AppTextInput
-              label="Additional Details (Optional)"
+              label="Additional details (optional)"
               value={details}
               onChangeText={text => {
                 setDetails(text);

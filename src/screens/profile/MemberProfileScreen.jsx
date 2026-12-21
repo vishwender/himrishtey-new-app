@@ -227,7 +227,7 @@ export default function MemberProfileScreen({ route, navigation }) {
     if (!id) {
       return;
     }
-    Alert.alert('Cancel interest', 'Cancel your pending interest?', [
+    Alert.alert('Cancel interest?', 'Cancel your pending interest?', [
       { text: 'Keep', style: 'cancel' },
       {
         text: 'Cancel interest',

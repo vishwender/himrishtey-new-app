@@ -101,7 +101,7 @@ export default function ChangePasswordScreen() {
 
       <View style={styles.card}>
         <AppTextInput
-          label="Current Password"
+          label="Current password"
           placeholder="Enter your current password"
           icon={KeyRound}
           value={form.current_password}
@@ -113,7 +113,7 @@ export default function ChangePasswordScreen() {
           error={fieldErrors.current_password}
         />
         <AppTextInput
-          label="New Password"
+          label="New password"
           placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
           icon={Lock}
           value={form.new_password}
@@ -125,7 +125,7 @@ export default function ChangePasswordScreen() {
           error={fieldErrors.new_password}
         />
         <AppTextInput
-          label="Confirm New Password"
+          label="Confirm new password"
           placeholder="Re-enter your new password"
           icon={Lock}
           value={form.new_password_confirmation}

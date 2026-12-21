@@ -29,6 +29,26 @@ function render(onViewProfile) {
   return { renderer, photo: areas[0], details: areas.at(-1) };
 }
 
+test('a name stored with spaces around it is shown without them', () => {
+  let renderer;
+  act(() => {
+    renderer = ReactTestRenderer.create(
+      <MemberCard
+        member={{ ...member, full_name: ' Isha Dhiman ', age: 31 }}
+        tabId="matches"
+        onViewProfile={() => {}}
+        onInterest={() => {}}
+        onShortlist={() => {}}
+      />,
+    );
+  });
+  const texts = renderer.root
+    .findAll(n => n.type === 'Text')
+    .map(n => [].concat(n.props.children).join(''));
+  expect(texts).toContain('Isha Dhiman, 31');
+  act(() => renderer.unmount());
+});
+
 test('a tap on the photo or the name opens the profile', () => {
   const open = jest.fn();
   const { renderer, photo, details } = render(open);

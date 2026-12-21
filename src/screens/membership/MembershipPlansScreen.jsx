@@ -46,6 +46,7 @@ import {
   callbackWaitMessage,
   planServices,
   membershipName,
+  membershipPhrase,
   planView,
   sortMembershipTypes,
   termsPoints,
@@ -79,7 +80,7 @@ function BulletList({ title, items }) {
   );
 }
 
-// "Membership Plans" (signed-in stack; from Your Membership and Contact
+// "Membership Plans" (signed-in stack; from My Membership and Contact
 // Details' 403): the membership types as tiles, two to a row. Selecting a
 // type (tapping it again deselects it) loads its plans once (cached
 // queries, kept until pull to refresh, which clears them and the selection
@@ -234,7 +235,7 @@ export default function MembershipPlansScreen() {
       return;
     }
     Alert.alert(
-      'Request a callback',
+      'Request a callback?',
       `Would you like the ${brand.name} team to contact you about membership plans?`,
       [
         { text: 'Cancel', style: 'cancel' },
@@ -265,7 +266,7 @@ export default function MembershipPlansScreen() {
   const membershipStarted = async purchase => {
     Alert.alert(
       'Membership activated',
-      `Your ${purchase.plan_name || 'new'} membership is now active.`,
+      `Your ${membershipPhrase(purchase.plan_name)} is now active.`,
     );
     queryClient.invalidateQueries({
       queryKey: queryKeys.membershipPurchases(memberId),
@@ -346,7 +347,7 @@ export default function MembershipPlansScreen() {
           key: purchase.razorpay_key,
           orderId: purchase.order_id,
           amountInPaise: purchase.amount_in_paise,
-          description: `${view.name} membership`,
+          description: membershipPhrase(view.name),
           member: user,
         });
       } catch (err) {

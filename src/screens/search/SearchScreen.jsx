@@ -591,7 +591,7 @@ export default function SearchScreen() {
         </Text>
       ) : null}
       <AppButton
-        title={mode === 'profile' ? 'Find profile' : 'Search profiles'}
+        title={mode === 'profile' ? 'Find Profile' : 'Search Profiles'}
         icon={Search}
         iconAnimation="wiggle"
         size="small"
@@ -640,7 +640,7 @@ export default function SearchScreen() {
     <Screen
       style={styles.screen}
       edges={['left', 'right']}
-      header={<AppHeader title="Search Profiles" />}
+      header={<AppHeader title="Search" />}
     >
       <View style={styles.top}>
         <Text style={styles.muted}>Find your perfect match</Text>

@@ -83,7 +83,7 @@ describe('step 1', () => {
     expect(
       validateStep(1, { ...account, terms_accepted: false }, today)
         .terms_accepted,
-    ).toBe('Please accept the Terms and Conditions to continue.');
+    ).toBe('Please accept the Terms & Conditions to continue.');
     expect(stepPayload(1, account)).not.toHaveProperty('terms_accepted');
   });
 

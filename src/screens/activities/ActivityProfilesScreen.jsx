@@ -19,6 +19,7 @@ import { Bookmark, Eye, Heart, LockOpen } from 'lucide-react-native';
 
 import { getDiscoverProfiles } from '../../api/discoverApi';
 import Screen from '../../components/Screen';
+import TopiLoader from '../../components/TopiLoader';
 import ActivityProfileCard from '../../components/activity/ActivityProfileCard';
 import ScrollReveal, {
   ScrollRevealContext,
@@ -200,7 +201,7 @@ export default function ActivityProfilesScreen({ route }) {
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
-            refreshing={refreshing || (loading && !profiles.length)}
+            refreshing={refreshing}
             onRefresh={refresh}
             colors={[colors.primary]}
           />
@@ -214,7 +215,9 @@ export default function ActivityProfilesScreen({ route }) {
           </>
         }
         ListEmptyComponent={
-          !loading && !error ? (
+          loading ? (
+            <TopiLoader message="Loading profiles..." style={styles.loader} />
+          ) : !error ? (
             <Text style={styles.empty}>{info.empty}</Text>
           ) : null
         }
@@ -250,6 +253,7 @@ export default function ActivityProfilesScreen({ route }) {
 // Layout only: the visual design is still to come.
 const styles = StyleSheet.create({
   screen: { padding: 0 },
+  loader: { paddingVertical: spacing.xxl },
   content: { padding: spacing.lg },
   title: {
     ...typography.title,

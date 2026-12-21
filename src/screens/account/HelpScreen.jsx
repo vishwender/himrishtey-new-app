@@ -108,7 +108,7 @@ export default function HelpScreen() {
         </Text>
 
         <Text style={styles.sectionTitle} accessibilityRole="header">
-          Contact us
+          Contact Us
         </Text>
         <ContactCard
           icon={Phone}
@@ -133,7 +133,7 @@ export default function HelpScreen() {
         />
 
         <Text style={styles.sectionTitle} accessibilityRole="header">
-          Follow us
+          Follow Us
         </Text>
         <View style={styles.card}>
           <Text style={styles.cardText}>

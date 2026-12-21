@@ -1,15 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, Keyboard, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
 import { updateReligionProfile } from '../../../api/profileApi';
+import AppButton from '../../../components/AppButton';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
@@ -125,14 +119,7 @@ export default function EditReligionScreen() {
         {loadError ? (
           <>
             <Text style={styles.error}>{loadError}</Text>
-            <Pressable
-              onPress={load}
-              style={styles.retry}
-              accessibilityRole="button"
-              accessibilityLabel="Retry loading your details"
-            >
-              <Text style={styles.link}>Retry</Text>
-            </Pressable>
+            <AppButton title="Retry" onPress={load} style={styles.retry} />
           </>
         ) : (
           <TopiLoader message="Loading your details..." />
@@ -173,7 +160,7 @@ export default function EditReligionScreen() {
           error={fieldErrors.cast}
         />
         <AppTextInput
-          label="Sub-Caste"
+          label="Sub-caste"
           value={form.sub_cast}
           onChangeText={setField('sub_cast')}
           placeholder="Enter your sub-caste"
@@ -193,7 +180,7 @@ export default function EditReligionScreen() {
           error={fieldErrors.gotra}
         />
         <AppSelect
-          label="Mother Tongue"
+          label="Mother tongue"
           value={form.mother_tongue}
           options={withCurrent(
             options.mother_tongues || [],
@@ -240,14 +227,13 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     marginBottom: spacing.md,
   },
-  link: { ...typography.label, color: colors.primary },
   error: {
     ...typography.body,
     color: colors.error,
     marginTop: spacing.sm,
     textAlign: 'center',
   },
-  retry: { minHeight: 44, justifyContent: 'center' },
+  retry: { alignSelf: 'stretch' },
   // The fields sit in cards (cardStyle, with its shadow). The cards' own gap
   // is dropped: each field already has its margin.
   card: {

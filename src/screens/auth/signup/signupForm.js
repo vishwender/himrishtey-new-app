@@ -147,7 +147,7 @@ export function validateStep(step, form, today = new Date()) {
     }
     if (!form.terms_accepted) {
       errors.terms_accepted =
-        'Please accept the Terms and Conditions to continue.';
+        'Please accept the Terms & Conditions to continue.';
     }
   }
 

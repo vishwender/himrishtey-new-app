@@ -84,8 +84,8 @@ export function myProfileSections(member, age) {
       rows: [
         ['Age', age ? `${age} years` : ''],
         ['Height', heightLabel(m.height)],
-        ['Marital Status', m.marital_status],
-        ['Mother Tongue', m.mother_tongue],
+        ['Marital status', m.marital_status],
+        ['Mother tongue', m.mother_tongue],
       ],
     },
     {
@@ -95,7 +95,7 @@ export function myProfileSections(member, age) {
       rows: [
         ['Religion', m.religion],
         ['Caste', m.cast],
-        ['Sub Caste', m.sub_cast],
+        ['Sub-caste', m.sub_cast],
         ['Gotra', m.gotra],
       ],
     },
@@ -104,11 +104,11 @@ export function myProfileSections(member, age) {
       title: 'Astro & Kundli Details',
       edit: 'EditPersonal',
       rows: [
-        ['Date of Birth', birth.date],
-        ['Time of Birth', display(m.birth_time) || birth.time],
-        ['Place of Birth', m.birth_place],
+        ['Date of birth', birth.date],
+        ['Time of birth', display(m.birth_time) || birth.time],
+        ['Place of birth', m.birth_place],
         ['Manglik', m.manglik],
-        ['Horoscope Needed', m.horoscope_needed],
+        ['Horoscope needed', m.horoscope_needed],
       ],
     },
     {
@@ -117,13 +117,13 @@ export function myProfileSections(member, age) {
       edit: 'EditEducationCareer',
       rows: [
         ['Education', m.education],
-        ['Other Qualifications', m.any_other_qualifications],
-        ['Employed In', m.employed_in],
-        ['Annual Income', m.annual_income],
+        ['Other qualifications', m.any_other_qualifications],
+        ['Employed in', m.employed_in],
+        ['Annual income', m.annual_income],
         ['Occupation', m.occupation],
         ['Designation', m.designation],
         ['Organization', m.organization_name],
-        ['Job Location', m.job_location],
+        ['Job location', m.job_location],
       ],
     },
     {
@@ -134,7 +134,7 @@ export function myProfileSections(member, age) {
         ['City', m.city_living_in],
         ['State', m.state_living_in],
         ['Country', m.country_living_in],
-        ['Native Place', m.native_place],
+        ['Native place', m.native_place],
       ],
     },
     {
@@ -143,14 +143,14 @@ export function myProfileSections(member, age) {
       edit: 'EditFamily',
       description: m.about_family,
       rows: [
-        ['Family Type', m.family_type],
-        ['Family Status', m.family_status],
-        ['Father Occupation', m.father_occupation],
-        ['Mother Occupation', m.mother_occupation],
+        ['Family type', m.family_type],
+        ['Family status', m.family_status],
+        ["Father's occupation", m.father_occupation],
+        ["Mother's occupation", m.mother_occupation],
         ['Brothers', m.no_of_brothers],
-        ['Married Brothers', m.married_brothers],
+        ['Married brothers', m.married_brothers],
         ['Sisters', m.no_of_sisters],
-        ['Married Sisters', m.married_sisters],
+        ['Married sisters', m.married_sisters],
       ],
     },
     {
@@ -170,7 +170,7 @@ export function myProfileSections(member, age) {
       edit: 'EditPartnerPreferences',
       description: m.about_my_partner,
       rows: [
-        ['Looking For', m.looking_for],
+        ['Looking for', m.looking_for],
         ['Age', range(m.partner_age_from, m.partner_age_to, ' years')],
         [
           'Height',
@@ -180,7 +180,7 @@ export function myProfileSections(member, age) {
           ),
         ],
         ['Religion', m.partner_religion],
-        ['Mother Tongue', m.partner_mothertongue],
+        ['Mother tongue', m.partner_mothertongue],
         ['Manglik', m.is_partner_manglik],
         ['Education', m.partner_education],
         ['Caste', m.partner_cast],
@@ -189,7 +189,7 @@ export function myProfileSections(member, age) {
         ['City', m.partner_city],
         ['Occupation', m.partner_occupation],
         [
-          'Annual Income',
+          'Annual income',
           range(m.partner_annual_income_from, m.partner_annual_income_to),
         ],
         ['Diet', m.partner_diet],
@@ -202,10 +202,10 @@ export function myProfileSections(member, age) {
       title: 'Contact Details',
       edit: 'EditBasic',
       rows: [
-        ['Mobile Number', m.mobile_number],
+        ['Mobile number', m.mobile_number],
         ['Email', m.email],
-        ['Alternate Number', m.alternate_number],
-        ['WhatsApp Number', m.whatsapp_number],
+        ['Alternate number', m.alternate_number],
+        ['WhatsApp number', m.whatsapp_number],
       ],
     },
   ];

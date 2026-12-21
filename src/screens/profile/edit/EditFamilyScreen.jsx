@@ -1,16 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, Keyboard, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { HeartHandshake, Info, Users, UsersRound } from 'lucide-react-native';
 
 import { updateFamilyProfile } from '../../../api/profileApi';
+import AppButton from '../../../components/AppButton';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
@@ -38,11 +32,11 @@ import useEditProfileLoad from './useEditProfileLoad';
 const SIBLING_FIELDS = [
   [
     'no_of_brothers',
-    'Number of Brothers',
+    'Number of brothers',
     'married_brothers',
-    'Married Brothers',
+    'Married brothers',
   ],
-  ['no_of_sisters', 'Number of Sisters', 'married_sisters', 'Married Sisters'],
+  ['no_of_sisters', 'Number of sisters', 'married_sisters', 'Married sisters'],
 ];
 
 // Family Details: the old app's form awaiting redesign. Loads the profile
@@ -143,14 +137,7 @@ export default function EditFamilyScreen() {
         {loadError ? (
           <>
             <Text style={styles.error}>{loadError}</Text>
-            <Pressable
-              onPress={load}
-              style={styles.retry}
-              accessibilityRole="button"
-              accessibilityLabel="Retry loading your details"
-            >
-              <Text style={styles.link}>Retry</Text>
-            </Pressable>
+            <AppButton title="Retry" onPress={load} style={styles.retry} />
           </>
         ) : (
           <TopiLoader message="Loading your details..." />
@@ -181,20 +168,20 @@ export default function EditFamilyScreen() {
       <View style={styles.card}>
         <SectionTitle title="Family" icon={Users} style={styles.cardTitle} />
         <AppChipGroup
-          label="Family Type"
+          label="Family type"
           value={form.family_type}
           options={withCurrent(FAMILY_TYPES, original.family_type)}
           onChange={setField('family_type')}
           error={fieldErrors.family_type}
         />
         <AppChipGroup
-          label="Family Status"
+          label="Family status"
           value={form.family_status}
           options={withCurrent(FAMILY_STATUSES, original.family_status)}
           onChange={setField('family_status')}
           error={fieldErrors.family_status}
         />
-        {text('family_income', 'Family Income', {
+        {text('family_income', 'Family income', {
           placeholder: 'e.g. 10 Lakh',
           maxLength: 100,
         })}
@@ -206,10 +193,10 @@ export default function EditFamilyScreen() {
           icon={HeartHandshake}
           style={styles.cardTitle}
         />
-        {text('father_name', "Father's Name", { autoCapitalize: 'words' })}
-        {text('father_occupation', "Father's Occupation")}
-        {text('mother_name', "Mother's Name", { autoCapitalize: 'words' })}
-        {text('mother_occupation', "Mother's Occupation")}
+        {text('father_name', "Father's name", { autoCapitalize: 'words' })}
+        {text('father_occupation', "Father's occupation")}
+        {text('mother_name', "Mother's name", { autoCapitalize: 'words' })}
+        {text('mother_occupation', "Mother's occupation")}
       </View>
 
       <View style={styles.card}>
@@ -252,7 +239,7 @@ export default function EditFamilyScreen() {
           icon={Info}
           style={styles.cardTitle}
         />
-        {text('about_family', 'About My Family', {
+        {text('about_family', 'About my family', {
           placeholder: 'Tell others about your family',
           maxLength: 3000,
           multiline: true,
@@ -289,14 +276,13 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     marginBottom: spacing.md,
   },
-  link: { ...typography.label, color: colors.primary },
   error: {
     ...typography.body,
     color: colors.error,
     marginTop: spacing.sm,
     textAlign: 'center',
   },
-  retry: { minHeight: 44, justifyContent: 'center' },
+  retry: { alignSelf: 'stretch' },
   // The fields sit in cards (cardStyle, with its shadow). The cards' own gap
   // is dropped: each field already has its margin.
   card: {

@@ -335,7 +335,7 @@ export default function ForgotPasswordScreen({ navigation }) {
             ) : null}
             {step === 'password' ? (
               <AppButton
-                title="Reset password"
+                title="Reset Password"
                 onPress={handleReset}
                 loading={submitting}
               />

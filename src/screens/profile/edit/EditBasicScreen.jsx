@@ -1,16 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, Keyboard, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Mail, MessageCircle, Phone, User } from 'lucide-react-native';
 
 import { updateBasicProfile } from '../../../api/profileApi';
+import AppButton from '../../../components/AppButton';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppTextInput from '../../../components/AppTextInput';
 import Screen from '../../../components/Screen';
@@ -118,14 +112,7 @@ export default function EditBasicScreen() {
         {loadError ? (
           <>
             <Text style={styles.error}>{loadError}</Text>
-            <Pressable
-              onPress={load}
-              style={styles.retry}
-              accessibilityRole="button"
-              accessibilityLabel="Retry loading your profile"
-            >
-              <Text style={styles.link}>Retry</Text>
-            </Pressable>
+            <AppButton title="Retry" onPress={load} style={styles.retry} />
           </>
         ) : (
           <TopiLoader message="Loading your details..." />
@@ -151,14 +138,14 @@ export default function EditBasicScreen() {
         </View>
 
         <AppChipGroup
-          label="Profile Created For"
+          label="Profile created for"
           value={form.profile_created_for}
           options={withCurrent(createdForOptions, original.profile_created_for)}
           onChange={setField('profile_created_for')}
           error={fieldErrors.profile_created_for}
         />
         <AppTextInput
-          label="Full Name"
+          label="Full name"
           icon={User}
           value={form.full_name}
           onChangeText={setField('full_name')}
@@ -180,7 +167,7 @@ export default function EditBasicScreen() {
           error={fieldErrors.email}
         />
         <AppTextInput
-          label="Mobile Number"
+          label="Mobile number"
           icon={Phone}
           value={form.mobile_number}
           onChangeText={setField('mobile_number')}
@@ -190,7 +177,7 @@ export default function EditBasicScreen() {
           error={fieldErrors.mobile_number}
         />
         <AppTextInput
-          label="Alternate Number"
+          label="Alternate number"
           icon={Phone}
           value={form.alternate_number}
           onChangeText={setField('alternate_number')}
@@ -201,7 +188,7 @@ export default function EditBasicScreen() {
           error={fieldErrors.alternate_number}
         />
         <AppTextInput
-          label="WhatsApp Number"
+          label="WhatsApp number"
           icon={MessageCircle}
           value={form.whatsapp_number}
           onChangeText={setField('whatsapp_number')}
@@ -244,14 +231,13 @@ const styles = StyleSheet.create({
   },
   caption: { ...typography.caption, color: colors.textSecondary },
   label: { ...typography.label, color: colors.text, marginVertical: 2 },
-  link: { ...typography.label, color: colors.primary },
   error: {
     ...typography.body,
     color: colors.error,
     marginTop: spacing.sm,
     textAlign: 'center',
   },
-  retry: { minHeight: 44, justifyContent: 'center' },
+  retry: { alignSelf: 'stretch' },
   readonly: {
     padding: spacing.md,
     marginBottom: spacing.md,

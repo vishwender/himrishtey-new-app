@@ -609,7 +609,7 @@ describe('MembershipPlansScreen', () => {
 
       await screen.press('Request a Callback');
       expect(Alert.alert).toHaveBeenLastCalledWith(
-        'Request a callback',
+        'Request a callback?',
         'Would you like the HimRishtey team to contact you about membership plans?',
         expect.any(Array),
       );

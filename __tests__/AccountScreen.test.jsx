@@ -190,7 +190,7 @@ test('Log out asks first, then signs out', async () => {
   await pressRow(screen.buttons('Log out')[0]);
   expect(mockSignOut).not.toHaveBeenCalled();
   expect(Alert.alert).toHaveBeenLastCalledWith(
-    'Log out',
+    'Log out?',
     'Are you sure you want to log out?',
     expect.any(Array),
   );

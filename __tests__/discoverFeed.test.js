@@ -16,18 +16,18 @@ test('every tab has a heading; Near Me names the member city', () => {
     'Matches for You',
     'Recently Joined',
     'Verified Profiles',
-    'Near You',
+    'Near Me',
   ]);
   TABS.filter(tab => tab.id !== 'nearby').forEach(tab =>
     expect(tab.subtitle).toBeTruthy(),
   );
   expect(nearbySubtitle({ city_living_in: ' Palampur ' })).toBe(
-    'Members living in Palampur',
+    'Members in Palampur, then nearby towns',
   );
   expect(nearbySubtitle({ city_living_in: '' })).toBe(
-    'Members living in your city',
+    'Members in your city, then nearby towns',
   );
-  expect(nearbySubtitle(null)).toBe('Members living in your city');
+  expect(nearbySubtitle(null)).toBe('Members in your city, then nearby towns');
 });
 import { memberPhotoUrl } from '../src/config/images';
 import { API_CONFIG } from '../src/config/env';
@@ -121,7 +121,7 @@ test('planLabel and accountStatus describe the signed-in member', () => {
     tone: 'error',
   });
   expect(accountStatus(null)).toEqual({
-    text: 'Checking…',
+    text: 'Checking...',
     tone: 'muted',
   });
   expect(accountStatus('failed')).toEqual({

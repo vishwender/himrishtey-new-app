@@ -65,7 +65,7 @@ export function glanceFacts(member) {
     return text.charAt(0).toUpperCase() + text.slice(1);
   };
   return [
-    ['marital', 'Marital Status', capital(m.marital_status)],
+    ['marital', 'Marital status', capital(m.marital_status)],
     ['religion', 'Religion', capital(m.religion)],
     ['caste', 'Caste', capital(m.cast)],
     ['education', 'Education', display(m.education)],

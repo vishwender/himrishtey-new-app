@@ -1,15 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, Keyboard, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
 import { updateLifestyleProfile } from '../../../api/profileApi';
+import AppButton from '../../../components/AppButton';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppTextInput from '../../../components/AppTextInput';
 import Screen from '../../../components/Screen';
@@ -124,14 +118,7 @@ export default function EditLifestyleScreen() {
         {loadError ? (
           <>
             <Text style={styles.error}>{loadError}</Text>
-            <Pressable
-              onPress={load}
-              style={styles.retry}
-              accessibilityRole="button"
-              accessibilityLabel="Retry loading your details"
-            >
-              <Text style={styles.link}>Retry</Text>
-            </Pressable>
+            <AppButton title="Retry" onPress={load} style={styles.retry} />
           </>
         ) : (
           <TopiLoader message="Loading your details..." />
@@ -149,7 +136,7 @@ export default function EditLifestyleScreen() {
 
       <View style={styles.card}>
         <AppTextInput
-          label="About Me"
+          label="About me"
           value={form.about_me}
           onChangeText={setField('about_me')}
           placeholder="Your personality, interests and hobbies"
@@ -167,21 +154,21 @@ export default function EditLifestyleScreen() {
           error={fieldErrors.diet}
         />
         <AppChipGroup
-          label="Do You Drink?"
+          label="Do you drink?"
           value={form.is_drinking}
           options={withCurrent(YES_NO, original.is_drinking)}
           onChange={setField('is_drinking')}
           error={fieldErrors.is_drinking}
         />
         <AppChipGroup
-          label="Do You Smoke?"
+          label="Do you smoke?"
           value={form.is_smoking}
           options={withCurrent(YES_NO, original.is_smoking)}
           onChange={setField('is_smoking')}
           error={fieldErrors.is_smoking}
         />
         <AppChipGroup
-          label="Any Disability?"
+          label="Any disability?"
           value={form.has_disability}
           options={YES_NO}
           onChange={value => {
@@ -200,7 +187,7 @@ export default function EditLifestyleScreen() {
         />
         {form.has_disability === 'Yes' ? (
           <AppTextInput
-            label="Describe the Disability"
+            label="Describe the disability"
             value={form.any_disability}
             onChangeText={setField('any_disability')}
             placeholder="For example, low vision"
@@ -242,14 +229,13 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     marginBottom: spacing.md,
   },
-  link: { ...typography.label, color: colors.primary },
   error: {
     ...typography.body,
     color: colors.error,
     marginTop: spacing.sm,
     textAlign: 'center',
   },
-  retry: { minHeight: 44, justifyContent: 'center' },
+  retry: { alignSelf: 'stretch' },
   // The fields sit in cards (cardStyle, with its shadow). The cards' own gap
   // is dropped: each field already has its margin.
   card: {

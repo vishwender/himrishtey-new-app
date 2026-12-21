@@ -169,7 +169,7 @@ test('every form and the photo buttons open', async () => {
   expect(mockNavigate).toHaveBeenLastCalledWith('EditBasic');
 
   const edit = screen.root.find(
-    n => n.props.title === 'Edit My Profile' && n.props.onPress,
+    n => n.props.title === 'Edit Profile' && n.props.onPress,
   );
   expect(edit.props.disabled).toBeFalsy();
   await act(async () => edit.props.onPress());
@@ -191,7 +191,7 @@ test('every form and the photo buttons open', async () => {
   expect(mockNavigate).toHaveBeenLastCalledWith('MyPhotos');
 });
 
-test('with animations on, the pencil and Edit My Profile open once after the shake', async () => {
+test('with animations on, the pencil and Edit Profile open once after the shake', async () => {
   AccessibilityInfo.isReduceMotionEnabled.mockResolvedValue(false);
   const screen = await render();
   const pencil = screen.root.find(
@@ -210,7 +210,7 @@ test('with animations on, the pencil and Edit My Profile open once after the sha
 
   // The button's own Pressable, which carries the delay.
   const edit = screen.root
-    .find(n => n.props.title === 'Edit My Profile' && n.props.onPress)
+    .find(n => n.props.title === 'Edit Profile' && n.props.onPress)
     .find(n => n.props.accessibilityRole === 'button' && n.props.onPress);
   await act(async () => {
     edit.props.onPress();

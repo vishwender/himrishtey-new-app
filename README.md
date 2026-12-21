@@ -41,12 +41,18 @@ npm test -- --runInBand
 
 `android/local.properties` (gitignored) points Gradle at `~/Android/Sdk`.
 
+### API server
+
+`SERVER` in `src/config/env.js` picks the API for every build: `'live'` (`https://himrishtey.com/api/v1/`)
+or `'local'` (DDEV, set now). Live has real members: interests and OTPs send real SMS, saves change real profiles, and payments
+may take real money. After switching, restart the app and log in again.
+
 ### Local API (DDEV)
 
-`src/config/env.js` points at `https://himrishtey-production.ddev.site:8443/api/v1/`. Over USB run
+With `SERVER = 'local'` the app uses `https://himrishtey-production.ddev.site:8443/api/v1/`. Over USB run
 `adb reverse tcp:8443 tcp:443`. Debug builds trust the DDEV CA for that one hostname only
 (`android/app/src/debug/res/xml/debug_network_security_config.xml`). Release builds are unaffected.
-If the new API uses another hostname, update both files.
+If the local hostname changes, update both files.
 
 ## Release signing
 

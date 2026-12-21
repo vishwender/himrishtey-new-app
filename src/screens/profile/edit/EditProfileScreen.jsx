@@ -46,7 +46,7 @@ const ICONS = {
   heart: Heart,
 };
 
-// Edit My Profile: the old app's hub awaiting redesign. One row per section
+// Edit Profile: the old app's hub awaiting redesign. One row per section
 // (EDIT_SECTIONS); rows whose form is not built yet say "Coming soon". Each
 // row lists the fields it still needs for 100% (missingByForm, from the
 // API's profile_completion_sections), and under it the empty fields that do
@@ -96,7 +96,7 @@ export default function EditProfileScreen() {
         }
       >
         <Text style={styles.title} accessibilityRole="header">
-          Edit My Profile
+          Edit Profile
         </Text>
         <Text style={styles.muted}>
           Keep your matrimonial profile complete and up to date.

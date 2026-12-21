@@ -1,16 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, Keyboard, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 
 import { getCities, getStates } from '../../../api/optionsApi';
 import { updateLocationProfile } from '../../../api/profileApi';
+import AppButton from '../../../components/AppButton';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
 import PlaceField from '../../../components/PlaceField';
@@ -134,14 +128,7 @@ export default function EditLocationScreen() {
         {loadError ? (
           <>
             <Text style={styles.error}>{loadError}</Text>
-            <Pressable
-              onPress={load}
-              style={styles.retry}
-              accessibilityRole="button"
-              accessibilityLabel="Retry loading your details"
-            >
-              <Text style={styles.link}>Retry</Text>
-            </Pressable>
+            <AppButton title="Retry" onPress={load} style={styles.retry} />
           </>
         ) : (
           <TopiLoader message="Loading your details..." />
@@ -204,7 +191,7 @@ export default function EditLocationScreen() {
           />
         ) : null}
         <AppTextInput
-          label="Residential Address"
+          label="Residential address"
           value={form.address_living_in}
           onChangeText={setField('address_living_in')}
           placeholder="Enter your address"
@@ -215,7 +202,7 @@ export default function EditLocationScreen() {
           error={fieldErrors.address_living_in}
         />
         <AppTextInput
-          label="Native Place"
+          label="Native place"
           value={form.native_place}
           onChangeText={setField('native_place')}
           placeholder="e.g. Palampur"
@@ -255,14 +242,13 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
     marginBottom: spacing.md,
   },
-  link: { ...typography.label, color: colors.primary },
   error: {
     ...typography.body,
     color: colors.error,
     marginTop: spacing.sm,
     textAlign: 'center',
   },
-  retry: { minHeight: 44, justifyContent: 'center' },
+  retry: { alignSelf: 'stretch' },
   // The fields sit in cards (cardStyle, with its shadow). The cards' own gap
   // is dropped: each field already has its margin.
   card: {

@@ -1,12 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  Alert,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, Keyboard, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import {
   GraduationCap,
@@ -19,6 +12,7 @@ import {
 
 import { getCities, getStates } from '../../../api/optionsApi';
 import { updatePartnerPreferencesProfile } from '../../../api/profileApi';
+import AppButton from '../../../components/AppButton';
 import AppChipGroup from '../../../components/AppChipGroup';
 import AppMultiSelect from '../../../components/AppMultiSelect';
 import AppSelect from '../../../components/AppSelect';
@@ -162,14 +156,7 @@ export default function EditPartnerPreferencesScreen() {
         {loadError ? (
           <>
             <Text style={styles.error}>{loadError}</Text>
-            <Pressable
-              onPress={load}
-              style={styles.retry}
-              accessibilityRole="button"
-              accessibilityLabel="Retry loading your details"
-            >
-              <Text style={styles.link}>Retry</Text>
-            </Pressable>
+            <AppButton title="Retry" onPress={load} style={styles.retry} />
           </>
         ) : (
           <TopiLoader message="Loading your details..." />
@@ -246,7 +233,7 @@ export default function EditPartnerPreferencesScreen() {
           icon={User}
           style={styles.cardTitle}
         />
-        {multi('looking_for', 'Looking For', withAny(options.marital_statuses))}
+        {multi('looking_for', 'Looking for', withAny(options.marital_statuses))}
         {range('Age', 'partner_age_from', 'partner_age_to', current =>
           withCurrent(PARTNER_AGES, current),
         )}
@@ -269,11 +256,11 @@ export default function EditPartnerPreferencesScreen() {
         )}
         {multi(
           'partner_mothertongue',
-          'Mother Tongue',
+          'Mother tongue',
           withAny(options.mother_tongues),
         )}
         {chips('is_partner_manglik', 'Manglik', withAny(options.manglik || []))}
-        {chips('horoscope_needed', 'Horoscope Needed', YES_NO)}
+        {chips('horoscope_needed', 'Horoscope needed', YES_NO)}
       </View>
 
       <View style={styles.card}>
@@ -338,7 +325,7 @@ export default function EditPartnerPreferencesScreen() {
           withAny(options.employed_in),
         )}
         {range(
-          'Annual Income',
+          'Annual income',
           'partner_annual_income_from',
           'partner_annual_income_to',
           current => withCurrent(options.annual_incomes || [], current),
@@ -359,7 +346,7 @@ export default function EditPartnerPreferencesScreen() {
           style={styles.cardTitle}
         />
         <AppTextInput
-          label="Describe Your Ideal Partner"
+          label="Describe your ideal partner"
           value={form.about_my_partner}
           onChangeText={setField('about_my_partner')}
           placeholder="The qualities you are looking for"
@@ -408,14 +395,13 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginBottom: spacing.xs,
   },
-  link: { ...typography.label, color: colors.primary },
   error: {
     ...typography.body,
     color: colors.error,
     marginTop: spacing.sm,
     textAlign: 'center',
   },
-  retry: { minHeight: 44, justifyContent: 'center' },
+  retry: { alignSelf: 'stretch' },
   // The fields sit in cards (cardStyle, with its shadow). The cards' own gap
   // is dropped: each field already has its margin.
   card: {

@@ -8,15 +8,16 @@ import SectionTitle from './SectionTitle';
 import { TAP_ANIMATIONS } from '../tapMotion';
 import useReduceMotion from '../../hooks/useReduceMotion';
 import { getContactQuote, unlockContact } from '../../api/memberApi';
+import { formatMoney } from '../../screens/wallet/walletFeed';
 import { colors, radius, shadows, spacing, typography } from '../../theme';
 
 // The dialog opens once the Unlock button's icon animation has played.
 const UNLOCK_ANIMATION_TIME = TAP_ANIMATIONS.unlock.duration;
 
 const FIELDS = [
-  ['Phone Number', 'mobile_number'],
-  ['Email Address', 'email'],
-  ['Alternate Number', 'alternate_number'],
+  ['Phone number', 'mobile_number'],
+  ['Email address', 'email'],
+  ['Alternate number', 'alternate_number'],
   ['WhatsApp Number', 'whatsapp_number'],
 ];
 
@@ -187,9 +188,11 @@ export default function ContactDetails({ memberId }) {
           ))}
           <Text style={styles.note}>
             {result.already_unlocked
-              ? 'Previously unlocked. No coins deducted.'
-              : `Contact unlocked. ${result.coins_deducted} coins deducted.`}{' '}
-            Wallet balance: {result.wallet_balance} coins.
+              ? 'Previously unlocked. No money deducted.'
+              : `Contact unlocked. ${formatMoney(
+                  result.coins_deducted,
+                )} deducted.`}{' '}
+            Wallet balance: {formatMoney(result.wallet_balance)}.
           </Text>
         </>
       ) : (
@@ -198,11 +201,11 @@ export default function ContactDetails({ memberId }) {
             Contact details are private. Unlock access using your wallet.
           </Text>
           <View style={styles.row}>
-            <Text style={styles.label}>Phone Number</Text>
+            <Text style={styles.label}>Phone number</Text>
             <Text style={styles.value}>••••••••••</Text>
           </View>
           <View style={styles.row}>
-            <Text style={styles.label}>Email Address</Text>
+            <Text style={styles.label}>Email address</Text>
             <Text style={styles.value}>••••••@••••</Text>
           </View>
           {error && !dialogOpen ? (
@@ -210,8 +213,8 @@ export default function ContactDetails({ memberId }) {
               <Text style={styles.error}>{error.message}</Text>
               {short ? (
                 <Text style={styles.note}>
-                  Required: {short.required_coins} coins. Wallet balance:{' '}
-                  {short.wallet_balance} coins.
+                  Required: {formatMoney(short.required_coins)}. Wallet balance:{' '}
+                  {formatMoney(short.wallet_balance)}.
                 </Text>
               ) : null}
               {error.status === 402 ? (
@@ -235,7 +238,7 @@ export default function ContactDetails({ memberId }) {
             </View>
           ) : null}
           <AppButton
-            title={error ? 'Retry unlock' : 'Unlock contact details'}
+            title={error ? 'Retry Unlock' : 'Unlock Contact Details'}
             icon={LockOpen}
             iconAnimation="unlock"
             onPress={openDialog}
@@ -243,8 +246,8 @@ export default function ContactDetails({ memberId }) {
             disabled={!memberId}
           />
           <Text style={styles.note}>
-            Wallet coins may be deducted. Previously unlocked contacts are free
-            to reopen.
+            Money may be deducted from your wallet. Previously unlocked contacts
+            are free to reopen.
           </Text>
         </>
       )}
@@ -263,17 +266,17 @@ export default function ContactDetails({ memberId }) {
             {quote ? (
               <>
                 <Text style={styles.value}>
-                  {quote.profile?.full_name || 'Member'}
+                  {String(quote.profile?.full_name || '').trim() || 'Member'}
                 </Text>
                 <View style={styles.row}>
                   <Text style={styles.label}>Profile view price</Text>
-                  <Text style={styles.value}>{`${quote.price} coins`}</Text>
+                  <Text style={styles.value}>{formatMoney(quote.price)}</Text>
                 </View>
                 <View style={styles.row}>
                   <Text style={styles.label}>Wallet balance</Text>
-                  <Text
-                    style={styles.value}
-                  >{`${quote.wallet_balance} coins`}</Text>
+                  <Text style={styles.value}>
+                    {formatMoney(quote.wallet_balance)}
+                  </Text>
                 </View>
                 <Text style={styles.note}>
                   {quote.already_unlocked
@@ -312,7 +315,7 @@ export default function ContactDetails({ memberId }) {
             ) : null}
             {!quoting && !quote ? (
               <AppButton
-                title="Retry price"
+                title="Retry Price"
                 variant="secondary"
                 onPress={loadQuote}
               />

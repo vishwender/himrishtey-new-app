@@ -114,14 +114,14 @@ export default function PhotoStep({ photo, onChange, error }) {
       </Text>
       {message ? <Text style={styles.error}>{message}</Text> : null}
       <AppButton
-        title={photo ? 'Choose a different photo' : 'Choose from gallery'}
+        title={photo ? 'Choose a Different Photo' : 'Choose from Gallery'}
         icon={ImageIcon}
         variant="secondary"
         onPress={() => pick(launchImageLibrary)}
         style={styles.button}
       />
       <AppButton
-        title="Take a photo"
+        title="Take a Photo"
         icon={Camera}
         variant="secondary"
         onPress={() => pick(launchCamera)}

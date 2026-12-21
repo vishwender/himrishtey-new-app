@@ -248,10 +248,10 @@ export default function SignUpScreen({ navigation }) {
         title={
           step === PHOTO_STEP
             ? photo
-              ? 'Upload and finish'
-              : 'Skip for now'
+              ? 'Upload and Finish'
+              : 'Skip for Now'
             : step === 1
-            ? 'Create account'
+            ? 'Create Account'
             : 'Continue'
         }
         onPress={next}

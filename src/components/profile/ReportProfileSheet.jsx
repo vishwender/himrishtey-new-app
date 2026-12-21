@@ -141,7 +141,7 @@ export default function ReportProfileSheet({ memberId, profileId, onClose }) {
                     </Text>
                   ) : null}
                   <AppButton
-                    title="Send report"
+                    title="Send Report"
                     onPress={submit}
                     loading={sending}
                   />

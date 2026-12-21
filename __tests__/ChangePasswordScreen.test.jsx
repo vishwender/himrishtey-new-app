@@ -63,9 +63,9 @@ async function render() {
         .props.onPress(),
     );
   const fill = async (current, next, confirmation = next) => {
-    await type('Current Password', current);
-    await type('New Password', next);
-    await type('Confirm New Password', confirmation);
+    await type('Current password', current);
+    await type('New password', next);
+    await type('Confirm new password', confirmation);
   };
   return { texts, input, type, submit, fill };
 }
@@ -81,7 +81,7 @@ test('checks the fields before sending', async () => {
   expect(changePassword).not.toHaveBeenCalled();
 
   // Typing in a field clears its error.
-  await screen.type('Current Password', 'x');
+  await screen.type('Current password', 'x');
   expect(screen.texts()).not.toContain('Enter your current password.');
   expect(screen.texts()).toContain('Enter a new password.');
 });
@@ -106,8 +106,8 @@ test('sends the change, clears the fields and goes back', async () => {
     new_password: 'newpass1',
     new_password_confirmation: 'newpass1',
   });
-  expect(screen.input('Current Password').props.value).toBe('');
-  expect(screen.input('New Password').props.value).toBe('');
+  expect(screen.input('Current password').props.value).toBe('');
+  expect(screen.input('New password').props.value).toBe('');
   const [title, message, buttons] = Alert.alert.mock.calls[0];
   expect(title).toBe('Password changed');
   expect(message).toBe('Password changed successfully.');
@@ -125,7 +125,7 @@ test('a wrong current password shows under that field', async () => {
   await screen.fill('wrong', 'newpass1');
   await screen.submit();
 
-  expect(screen.input('Current Password').props.value).toBe('wrong');
+  expect(screen.input('Current password').props.value).toBe('wrong');
   expect(screen.texts()).toContain('Current password is incorrect.');
   expect(Alert.alert).not.toHaveBeenCalled();
 });

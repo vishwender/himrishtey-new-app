@@ -33,7 +33,7 @@ import {
 import { currentMembership, purchaseView } from './membershipFeed';
 import { tierIcon } from './tierIcon';
 
-// "Your Membership" (signed-in stack; opened from the header's photo menu
+// "My Membership" (signed-in stack; opened from the header's photo menu
 // and the membership-expiry reminder): one card with the current plan from
 // the profile (its tier icon, status pill, a note when 7 days or fewer are
 // left, dates and days remaining) and
@@ -115,7 +115,7 @@ export default function MembershipScreen() {
         }
       >
         <Text style={styles.title} accessibilityRole="header">
-          Your Membership
+          My Membership
         </Text>
         <Text style={styles.muted}>
           Your current plan and membership dates.
@@ -165,7 +165,7 @@ export default function MembershipScreen() {
           )}
 
           <View style={styles.divider} />
-          <Text style={styles.sectionTitle}>Recent verified purchases</Text>
+          <Text style={styles.sectionTitle}>Recent Verified Purchases</Text>
           {retry('purchases', 'Retry purchases')}
           {purchasesQuery.isPending && purchasesQuery.isFetching ? (
             <ActivityIndicator

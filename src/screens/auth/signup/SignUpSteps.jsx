@@ -129,7 +129,7 @@ export function AccountStep({ form, set, errors, options }) {
         checked={form.terms_accepted}
         onChange={v => set('terms_accepted', v)}
         error={errors.terms_accepted}
-        accessibilityLabel="I have read and agree to the Terms and Conditions"
+        accessibilityLabel="I have read and agree to the Terms & Conditions"
       >
         {TERMS_LEAD.map((word, i) => (
           <Text key={i} style={styles.termsText}>
@@ -139,12 +139,12 @@ export function AccountStep({ form, set, errors, options }) {
         <Pressable
           onPress={() => Linking.openURL(brand.links.terms).catch(() => {})}
           accessibilityRole="link"
-          accessibilityLabel="Terms and Conditions"
+          accessibilityLabel="Terms & Conditions"
           hitSlop={spacing.xs}
           style={styles.link}
         >
           <Text style={[styles.termsText, styles.linkText]}>
-            Terms and Conditions
+            Terms & Conditions
           </Text>
         </Pressable>
       </AppCheckbox>

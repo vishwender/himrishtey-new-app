@@ -421,15 +421,15 @@ test('unlocks contact details at the quoted price', async () => {
   expect(titleIcons()).toContain('Lock');
   expect(titleIcons()).not.toContain('Phone');
 
-  await screen.press('Unlock contact details');
+  await screen.press('Unlock Contact Details');
   expect(getContactQuote).toHaveBeenCalledWith(7);
-  expect(screen.texts()).toContain('10 coins');
+  expect(screen.texts()).toContain('₹10.00');
 
   await screen.press('Unlock');
   expect(unlockContact).toHaveBeenCalledWith(7, 10);
   const text = screen.texts();
   expect(text).toContain('9876543210');
-  expect(text).toContain('Contact unlocked. 10 coins deducted.');
+  expect(text).toContain('Contact unlocked. ₹10.00 deducted.');
   expect(titleIcons()).toContain('Phone');
   expect(titleIcons()).not.toContain('Lock');
 });
@@ -445,21 +445,21 @@ test('with animations on, the unlock dialog opens after the icon animation', asy
   const screen = await renderScreen();
   jest.useFakeTimers();
   try {
-    await screen.press('Unlock contact details');
-    await screen.press('Unlock contact details');
+    await screen.press('Unlock Contact Details');
+    await screen.press('Unlock Contact Details');
     expect(getContactQuote).not.toHaveBeenCalled();
 
     await act(async () =>
       jest.advanceTimersByTime(TAP_ANIMATIONS.unlock.duration),
     );
     expect(getContactQuote).toHaveBeenCalledTimes(1);
-    expect(screen.texts()).toContain('10 coins');
+    expect(screen.texts()).toContain('₹10.00');
   } finally {
     jest.useRealTimers();
   }
 });
 
-test('a 402 unlock shows the coins needed', async () => {
+test('a 402 unlock shows the money needed', async () => {
   getContactQuote.mockResolvedValue({
     price: 10,
     wallet_balance: 50,
@@ -475,12 +475,12 @@ test('a 402 unlock shows the coins needed', async () => {
   });
   const screen = await renderScreen();
 
-  await screen.press('Unlock contact details');
+  await screen.press('Unlock Contact Details');
   await screen.press('Unlock');
   const text = screen.texts();
   expect(text).toContain('Insufficient wallet balance.');
-  expect(text).toContain('Required: 10 coins. Wallet balance: 4 coins.');
-  expect(text).toContain('Retry unlock');
+  expect(text).toContain('Required: ₹10.00. Wallet balance: ₹4.00.');
+  expect(text).toContain('Retry Unlock');
 
   await screen.press('View Wallet');
   expect(mockNavigate).toHaveBeenCalledWith('Wallet');
@@ -499,7 +499,7 @@ test('a 403 unlock offers View Membership Plans', async () => {
   });
   const screen = await renderScreen();
 
-  await screen.press('Unlock contact details');
+  await screen.press('Unlock Contact Details');
   await screen.press('Unlock');
   expect(screen.texts()).toContain('An active membership is required.');
   await screen.press('View Membership Plans');
@@ -522,7 +522,7 @@ test('a contact already unlocked reopens even when the balance is low', async ()
   });
   const screen = await renderScreen();
 
-  await screen.press('Unlock contact details');
+  await screen.press('Unlock Contact Details');
   expect(screen.texts()).toContain('Already unlocked. No additional charge.');
   expect(screen.texts()).not.toContain('Insufficient wallet balance.');
   await screen.press('Unlock');
@@ -539,7 +539,7 @@ test('a quote the wallet cannot cover offers View Wallet', async () => {
   });
   const screen = await renderScreen();
 
-  await screen.press('Unlock contact details');
+  await screen.press('Unlock Contact Details');
   expect(screen.texts()).toContain('Insufficient wallet balance.');
   await screen.press('View Wallet');
   expect(mockNavigate).toHaveBeenCalledWith('Wallet');
@@ -558,7 +558,7 @@ test('report form checks fields, then sends the report', async () => {
       n => n.type === 'TextInput' && n.props.accessibilityLabel === 'Your name',
     ),
   ).toHaveLength(0);
-  await screen.press('Send report');
+  await screen.press('Send Report');
   expect(reportProfile).not.toHaveBeenCalled();
   expect(screen.texts()).toContain('Choose a reason.');
 
@@ -580,7 +580,7 @@ test('report form checks fields, then sends the report', async () => {
       )
       .props.onChangeText('Fake photos'),
   );
-  await screen.press('Send report');
+  await screen.press('Send Report');
   expect(reportProfile).toHaveBeenCalledWith({
     memberId: 7,
     reason: 'Other',

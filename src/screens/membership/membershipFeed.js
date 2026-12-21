@@ -128,7 +128,7 @@ export function planView(plan) {
     id: plan?.id,
     // What Buy pays, or null when it cannot be bought (free, or no price).
     amountInPaise: paise >= 100 ? paise : null,
-    name: String(plan?.plan_name || '').trim() || 'Membership plan',
+    name: membershipName(plan?.plan_name) || 'Membership plan',
     price: rupees(plan?.final_cost),
     discount: discounted ? `${discount}% OFF` : '',
     regularPrice: discounted ? `Regular price: ${rupees(plan?.plan_cost)}` : '',
@@ -140,8 +140,8 @@ export function planView(plan) {
           ? `${plan.duration_days} days`
           : '—',
       ],
-      ['Contact Views', count(plan?.view_contact)],
-      ['Profile Views', count(plan?.view_profile)],
+      ['Contact views', count(plan?.view_contact)],
+      ['Profile views', count(plan?.view_profile)],
     ],
   };
 }
@@ -225,11 +225,22 @@ export function sortMembershipTypes(types) {
 }
 
 // How a membership name is shown in the app: the admin's "Premium Plus"
-// reads "Premium + Membership" here only (the website keeps the stored
-// name). Any other name is shown as stored, trimmed.
-const DISPLAY_NAMES = { 'premium plus': 'Premium + Membership' };
+// and the plan stored on members as "Premium+" both read "Premium +
+// Membership" here only (the website keeps the stored names). Any other name is shown as stored, trimmed.
+const DISPLAY_NAMES = {
+  'premium plus': 'Premium + Membership',
+  'premium+': 'Premium + Membership',
+  'premium +': 'Premium + Membership',
+};
 
 export function membershipName(name) {
   const text = String(name ?? '').trim();
   return DISPLAY_NAMES[text.toLowerCase().replace(/\s+/g, ' ')] || text;
+}
+
+// A plan's name inside a sentence, always followed by "membership" once:
+// "Gold 90 membership", "Premium + membership".
+export function membershipPhrase(name) {
+  const text = membershipName(name).replace(/\s*membership$/i, '');
+  return text ? `${text} membership` : 'new membership';
 }

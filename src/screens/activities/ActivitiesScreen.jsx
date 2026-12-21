@@ -83,7 +83,7 @@ const ICONS = {
 // outline heart of the profiles the member liked.
 const FILLED = new Set(['likedYou']);
 
-// Activities tab: "My Activity". Profile Views as a large card, then
+// Activities tab. Profile Views as a large card, then
 // "Interests & Matches": interests received and sent, Liked You and
 // Profiles I Liked as tiles two a row, then Shortlisted and Contacts Viewed
 // as full-width rows (TILES' layout), each opening its list. The counts
@@ -163,7 +163,7 @@ export default function ActivitiesScreen() {
     <Screen
       style={styles.screen}
       edges={['left', 'right']}
-      header={<AppHeader title="My Activity" />}
+      header={<AppHeader title="Activities" />}
     >
       <ScrollView
         contentContainerStyle={styles.content}

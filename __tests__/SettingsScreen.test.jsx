@@ -128,9 +128,9 @@ test('reminder switches show and change the saved choice', async () => {
   expect(
     switches.map(s => [s.props.accessibilityLabel, s.props.value]),
   ).toEqual([
-    ['Push notifications', false],
-    ['Low wallet balance', true],
-    ['Membership expiry', false],
+    ['Push Notifications', false],
+    ['Low Wallet Balance', true],
+    ['Membership Expiry', false],
   ]);
   await act(async () => switches[2].props.onValueChange(true));
   expect(mockSetReminderEnabled).toHaveBeenCalledWith('membershipExpiry', true);
@@ -145,7 +145,7 @@ test('with animations on, flipping a switch shakes its icon and saves at once', 
   const screen = await render();
   const expiry = screen.root
     .findAllByType(Switch)
-    .find(s => s.props.accessibilityLabel === 'Membership expiry');
+    .find(s => s.props.accessibilityLabel === 'Membership Expiry');
   await act(async () => expiry.props.onValueChange(true));
   expect(timing).toHaveBeenCalledTimes(1);
   expect(mockSetReminderEnabled).toHaveBeenCalledWith('membershipExpiry', true);

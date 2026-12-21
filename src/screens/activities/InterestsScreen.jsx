@@ -50,9 +50,9 @@ import {
 const RECEIVED_TURN = '180deg';
 
 const ACTIONS = {
-  accept: { title: 'Accept interest', verb: 'accept', style: 'default' },
-  reject: { title: 'Reject interest', verb: 'reject', style: 'destructive' },
-  cancel: { title: 'Cancel interest', verb: 'cancel', style: 'destructive' },
+  accept: { title: 'Accept interest?', verb: 'accept', style: 'default' },
+  reject: { title: 'Reject interest?', verb: 'reject', style: 'destructive' },
+  cancel: { title: 'Cancel interest?', verb: 'cancel', style: 'destructive' },
 };
 
 // Interests Sent or Received (route.params.direction), with Pending,
@@ -225,7 +225,7 @@ export default function InterestsScreen({ route }) {
         ) : null}
         {pending && direction === 'sent' ? (
           <AppButton
-            title="Cancel interest"
+            title="Cancel Interest"
             variant="secondary"
             size="small"
             onPress={() => confirm(item, 'cancel')}

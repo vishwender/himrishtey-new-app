@@ -196,13 +196,13 @@ test('the banner header has the logo but no Search button', async () => {
     screen.root.findAll(n => n.props.accessibilityLabel === 'HimRishtey')
       .length,
   ).toBeGreaterThan(0);
-  expect(screen.find('Search profiles')).toHaveLength(0);
+  expect(screen.find('Search Profiles')).toHaveLength(0);
 });
 
 test('the compact header shows the title, the bell and the photo menu but no Search', async () => {
-  const screen = await render(<AppHeader title="My Activity" />);
-  expect(screen.texts()).toContain('My Activity');
-  expect(screen.find('Search profiles')).toHaveLength(0);
+  const screen = await render(<AppHeader title="Activities" />);
+  expect(screen.texts()).toContain('Activities');
+  expect(screen.find('Search Profiles')).toHaveLength(0);
   expect(screen.find('Notifications, 2 unread')).toHaveLength(1);
 
   await screen.press('Open profile menu');
@@ -411,7 +411,7 @@ test('the account status shows checking, then unavailable if the check fails', a
   );
 
   await screen.press('Open profile menu');
-  expect(screen.texts()).toContain('Checking…');
+  expect(screen.texts()).toContain('Checking...');
   await act(async () => fail({ message: 'offline' }));
   expect(screen.texts()).toContain('Status unavailable');
 });
@@ -433,7 +433,7 @@ test('a reopened menu shows the last answer while it checks again', async () => 
   getCurrentMember.mockReturnValueOnce(new Promise(() => {}));
   await screen.press('Open profile menu');
   expect(screen.texts()).toContain('ACTIVE');
-  expect(screen.texts()).not.toContain('Checking…');
+  expect(screen.texts()).not.toContain('Checking...');
 });
 
 test('the photo menu shows the wallet balance and opens Wallet', async () => {

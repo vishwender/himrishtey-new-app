@@ -29,14 +29,15 @@ export const TABS = [
     subtitle: 'Members whose profiles are verified',
     short: 'Verified',
   },
-  { id: 'nearby', section: 'nearby', title: 'Near You', short: 'Near Me' },
+  { id: 'nearby', section: 'nearby', title: 'Near Me', short: 'Near Me' },
 ];
 
-// Near Me lists members in the member's own city (search/nearby).
+// Near Me lists members in the member's own city, then in the towns nearest to
+// it (search/nearby).
 export function nearbySubtitle(user) {
   const city =
     typeof user?.city_living_in === 'string' ? user.city_living_in.trim() : '';
-  return city ? `Members living in ${city}` : 'Members living in your city';
+  return `Members in ${city || 'your city'}, then nearby towns`;
 }
 
 export function memberKey(member) {
@@ -195,7 +196,7 @@ export function accountCheck(query) {
 // show as a green or red pill, the others as grey text.
 export function accountStatus(check) {
   if (check === null || check === undefined) {
-    return { text: 'Checking…', tone: 'muted' };
+    return { text: 'Checking...', tone: 'muted' };
   }
   if (typeof check?.active !== 'boolean') {
     return { text: 'Status unavailable', tone: 'muted' };

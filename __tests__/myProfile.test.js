@@ -72,14 +72,14 @@ test('myProfileSections keeps all ten sections and drops empty rows', () => {
   ]);
   expect(by('religion').rows).toEqual([{ label: 'Religion', value: 'Hindu' }]);
   expect(by('astro').rows).toEqual([
-    { label: 'Date of Birth', value: '1995-05-10' },
-    { label: 'Time of Birth', value: '10:30 AM' },
+    { label: 'Date of birth', value: '1995-05-10' },
+    { label: 'Time of birth', value: '10:30 AM' },
   ]);
   expect(by('career').rows).toEqual([]);
   expect(by('partner').rows).toEqual([
     { label: 'Age', value: '24 – 30 years' },
     { label: 'Height', value: 'From 4 ft 10 in' },
-    { label: 'Annual Income', value: 'Up to 10 Lakh' },
+    { label: 'Annual income', value: 'Up to 10 Lakh' },
   ]);
   expect(by('contact').rows).toEqual([{ label: 'Email', value: 'a@b.c' }]);
 });

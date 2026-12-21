@@ -3,6 +3,7 @@ import {
   currentMembership,
   membershipDate,
   membershipName,
+  membershipPhrase,
   planServices,
   planView,
   purchaseView,
@@ -125,8 +126,8 @@ test('a plan card shows price, discount and details', () => {
     regularPrice: 'Regular price: ₹2,500',
     rows: [
       ['Duration', '90 days'],
-      ['Contact Views', '30'],
-      ['Profile Views', '100'],
+      ['Contact views', '30'],
+      ['Profile views', '100'],
     ],
   });
   const plain = planView({
@@ -207,8 +208,16 @@ test('Premium Plus shows as Premium + Membership; other names as stored', () => 
   expect(membershipName('Premium Plus')).toBe('Premium + Membership');
   expect(membershipName('  premium   PLUS ')).toBe('Premium + Membership');
   expect(membershipName(' Gold ')).toBe('Gold');
-  expect(membershipName('Premium+')).toBe('Premium+');
+  expect(membershipName('Premium+')).toBe('Premium + Membership');
+  expect(membershipName('premium +')).toBe('Premium + Membership');
+  expect(membershipName('Premium')).toBe('Premium');
   expect(membershipName(null)).toBe('');
+});
+
+test('a plan name in a sentence says membership once', () => {
+  expect(membershipPhrase('Gold 90')).toBe('Gold 90 membership');
+  expect(membershipPhrase('Premium+')).toBe('Premium + membership');
+  expect(membershipPhrase('')).toBe('new membership');
 });
 
 test('a + in the name ranks like Plus', () => {
