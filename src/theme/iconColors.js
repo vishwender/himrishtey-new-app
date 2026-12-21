@@ -9,8 +9,8 @@
 //
 // Not covered, by design: icons inside buttons, text fields, checkboxes
 // and tabs follow that component's state; empty-photo placeholders use
-// `placeholder`, arrows and close buttons `navigation`, and the header's
-// own controls (bell, menu arrow, back arrow) `chrome`.
+// `placeholder`, arrows `navigation`, the X of pop-ups `close`, and the
+// header's own controls (bell, menu arrow, back arrow) `chrome`.
 import brand from './brand';
 import colors from './colors';
 import { mix } from './colorUtils';
@@ -49,7 +49,7 @@ export const ICON_GROUPS = {
   User: 'person',
   UserRound: 'person',
   Pencil: 'edit',
-  Phone: 'contact',
+  Phone: 'phone',
   PhoneCall: 'contact',
   Mail: 'contact',
   MessageCircle: 'contact',
@@ -101,8 +101,10 @@ export function iconColor(icon) {
 export const ICON_ROLES = {
   // Empty-photo person icons.
   placeholder: colors.textSecondary,
-  // Row arrows, accordion arrows and close buttons.
+  // Row arrows and accordion arrows.
   navigation: colors.textSecondary,
+  // The X that closes a pop-up.
+  close: colors.primary,
   // The header's own controls: bell, menu arrow, back arrow.
   chrome: colors.text,
   // An icon on something not available yet ("Coming soon").

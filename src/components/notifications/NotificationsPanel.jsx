@@ -135,7 +135,7 @@ export default function NotificationsPanel({ visible, onClose, top = 0 }) {
               accessibilityRole="button"
               accessibilityLabel="Close"
             >
-              <X size={24} color={ICON_ROLES.navigation} />
+              <X size={24} color={ICON_ROLES.close} />
             </Pressable>
           </View>
           {visible ? (

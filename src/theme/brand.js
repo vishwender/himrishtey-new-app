@@ -99,6 +99,7 @@ const brand = {
     person: '#be123c', // rose
     edit: '#6d28d9', // purple
     contact: '#0d9488', // sea green
+    phone: '#2563eb', // blue (calls, apart from WhatsApp's sea green)
     settings: '#475569', // slate
     share: '#0284c7', // sky blue
     help: '#1d4ed8', // royal blue

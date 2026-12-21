@@ -52,7 +52,6 @@ import {
   PRESSED_ICON_SCALE,
   PRESS_SPRING,
   springTo,
-  useIconPop,
 } from '../../components/tabMotion';
 import { profileIds, registerProfileList } from '../../services/profileQueue';
 import { colors, radius, spacing, typography } from '../../theme';
@@ -81,6 +80,7 @@ const MODE_ICONS = {
   advanced: SlidersHorizontal,
   profile: Hash,
 };
+const MODE_HIT_SLOP = { top: 4, bottom: 4 };
 const AGES = withNoFilter(ageOptions());
 
 // Search tab: Quick, Advanced and Profile ID modes. Quick and Advanced show
@@ -720,12 +720,13 @@ function Range({ label, from, to, options, onFrom, onTo, error }) {
 
 // One group of filters: a card with its title and icon (as on the profile
 // screens), so each section stands apart.
-// One of the Quick / Advanced / Profile ID switches: its icon pops when it
-// becomes selected and shrinks while pressed, as on Discover's CategoryTabs.
+// One of the Quick / Advanced / Profile ID switches: its icon shrinks while
+// pressed and springs back. It does not grow or lift when selected, as the
+// tab bar's icons do: here it sits beside its label. hitSlop keeps the 36 dp
+// pill's tap area at 44 dp.
 function ModeTab({ item, active, onPress }) {
   const reduceMotion = useReduceMotion();
   const press = useRef(new Animated.Value(1)).current;
-  const iconTransform = useIconPop(active, press, reduceMotion);
   const pressTo = toValue =>
     springTo(press, toValue, PRESS_SPRING, reduceMotion);
   const Icon = MODE_ICONS[item.id];
@@ -735,13 +736,14 @@ function ModeTab({ item, active, onPress }) {
       onPress={onPress}
       onPressIn={() => pressTo(PRESSED_ICON_SCALE)}
       onPressOut={() => pressTo(1)}
+      hitSlop={MODE_HIT_SLOP}
       style={[styles.mode, active && styles.modeActive]}
       accessibilityRole="tab"
       accessibilityLabel={item.label}
       accessibilityState={{ selected: active }}
     >
-      <Animated.View style={{ transform: iconTransform }}>
-        <Icon size={18} color={color} />
+      <Animated.View style={{ transform: [{ scale: press }] }}>
+        <Icon size={16} color={color} />
       </Animated.View>
       <Text style={[styles.modeText, { color }]}>{item.label}</Text>
     </Pressable>
@@ -808,7 +810,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
-    minHeight: 44,
+    minHeight: 36,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,

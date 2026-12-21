@@ -253,6 +253,16 @@ test('Add Money opens the amount sheet with paying turned off', async () => {
     .filter(n => n.props.accessibilityState?.disabled);
   expect(pay).toHaveLength(1);
 
+  // The X.
   await screen.press('Close');
+  expect(screen.texts()).not.toContain('Adding money is not available');
+});
+
+test('tapping outside the Add Money sheet closes it', async () => {
+  const screen = await render();
+  await screen.press('Add Money');
+  expect(screen.texts()).toContain('Adding money is not available');
+
+  await screen.press('Close Add Money');
   expect(screen.texts()).not.toContain('Adding money is not available');
 });

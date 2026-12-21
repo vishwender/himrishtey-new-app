@@ -11,7 +11,14 @@ import {
   View,
 } from 'react-native';
 import { useQueries } from '@tanstack/react-query';
-import { ArrowDownLeft, ArrowUpRight, Gift, Plus } from 'lucide-react-native';
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  Gift,
+  Plus,
+  ShoppingBag,
+  X,
+} from 'lucide-react-native';
 
 import {
   getWallet,
@@ -28,6 +35,7 @@ import { queryKeys } from '../../query/keys';
 import { walletBalance } from '../../services/reminders';
 import {
   colors,
+  ICON_ROLES,
   iconColor,
   radius,
   shadows,
@@ -164,6 +172,7 @@ export default function WalletScreen() {
           title="Add Money"
           icon={Plus}
           variant="secondary"
+          size="small"
           onPress={() => setAddOpen(true)}
           style={styles.addButton}
         />
@@ -197,6 +206,8 @@ export default function WalletScreen() {
             ))}
             <AppButton
               title="Buy"
+              icon={ShoppingBag}
+              size="small"
               onPress={() =>
                 Alert.alert(
                   'Buy wallet offer',
@@ -273,7 +284,8 @@ function TransactionRow({ view }) {
 }
 
 // The old app's Add Money sheet: amount field and quick amounts. Paying is
-// not built yet, so the button stays disabled with a note.
+// not built yet, so the button stays disabled with a note. The X, a tap
+// outside the dialog and the phone's back button close it.
 function AddMoneySheet({ visible, onClose }) {
   const [amount, setAmount] = useState('');
   return (
@@ -285,10 +297,26 @@ function AddMoneySheet({ visible, onClose }) {
       onShow={() => setAmount('')}
     >
       <View style={styles.overlay}>
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Close Add Money"
+        />
         <View style={styles.dialog} accessibilityViewIsModal>
-          <Text style={styles.sectionTitle} accessibilityRole="header">
-            Add Money
-          </Text>
+          <View style={styles.dialogHeader}>
+            <Text style={styles.dialogTitle} accessibilityRole="header">
+              Add Money
+            </Text>
+            <Pressable
+              onPress={onClose}
+              style={styles.close}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+            >
+              <X size={24} color={ICON_ROLES.close} />
+            </Pressable>
+          </View>
           <AppTextInput
             label="Enter amount"
             placeholder="Enter amount"
@@ -305,8 +333,13 @@ function AddMoneySheet({ visible, onClose }) {
             }))}
           />
           <Text style={styles.muted}>{PAYMENTS_OFF}</Text>
-          <AppButton title="Add Money" disabled onPress={() => {}} />
-          <AppButton title="Close" variant="secondary" onPress={onClose} />
+          <AppButton
+            title="Add Money"
+            icon={Plus}
+            size="small"
+            disabled
+            onPress={() => {}}
+          />
         </View>
       </View>
     </Modal>
@@ -408,7 +441,18 @@ const styles = StyleSheet.create({
   dialog: {
     gap: spacing.md,
     padding: spacing.xl,
+    paddingTop: spacing.md,
     borderRadius: radius.lg,
     backgroundColor: colors.surface,
+  },
+  dialogHeader: { flexDirection: 'row', alignItems: 'center' },
+  dialogTitle: { ...typography.heading, color: colors.heading, flex: 1 },
+  // 48 dp to tap; the margin lines the X up with the fields' right edge.
+  close: {
+    width: 48,
+    height: 48,
+    marginRight: -spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

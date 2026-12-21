@@ -19,6 +19,7 @@ import {
   Layers,
   Lock,
   LogOut,
+  MapPin,
   MessageCircle,
   Pencil,
   Phone,
@@ -44,6 +45,7 @@ import useCountUp from '../../hooks/useCountUp';
 import {
   colors,
   iconColor,
+  iconTone,
   radius,
   shadows,
   spacing,
@@ -85,15 +87,20 @@ async function openLink(url) {
 
 // A round icon button on the manager card (call, WhatsApp chat).
 function ManagerAction({ icon: Icon, label, url }) {
+  const tone = iconTone(Icon);
   return (
     <Pressable
       onPress={() => openLink(url)}
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={4}
-      style={({ pressed }) => [styles.managerAction, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.managerAction,
+        { backgroundColor: tone.soft },
+        pressed && styles.pressed,
+      ]}
     >
-      <Icon size={22} color={iconColor(Icon)} />
+      <Icon size={22} color={tone.color} />
     </Pressable>
   );
 }
@@ -196,9 +203,17 @@ export default function AccountScreen() {
                 </View>
               ) : null}
               {location ? (
-                <Text style={styles.muted} numberOfLines={2}>
-                  {location}
-                </Text>
+                <View style={styles.locationRow}>
+                  <View style={styles.locationIcon}>
+                    <MapPin size={16} color={iconColor(MapPin)} />
+                  </View>
+                  <Text
+                    style={[styles.muted, styles.locationText]}
+                    numberOfLines={2}
+                  >
+                    {location}
+                  </Text>
+                </View>
               ) : null}
             </View>
           </View>
@@ -213,6 +228,7 @@ export default function AccountScreen() {
           <CompletionBar value={completion} progress={completionProgress} />
           <AppButton
             title="View My Profile"
+            size="small"
             onPress={() => navigation.navigate('MyProfile')}
             style={styles.button}
           />
@@ -387,6 +403,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
     borderColor: colors.divider,
   },
+  // The pin is centred on the first line of the text (22 dp line height).
+  locationRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    marginTop: spacing.xs,
+  },
+  locationIcon: { height: 22, justifyContent: 'center' },
+  locationText: { flex: 1, marginTop: 0 },
   profileRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   photo: {
     width: 86,
@@ -444,9 +468,6 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
   },
   pressed: { opacity: 0.7 },
   list: { paddingVertical: 0 },

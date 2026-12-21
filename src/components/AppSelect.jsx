@@ -232,7 +232,7 @@ export default function AppSelect({
                   {multiple ? (
                     <Text style={styles.done}>Done</Text>
                   ) : (
-                    <X color={ICON_ROLES.navigation} size={24} />
+                    <X color={ICON_ROLES.close} size={24} />
                   )}
                 </Pressable>
               </View>

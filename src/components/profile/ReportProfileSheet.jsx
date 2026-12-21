@@ -93,7 +93,7 @@ export default function ReportProfileSheet({ memberId, profileId, onClose }) {
               accessibilityRole="button"
               accessibilityLabel="Close report"
             >
-              <X size={24} color={ICON_ROLES.navigation} />
+              <X size={24} color={ICON_ROLES.close} />
             </Pressable>
           </View>
           <ScrollView
