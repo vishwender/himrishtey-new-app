@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -11,6 +10,7 @@ import {
 import { getInformationPage } from '../../api/informationApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
+import TopiLoader from '../../components/TopiLoader';
 import { colors, radius, shadows, spacing, typography } from '../../theme';
 import { membershipDate } from '../membership/membershipFeed';
 import { informationPage } from './information';
@@ -81,12 +81,7 @@ export default function InformationScreen({ route }) {
         ) : null}
 
         {loading && !data ? (
-          <ActivityIndicator
-            size="large"
-            color={colors.primary}
-            style={styles.loader}
-            accessibilityLabel="Loading page"
-          />
+          <TopiLoader message="Loading page..." style={styles.loader} />
         ) : null}
 
         {error && !data ? (

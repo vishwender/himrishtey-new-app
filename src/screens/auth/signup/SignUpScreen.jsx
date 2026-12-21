@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { RefreshCw } from 'lucide-react-native';
 
 import { getRegistrationOptions } from '../../../api/optionsApi';
@@ -11,6 +11,7 @@ import {
 import AppButton from '../../../components/AppButton';
 import BorderBand from '../../../components/BorderBand';
 import Screen from '../../../components/Screen';
+import TopiLoader from '../../../components/TopiLoader';
 import { cardStyle } from '../../../components/profile/ProfileSectionCard';
 import { colors, radius, spacing, typography } from '../../../theme';
 import PhotoStep from './PhotoStep';
@@ -164,7 +165,7 @@ export default function SignUpScreen({ navigation }) {
             <AppButton title="Retry" icon={RefreshCw} onPress={loadOptions} />
           </>
         ) : (
-          <ActivityIndicator size="large" color={colors.primary} />
+          <TopiLoader message="Loading the sign-up form..." />
         )}
       </Screen>
     );

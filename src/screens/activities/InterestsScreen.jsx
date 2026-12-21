@@ -6,7 +6,6 @@ import React, {
   useState,
 } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   Pressable,
@@ -27,6 +26,7 @@ import {
 } from '../../api/activityApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
+import TopiLoader from '../../components/TopiLoader';
 import ActivityProfileCard from '../../components/activity/ActivityProfileCard';
 import ScrollReveal, {
   ScrollRevealContext,
@@ -275,8 +275,7 @@ export default function InterestsScreen({ route }) {
           (and its scroll position) on screen. */}
       {query.isPending && query.isFetching ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.muted}>Loading interests...</Text>
+          <TopiLoader message="Loading interests..." />
         </View>
       ) : (
         <ScrollRevealContext.Provider value={reveal.value}>

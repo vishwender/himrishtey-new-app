@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
 import RazorpayCheckout from 'react-native-razorpay';
 
+import ConfirmingPayment from '../src/components/ConfirmingPayment';
 import { getCurrentMember } from '../src/api/authApi';
 import {
   createPurchase,
@@ -463,6 +464,25 @@ describe('MembershipPlansScreen', () => {
       expect(mockUpdateUser).toHaveBeenCalledWith(
         expect.objectContaining({ plan_name: 'Gold' }),
       );
+    });
+
+    test('covers the screen while the payment is being confirmed', async () => {
+      let fail;
+      RazorpayCheckout.open.mockResolvedValueOnce(paid);
+      verifyPurchase.mockResolvedValueOnce(purchase).mockReturnValueOnce(
+        new Promise((resolve, reject) => {
+          fail = reject;
+        }),
+      );
+      const screen = await buy();
+      const covered = () =>
+        screen.root.findByType(ConfirmingPayment).props.visible;
+      expect(covered()).toBe(true);
+      expect(screen.texts()).toContain('Confirming your payment...');
+
+      await act(async () => fail({ message: 'Unable to reach the server.' }));
+      expect(covered()).toBe(false);
+      expect(lastAlert()[0]).toBe('Payment not confirmed yet');
     });
 
     test('cancelled: the membership does not change', async () => {

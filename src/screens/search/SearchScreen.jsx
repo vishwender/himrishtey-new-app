@@ -39,6 +39,7 @@ import AppHeader from '../../components/AppHeader';
 import AppSelect from '../../components/AppSelect';
 import AppTextInput from '../../components/AppTextInput';
 import Screen from '../../components/Screen';
+import TopiLoader from '../../components/TopiLoader';
 import MemberCard from '../../components/home/MemberCard';
 import { cardStyle } from '../../components/profile/ProfileSectionCard';
 import SectionTitle from '../../components/profile/SectionTitle';
@@ -556,18 +557,26 @@ export default function SearchScreen() {
     );
   };
 
-  // The heading sits in the list's header, at the top of its content, so
-  // its y is its offset in the list.
-  const scrollToResults = event => {
-    if (!scrollPendingRef.current) {
-      return;
-    }
-    scrollPendingRef.current = false;
+  // After a press of Search: first down to the topi, as far as the list goes,
+  // then to the results' heading. Both sit in the list's header, at the top
+  // of its content, so their y is their offset in the list.
+  const scrollTo = event => {
     const y = event?.nativeEvent?.layout?.y ?? 0;
     listRef.current?.scrollToOffset({
       offset: Math.max(0, y - spacing.md),
       animated: true,
     });
+  };
+  const scrollToLoader = event => {
+    if (scrollPendingRef.current) {
+      scrollTo(event);
+    }
+  };
+  const scrollToResults = event => {
+    if (scrollPendingRef.current) {
+      scrollPendingRef.current = false;
+      scrollTo(event);
+    }
   };
 
   const showResults = mode !== 'profile' && (results || loading);
@@ -598,10 +607,10 @@ export default function SearchScreen() {
         </View>
       ) : null}
       {showResults && loading ? (
-        <ActivityIndicator
+        <TopiLoader
+          message="Finding your matches..."
           style={styles.loader}
-          size="large"
-          color={colors.primary}
+          onLayout={scrollToLoader}
         />
       ) : null}
     </View>

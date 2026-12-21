@@ -1,12 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BadgeCheck, KeyRound, Send } from 'lucide-react-native';
 
 import {
@@ -16,6 +9,7 @@ import {
 import AppButton from '../../components/AppButton';
 import AppTextInput from '../../components/AppTextInput';
 import Screen from '../../components/Screen';
+import TopiLoader from '../../components/TopiLoader';
 import { useAuth } from '../../context/AuthContext';
 import useCurrentMember from '../../query/useCurrentMember';
 import {
@@ -157,8 +151,7 @@ export default function ProfileVerificationScreen() {
   if (profileQuery.isPending && profileQuery.isFetching) {
     return (
       <Screen edges={['left', 'right', 'bottom']} style={styles.center}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.muted}>Checking your profile...</Text>
+        <TopiLoader message="Checking your profile..." />
       </Screen>
     );
   }

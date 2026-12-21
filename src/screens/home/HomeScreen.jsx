@@ -21,6 +21,7 @@ import { getDiscoverProfiles } from '../../api/discoverApi';
 import AppButton from '../../components/AppButton';
 import AppHeader from '../../components/AppHeader';
 import Screen from '../../components/Screen';
+import TopiLoader from '../../components/TopiLoader';
 import UndoBar from '../../components/UndoBar';
 import { TAP_ANIMATION_TIME } from '../../components/tapMotion';
 import useReduceMotion from '../../hooks/useReduceMotion';
@@ -287,8 +288,7 @@ export default function HomeScreen() {
     if (feed.isPending && !feed.isError) {
       return (
         <View style={styles.empty}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.muted}>Finding profiles...</Text>
+          <TopiLoader message="Finding your matches..." />
         </View>
       );
     }

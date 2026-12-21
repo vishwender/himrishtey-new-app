@@ -12,11 +12,12 @@ const LOGO_WAIT_TIMEOUT = 600;
 // short fade instead of a hard cut:
 // - to the tabs (logged in): the whole loading screen fades out;
 // - to Welcome: Welcome's logo starts exactly where this logo is, so once it
-//   is on screen only the spinner fades (a fading second logo would ghost).
+//   is on screen only the map and spinner fade (a fading second logo would
+//   ghost).
 // Never takes touches; unmounts when done. "Remove animations" skips fades.
 export default function LoadingOverlay({ loading, toWelcome }) {
   const opacity = useRef(new Animated.Value(1)).current;
-  const [spinnerOnly, setSpinnerOnly] = useState(false);
+  const [withoutLogo, setWithoutLogo] = useState(false);
   const [done, setDone] = useState(false);
   const logoShown = useRef(false);
   const onLogoShown = useRef(null);
@@ -68,7 +69,7 @@ export default function LoadingOverlay({ loading, toWelcome }) {
         }
         onLogoShown.current = null;
         clearTimeout(timer);
-        setSpinnerOnly(true);
+        setWithoutLogo(true);
         fadeOut();
       };
       onLogoShown.current = handOver;
@@ -94,7 +95,7 @@ export default function LoadingOverlay({ loading, toWelcome }) {
       pointerEvents="none"
       style={[StyleSheet.absoluteFill, { opacity }]}
     >
-      <LoadingScreen spinnerOnly={spinnerOnly} />
+      <LoadingScreen withoutLogo={withoutLogo} />
     </Animated.View>
   );
 }

@@ -13,6 +13,7 @@ import { Circle, CircleCheck, Eye, EyeOff } from 'lucide-react-native';
 import { getProfileVisibility, setProfileHidden } from '../../api/accountApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
+import TopiLoader from '../../components/TopiLoader';
 import { useAuth } from '../../context/AuthContext';
 import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
 import { queryKeys } from '../../query/keys';
@@ -133,10 +134,7 @@ export default function ProfileVisibilityScreen() {
             <AppButton title="Retry" onPress={load} style={styles.retry} />
           </>
         ) : (
-          <>
-            <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={styles.muted}>Loading your visibility...</Text>
-          </>
+          <TopiLoader message="Loading your visibility..." />
         )}
       </Screen>
     );

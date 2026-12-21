@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Keyboard,
   Pressable,
@@ -18,6 +17,7 @@ import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
 import FieldError from '../../../components/FieldError';
 import Screen from '../../../components/Screen';
+import TopiLoader from '../../../components/TopiLoader';
 import { cardStyle } from '../../../components/profile/ProfileSectionCard';
 import { useStoreMember } from '../../../query/useCurrentMember';
 import { colors, radius, spacing, typography } from '../../../theme';
@@ -155,10 +155,7 @@ export default function EditPersonalScreen() {
             </Pressable>
           </>
         ) : (
-          <>
-            <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={styles.muted}>Loading your details...</Text>
-          </>
+          <TopiLoader message="Loading your details..." />
         )}
       </Screen>
     );

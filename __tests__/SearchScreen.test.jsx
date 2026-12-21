@@ -2,6 +2,7 @@ import React from 'react';
 import { Alert, FlatList, RefreshControl, ToastAndroid } from 'react-native';
 import { QueryClientProvider } from '@tanstack/react-query';
 import ReactTestRenderer from 'react-test-renderer';
+import TopiLoader from '../src/components/TopiLoader';
 import { profileList } from '../src/services/profileQueue';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -304,6 +305,31 @@ test('a new search scrolls to its results, loading more does not', async () => {
   await act(async () => screen.root.findByType(FlatList).props.onEndReached());
   await layoutHeading(900);
   expect(scroll).toHaveBeenCalledTimes(1);
+  scroll.mockRestore();
+});
+
+test('a new search scrolls to the topi while it loads', async () => {
+  const scroll = jest
+    .spyOn(FlatList.prototype, 'scrollToOffset')
+    .mockImplementation(() => {});
+  let answer;
+  quickSearch.mockReturnValueOnce(
+    new Promise(resolve => {
+      answer = resolve;
+    }),
+  );
+  const screen = await renderScreen();
+  await screen.choose('Religion', 'Hindu');
+  await screen.press('button', 'Search profiles');
+  await act(async () =>
+    screen.root
+      .findByType(TopiLoader)
+      .props.onLayout({ nativeEvent: { layout: { y: 800 } } }),
+  );
+  expect(scroll).toHaveBeenCalledWith({ offset: 788, animated: true });
+
+  await act(async () => answer(page([member(1)], 1, 1, 1)));
+  expect(screen.root.findAllByType(TopiLoader)).toHaveLength(0);
   scroll.mockRestore();
 });
 

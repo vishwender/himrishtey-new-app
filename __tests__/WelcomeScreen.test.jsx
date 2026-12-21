@@ -64,12 +64,15 @@ async function renderWelcome() {
   return { r: mounted, navigation };
 }
 
-test('the loading screen shows the logo', () => {
+test('the loading screen shows the logo over the map', () => {
   act(() => {
     mounted = ReactTestRenderer.create(<LoadingScreen />);
   });
-  const logo = mounted.root.findByType(Image);
-  expect(logo.props.accessibilityLabel).toBe('HimRishtey');
+  const labels = mounted.root
+    .findAllByType(Image)
+    .map(image => image.props.accessibilityLabel);
+  // The map, the logo, then the topi (its label is on the view around it).
+  expect(labels).toEqual([undefined, 'HimRishtey', undefined]);
 });
 
 test('Log in and Sign up open their screens', async () => {

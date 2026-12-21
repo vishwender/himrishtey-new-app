@@ -13,6 +13,7 @@ import {
   getWalletTransactions,
   verifyTopUp,
 } from '../src/api/walletApi';
+import ConfirmingPayment from '../src/components/ConfirmingPayment';
 import WalletScreen from '../src/screens/wallet/WalletScreen';
 import createTestQueryClient from '../jest/queryClient';
 
@@ -293,6 +294,27 @@ test('Add Money pays with Razorpay, confirms it and refreshes the wallet', async
   expect(await AsyncStorage.getItem(PENDING_KEY)).toBeNull();
 });
 
+test('covers the screen while a payment is being confirmed', async () => {
+  let answer;
+  RazorpayCheckout.open.mockResolvedValueOnce(paid);
+  verifyTopUp.mockReturnValueOnce(
+    new Promise(resolve => {
+      answer = resolve;
+    }),
+  );
+  const screen = await render();
+  const covered = () => screen.root.findByType(ConfirmingPayment).props.visible;
+  expect(covered()).toBe(false);
+  await payFiveHundred(screen);
+  expect(covered()).toBe(true);
+  expect(screen.texts()).toContain('Confirming your payment...');
+  expect(Alert.alert).not.toHaveBeenCalled();
+
+  await act(async () => answer({}));
+  expect(covered()).toBe(false);
+  expect(Alert.alert.mock.calls.at(-1)[0]).toBe('Money added');
+});
+
 test('a cancelled payment adds nothing', async () => {
   const screen = await render();
   await payFiveHundred(screen);
@@ -352,6 +374,7 @@ test('a payment that cannot be confirmed is kept and tried again later', async (
   await payFiveHundred(screen);
 
   expect(Alert.alert.mock.calls.at(-1)[0]).toBe('Payment not confirmed yet');
+  expect(screen.root.findByType(ConfirmingPayment).props.visible).toBe(false);
   expect(screen.texts()).toContain('₹500.00 waiting to be confirmed');
   expect(screen.texts()).toContain('Payment ID pay_1');
   expect(await AsyncStorage.getItem(PENDING_KEY)).toContain('pay_1');

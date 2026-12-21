@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   Modal,
@@ -29,7 +28,9 @@ import {
 import AppButton from '../../components/AppButton';
 import AppChipGroup from '../../components/AppChipGroup';
 import AppTextInput from '../../components/AppTextInput';
+import ConfirmingPayment from '../../components/ConfirmingPayment';
 import Screen from '../../components/Screen';
+import TopiLoader from '../../components/TopiLoader';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
@@ -190,18 +191,23 @@ export default function WalletScreen() {
         return '';
       }
       setConfirming(true);
+      let confirmed = false;
       try {
         await confirmTopUp(memberId, { ...payment, amount });
+        confirmed = true;
+      } catch {
+        // Told below; tried again when the screen opens.
+      }
+      setConfirming(false);
+      if (confirmed) {
         Alert.alert(
           'Money added',
           `${formatMoney(amount)} has been added to your wallet.`,
         );
         showCredit();
-      } catch {
+      } else {
         setWaiting(list => [...list, { ...payment, amount }]);
         Alert.alert('Payment not confirmed yet', UNCONFIRMED);
-      } finally {
-        setConfirming(false);
       }
       return '';
     } finally {
@@ -222,8 +228,7 @@ export default function WalletScreen() {
   if (SECTIONS.some(section => queries[section].isPending)) {
     return (
       <Screen edges={['left', 'right', 'bottom']} style={styles.center}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.muted}>Loading wallet...</Text>
+        <TopiLoader message="Loading wallet..." />
       </Screen>
     );
   }
@@ -262,7 +267,6 @@ export default function WalletScreen() {
           icon={Plus}
           variant="secondary"
           size="small"
-          loading={confirming}
           onPress={() => setAddOpen(true)}
           style={styles.addButton}
         />
@@ -365,6 +369,7 @@ export default function WalletScreen() {
         onClose={() => setAddOpen(false)}
         onPay={addMoney}
       />
+      <ConfirmingPayment visible={confirming} />
     </Screen>
   );
 }

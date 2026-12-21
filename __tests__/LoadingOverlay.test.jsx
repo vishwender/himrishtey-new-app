@@ -4,6 +4,7 @@ import { AccessibilityInfo, Animated, Image } from 'react-native';
 
 import LoadingOverlay from '../src/components/LoadingOverlay';
 import { notifyIntroLogoShown } from '../src/hooks/useIntroAnimation';
+import { brand } from '../src/theme';
 
 const { act } = ReactTestRenderer;
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -27,7 +28,9 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-const hasLogo = () => r.root.findAllByType(Image).length > 0;
+const hasImage = source =>
+  r.root.findAllByType(Image).some(image => image.props.source === source);
+const hasLogo = () => hasImage(brand.logo);
 const isGone = () => r.toJSON() === null;
 
 function render(props) {
@@ -59,7 +62,8 @@ test('to Welcome: drops its logo once Welcome shows its own', async () => {
   expect(hasLogo()).toBe(true); // waiting for Welcome's logo
 
   await act(async () => notifyIntroLogoShown());
-  expect(hasLogo()).toBe(false); // only the spinner fades
+  expect(hasLogo()).toBe(false); // only the map and spinner fade
+  expect(hasImage(brand.splashMap)).toBe(true);
   expect(isGone()).toBe(false);
 
   await act(async () => wait(400));

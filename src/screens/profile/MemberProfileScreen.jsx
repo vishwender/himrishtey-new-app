@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   PanResponder,
   Pressable,
@@ -35,6 +34,7 @@ import {
 } from '../../api/memberApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
+import TopiLoader from '../../components/TopiLoader';
 import ContactDetails from '../../components/profile/ContactDetails';
 import ProfileHero from '../../components/profile/ProfileHero';
 import ProfileHighlights from '../../components/profile/ProfileHighlights';
@@ -384,8 +384,7 @@ export default function MemberProfileScreen({ route, navigation }) {
       <Screen edges={ALL_EDGES} style={styles.plain}>
         <PlainBackButton onPress={goBack} />
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.muted}>Loading profile...</Text>
+          <TopiLoader message="Loading profile..." />
         </View>
       </Screen>
     );
@@ -580,7 +579,6 @@ const styles = StyleSheet.create({
     bottom: spacing.lg,
   },
   card: cardStyle,
-  muted: { ...typography.body, color: colors.textSecondary },
   error: { ...typography.body, color: colors.error, textAlign: 'center' },
   statusError: { alignItems: 'center', gap: spacing.xs },
   retry: { ...typography.label, color: colors.primary },

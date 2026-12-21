@@ -22,7 +22,9 @@ import {
 } from '../../api/membershipApi';
 import { getCurrentMember } from '../../api/authApi';
 import AppButton from '../../components/AppButton';
+import ConfirmingPayment from '../../components/ConfirmingPayment';
 import Screen from '../../components/Screen';
+import TopiLoader from '../../components/TopiLoader';
 import SectionTitle from '../../components/profile/SectionTitle';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
@@ -118,6 +120,8 @@ export default function MembershipPlansScreen() {
   // The plan being bought (its key), one at a time.
   const [buying, setBuying] = useState(null);
   const buyLock = useRef(false);
+  // Razorpay has taken the payment, and the API is confirming it.
+  const [confirming, setConfirming] = useState(false);
   const storeMember = useStoreMember();
   const { refresh: refreshReminders } = useNotifications();
   const alive = useRef(true);
@@ -352,12 +356,14 @@ export default function MembershipPlansScreen() {
         );
         return;
       }
+      setConfirming(true);
       let result = null;
       try {
         result = await verifyPurchase(purchase.id);
       } catch {
         // Told below; checked again when the screen opens.
       }
+      setConfirming(false);
       if (result?.status === 'paid') {
         await membershipStarted(result);
       } else {
@@ -392,11 +398,9 @@ export default function MembershipPlansScreen() {
         </Text>
 
         {loading ? (
-          <ActivityIndicator
-            size="large"
-            color={colors.primary}
+          <TopiLoader
+            message="Loading membership plans..."
             style={styles.loader}
-            accessibilityLabel="Loading membership plans"
           />
         ) : null}
         {error ? (
@@ -576,6 +580,7 @@ export default function MembershipPlansScreen() {
           </View>
         ) : null}
       </ScrollView>
+      <ConfirmingPayment visible={confirming} />
     </Screen>
   );
 }

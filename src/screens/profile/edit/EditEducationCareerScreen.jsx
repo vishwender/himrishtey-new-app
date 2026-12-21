@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Keyboard,
   Pressable,
@@ -15,6 +14,7 @@ import { updateEducationCareerProfile } from '../../../api/profileApi';
 import AppSelect from '../../../components/AppSelect';
 import AppTextInput from '../../../components/AppTextInput';
 import Screen from '../../../components/Screen';
+import TopiLoader from '../../../components/TopiLoader';
 import { cardStyle } from '../../../components/profile/ProfileSectionCard';
 import SectionTitle from '../../../components/profile/SectionTitle';
 import { useStoreMember } from '../../../query/useCurrentMember';
@@ -134,10 +134,7 @@ export default function EditEducationCareerScreen() {
             </Pressable>
           </>
         ) : (
-          <>
-            <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={styles.muted}>Loading your details...</Text>
-          </>
+          <TopiLoader message="Loading your details..." />
         )}
       </Screen>
     );

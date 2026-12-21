@@ -55,6 +55,10 @@ beforeEach(() => {
   // Finish animations at once: Jest cannot run the dropdown sheet's native
   // close animation, which would leave closed sheets (and their options) on
   // screen.
+  // The topi's loop cannot run the stand-in below.
+  jest
+    .spyOn(Animated, 'loop')
+    .mockReturnValue({ start: () => {}, stop: () => {} });
   jest.spyOn(Animated, 'timing').mockImplementation((value, config) => ({
     start: callback => {
       value.setValue(config.toValue);

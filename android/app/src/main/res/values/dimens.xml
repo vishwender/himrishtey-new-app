@@ -3,4 +3,8 @@
          width (max 320dp); these steps match common widths. Logo is 1017x314. -->
     <dimen name="splash_logo_width">252dp</dimen>
     <dimen name="splash_logo_height">78dp</dimen>
+    <!-- The map and town names behind it: logo width / (756 / 1240);
+         the picture is 1240x2660, larger than the screen. -->
+    <dimen name="splash_map_width">413dp</dimen>
+    <dimen name="splash_map_height">887dp</dimen>
 </resources>

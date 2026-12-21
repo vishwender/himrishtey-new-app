@@ -8,6 +8,16 @@
 const brand = {
   name: 'HimRishtey',
   logo: require('../assets/images/logo.png'),
+  // Behind the logo on the splash and LoadingScreen: the Himachal map with
+  // faded town names around it (1240x2660, transparent background, larger
+  // than the screen), drawn by scripts/make-splash-map.py, which also writes
+  // Android's own copy.
+  splashMap: require('../assets/images/splash-map.webp'),
+  // The spinner of the splash screen and of whole screens still loading: a
+  // Himachali topi with borderBand around it, 24 frames of a quarter turn
+  // (see TopiSpinner), drawn from the band by scripts/make-topi-spinner.py:
+  // rerun it if the band changes.
+  topiSpinner: require('../assets/images/topi-spinner.webp'),
   // Embroidered border band shown at the bottom of Welcome
   // (931x128, exactly 4 repeats of the pattern so copies tile seamlessly;
   // transparent edges). See BorderBand.
