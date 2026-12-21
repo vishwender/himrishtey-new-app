@@ -585,6 +585,8 @@ export default function SearchScreen() {
         title={mode === 'profile' ? 'Find profile' : 'Search profiles'}
         icon={Search}
         iconAnimation="wiggle"
+        size="small"
+        style={formError ? undefined : styles.searchButton}
         onPress={runSearch}
         loading={mode === 'profile' ? finding : loading}
         disabled={mode !== 'profile' && !options}
@@ -816,6 +818,9 @@ const styles = StyleSheet.create({
   modeText: typography.label,
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl },
   form: { paddingBottom: spacing.lg },
+  // Halves the last card's bottom margin, so in Quick the button fits above
+  // the tabs on small phones.
+  searchButton: { marginTop: -spacing.sm },
   label: { ...typography.label, color: colors.text, marginBottom: spacing.xs },
   row: { flexDirection: 'row', gap: spacing.sm },
   half: { flex: 1 },

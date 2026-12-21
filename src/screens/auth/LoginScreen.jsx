@@ -384,24 +384,25 @@ export default function LoginScreen({ navigation }) {
         ) : null}
       </View>
 
-      <View style={styles.signUp}>
-        <Text style={styles.signUpText}>New to {brand.name}? </Text>
+      <View style={styles.links}>
+        <View style={styles.signUp}>
+          <Text style={styles.signUpText}>New to {brand.name}? </Text>
+          <Pressable
+            onPress={() => navigation.navigate('SignUp')}
+            accessibilityRole="button"
+            hitSlop={8}
+          >
+            <Text style={styles.link}>Sign up</Text>
+          </Pressable>
+        </View>
         <Pressable
-          onPress={() => navigation.navigate('SignUp')}
+          onPress={() => navigation.navigate('Help')}
           accessibilityRole="button"
           hitSlop={8}
         >
-          <Text style={styles.link}>Sign up</Text>
+          <Text style={styles.link}>Need help?</Text>
         </Pressable>
       </View>
-      <Pressable
-        onPress={() => navigation.navigate('Help')}
-        accessibilityRole="button"
-        style={styles.help}
-        hitSlop={8}
-      >
-        <Text style={styles.link}>Need help?</Text>
-      </Pressable>
     </Screen>
   );
 }
@@ -412,7 +413,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, paddingTop: spacing.md },
   logo: {
     alignSelf: 'center',
-    marginBottom: spacing.lg,
+    marginBottom: spacing.sm,
   },
   title: { ...typography.title, color: colors.heading, textAlign: 'center' },
   subtitle: {
@@ -469,11 +470,16 @@ const styles = StyleSheet.create({
   },
   error: { ...typography.label, color: colors.error, marginBottom: spacing.md },
   startOver: { marginBottom: spacing.lg },
-  signUp: {
+  // One row, so both links fit above the border band on small phones; they
+  // wrap when large text needs it.
+  links: {
     flexDirection: 'row',
-    justifyContent: 'center',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    columnGap: spacing.lg,
+    rowGap: spacing.md,
     marginTop: spacing.lg,
   },
+  signUp: { flexDirection: 'row' },
   signUpText: { ...typography.label, color: colors.textSecondary },
-  help: { alignSelf: 'center', marginTop: spacing.md },
 });
