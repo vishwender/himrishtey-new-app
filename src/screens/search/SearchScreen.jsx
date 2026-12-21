@@ -54,7 +54,7 @@ import {
   springTo,
 } from '../../components/tabMotion';
 import { profileIds, registerProfileList } from '../../services/profileQueue';
-import { colors, radius, spacing, typography } from '../../theme';
+import { colors, iconColor, radius, spacing, typography } from '../../theme';
 import { ownMaritalStatuses } from '../auth/signup/signupForm';
 import { memberKey, mergeProfiles } from '../home/discoverFeed';
 import {
@@ -743,7 +743,7 @@ function ModeTab({ item, active, onPress }) {
       accessibilityState={{ selected: active }}
     >
       <Animated.View style={{ transform: [{ scale: press }] }}>
-        <Icon size={16} color={color} />
+        <Icon size={16} color={active ? color : iconColor(Icon)} />
       </Animated.View>
       <Text style={[styles.modeText, { color }]}>{item.label}</Text>
     </Pressable>
@@ -813,8 +813,8 @@ const styles = StyleSheet.create({
     minHeight: 36,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: colors.primaryTintBorder,
+    backgroundColor: colors.surfaceSoft,
   },
   modeActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   modeText: typography.label,

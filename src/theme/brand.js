@@ -120,6 +120,9 @@ const brand = {
     gift: '#be185d', // magenta
     verified: '#15803d', // green
     danger: '#dc2626', // red
+    recent: '#2563eb', // blue (Discover's Recent)
+    search: '#7c3aed', // violet (Search's Quick)
+    filters: '#0f766e', // teal (Search's Advanced)
   },
 
   // Neutrals.

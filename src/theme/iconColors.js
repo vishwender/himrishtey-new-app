@@ -8,7 +8,8 @@
 // the key.
 //
 // Not covered, by design: icons inside buttons, text fields, checkboxes
-// and tabs follow that component's state; empty-photo placeholders use
+// and tabs follow that component's state (Discover's categories and
+// Search's modes use their icon's colour until selected); empty-photo placeholders use
 // `placeholder`, arrows `navigation`, the X of pop-ups `close`, and the
 // header's own controls (bell, menu arrow, back arrow) `chrome`.
 import brand from './brand';
@@ -36,6 +37,10 @@ export const ICON_GROUPS = {
   Eye: 'views',
   EyeOff: 'views',
   IdCard: 'profileId',
+  Hash: 'profileId',
+  Clock: 'recent',
+  Search: 'search',
+  SlidersHorizontal: 'filters',
   Camera: 'photo',
   Image: 'photo',
   ImagePlus: 'photo',

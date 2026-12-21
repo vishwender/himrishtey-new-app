@@ -26,8 +26,8 @@ import MemberPlaceholder from '../MemberPlaceholder';
 import PhotoShade, { photoTextShadow } from '../PhotoShade';
 
 // One member in the Discover feed and Search results: a full-card photo
-// with badges (match %, profile ID,
-// Verified), name and age, location, education, and the Send Interest and
+// with badges (match % and Verified on the left, profile ID on the right),
+// name and age, location, education, and the Send Interest and
 // Shortlist buttons (MemberActionButtons; `state` from memberActionState,
 // by default the member's own fields). `height` makes the card fill the
 // list (one per screen).
@@ -83,17 +83,17 @@ export default function MemberCard({
       <PhotoShade />
 
       <View style={styles.badges} pointerEvents="none">
-        {match !== null ? <MatchBadge percent={match} /> : <View />}
         <View style={styles.badgeColumn}>
-          {member?.profile_id ? (
-            <ProfileIdBadge
-              profileId={member.profile_id}
-              showIcon={false}
-              tinted
-            />
-          ) : null}
+          {match !== null ? <MatchBadge percent={match} /> : null}
           {verified ? <VerifiedBadge /> : null}
         </View>
+        {member?.profile_id ? (
+          <ProfileIdBadge
+            profileId={member.profile_id}
+            showIcon={false}
+            tinted
+          />
+        ) : null}
       </View>
 
       <View style={styles.info} pointerEvents="box-none">
@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     padding: spacing.md,
   },
-  badgeColumn: { alignItems: 'flex-end', gap: spacing.xs },
+  badgeColumn: { alignItems: 'flex-start', gap: spacing.xs },
   info: {
     position: 'absolute',
     left: 0,

@@ -5,8 +5,8 @@ import { Check } from 'lucide-react-native';
 import { colors, ICON_TONES, radius, spacing, typography } from '../theme';
 
 // "Verified" pill for member photos: see-through dark fill with a thin
-// white outline, a white circle with a tick, and white text, so it reads
-// on any photo.
+// pink outline (as on MatchBadge and the tinted ProfileIdBadge), a green
+// circle with a white tick, and white text, so it reads on any photo.
 export default function VerifiedBadge({ style }) {
   return (
     <View
@@ -15,7 +15,7 @@ export default function VerifiedBadge({ style }) {
       accessibilityLabel="Verified profile"
     >
       <View style={styles.icon}>
-        <Check size={11} color={ICON_TONES.verified.color} strokeWidth={3.5} />
+        <Check size={11} color={colors.white} strokeWidth={3.5} />
       </View>
       <Text style={styles.text}>Verified</Text>
     </View>
@@ -32,7 +32,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.white,
+    borderColor: colors.primaryTintBorder,
     backgroundColor: colors.scrim,
   },
   icon: {
@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.white,
+    backgroundColor: ICON_TONES.verified.color,
   },
   text: {
     ...typography.button,

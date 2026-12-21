@@ -4,7 +4,8 @@ import { Heart } from 'lucide-react-native';
 
 import { colors, iconColor, radius, spacing, typography } from '../theme';
 
-// "78% Match" pill for member photos: white, with a crimson outlined heart,
+// "78% Match" pill for member photos: white with a pink outline (the tinted
+// ProfileIdBadge's, which sits opposite), with a crimson outlined heart,
 // the percentage in bold crimson and "Match" in dark text.
 // percent: a whole number (see matchPercent in discoverFeed.js).
 export default function MatchBadge({ percent, style }) {
@@ -27,10 +28,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs + 2,
-    paddingLeft: spacing.sm + 2,
-    paddingRight: spacing.md,
-    paddingVertical: spacing.xs + 1,
+    // 1 px less than ProfileIdBadge's, for the outline.
+    paddingLeft: spacing.sm + 1,
+    paddingRight: spacing.md - 1,
+    paddingVertical: spacing.xs,
     borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.primaryTintBorder,
     backgroundColor: colors.surface,
   },
   text: {

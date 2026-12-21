@@ -19,7 +19,7 @@ import Svg, {
 } from 'react-native-svg';
 
 import useReduceMotion from '../../hooks/useReduceMotion';
-import { colors, radius, spacing, typography } from '../../theme';
+import { colors, iconColor, radius, spacing, typography } from '../../theme';
 import { ACTIVE_ICON_SCALE, springTo } from '../tabMotion';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -29,7 +29,7 @@ const ICON_SIZE = 16;
 const HIT_SLOP = { top: 6, bottom: 6 };
 const SHADOW_HEIGHT = 6;
 
-// Each tab's icon. `solid` ones are filled and come after the label.
+// Each tab's icon. `solid` ones are filled.
 const ICONS = {
   matches: { Icon: Sparkles },
   recent: { Icon: Clock },
@@ -109,12 +109,12 @@ function TabIcon({ id, active }) {
     return (
       <Icon
         size={ICON_SIZE}
-        color={active ? colors.onPrimary : colors.textSecondary}
+        color={active ? colors.onPrimary : iconColor(Icon)}
       />
     );
   }
-  // The fill, and the check or dot on it, swap colours when selected.
-  const fill = active ? colors.onPrimary : colors.primary;
+  // White when selected, with the check or dot in the pill's crimson.
+  const fill = active ? colors.onPrimary : iconColor(Icon);
   // The mark is the pill's own colour, so the icon's outline does not show.
   const mark = active ? colors.primary : colors.surfaceSoft;
   return (
@@ -140,7 +140,6 @@ function CategoryTab({ tab, active, onSelect, reduceMotion }) {
       <TabIcon id={tab.id} active={active} />
     </Animated.View>
   ) : null;
-  const iconLast = ICONS[tab.id]?.solid;
   return (
     <AnimatedPressable
       onPress={() => onSelect(tab.id)}
@@ -156,11 +155,10 @@ function CategoryTab({ tab, active, onSelect, reduceMotion }) {
       accessibilityLabel={tab.short}
       accessibilityState={{ selected: active }}
     >
-      {iconLast ? null : icon}
+      {icon}
       <Text style={[styles.label, active && styles.labelActive]}>
         {tab.short}
       </Text>
-      {iconLast ? icon : null}
     </AnimatedPressable>
   );
 }
@@ -242,7 +240,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm + 2,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
+    // The outline of the badges on the cards (MatchBadge and the others).
+    borderColor: colors.primaryTintBorder,
     backgroundColor: colors.surfaceSoft,
   },
   pillActive: { backgroundColor: colors.primary, borderColor: colors.primary },
