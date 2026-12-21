@@ -53,6 +53,15 @@ const STEPS = [
 const PHOTO_STEP = 5;
 const DEFAULT_COUNTRY = 'India';
 
+// The dates' parts share one error each: dob_day -> dob, birth_hour ->
+// birth_time. Other fields' errors are under their own name.
+const errorKey = field =>
+  field.startsWith('dob_')
+    ? 'dob'
+    : field.startsWith('birth_')
+    ? 'birth_time'
+    : field;
+
 // The 5 API steps. Step 1 creates the member and returns a registration
 // token for steps 2-5. The photo (step 5) is optional: skipping still calls
 // the step to complete registration. Registration does not log in.
@@ -70,7 +79,8 @@ export default function SignUpScreen({ navigation }) {
 
   const set = useCallback((field, value) => {
     setForm(f => ({ ...f, [field]: value }));
-    setErrors(e => (e[field] ? { ...e, [field]: undefined } : e));
+    const key = errorKey(field);
+    setErrors(e => (e[key] ? { ...e, [key]: undefined } : e));
   }, []);
 
   const loadOptions = useCallback(async () => {
@@ -138,7 +148,13 @@ export default function SignUpScreen({ navigation }) {
         ]),
       );
       setErrors(fieldErrors);
-      setError(err.message || 'Something went wrong. Please try again.');
+      setError(
+        Object.keys(fieldErrors).some(
+          k => k in form || k === 'dob' || k === 'birth_time',
+        )
+          ? 'Please check the highlighted fields.'
+          : err.message || 'Something went wrong. Please try again.',
+      );
     } finally {
       setSubmitting(false);
     }

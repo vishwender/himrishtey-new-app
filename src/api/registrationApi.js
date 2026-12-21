@@ -17,14 +17,17 @@ export async function registerAccount(payload) {
 // The server accepts jpg, jpeg, png or webp up to 5 MB. Without a photo,
 // the step just completes registration.
 export async function submitRegistrationPhoto(memberId, token, photo) {
-  const body = new FormData();
-  if (photo) {
-    body.append('photo', {
-      uri: photo.uri,
-      type: photo.type || 'image/jpeg',
-      name: photo.fileName || `photo-${Date.now()}.jpg`,
-    });
+  // Not an empty FormData: Android refuses to send a multipart body with no
+  // parts, which looks like a network error.
+  if (!photo) {
+    return submitRegistrationStep(5, memberId, token, {});
   }
+  const body = new FormData();
+  body.append('photo', {
+    uri: photo.uri,
+    type: photo.type || 'image/jpeg',
+    name: photo.fileName || `photo-${Date.now()}.jpg`,
+  });
   const response = await api.post(`auth/register/step-5/${memberId}`, body, {
     headers: {
       'X-Registration-Token': token,

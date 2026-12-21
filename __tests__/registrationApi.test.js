@@ -84,9 +84,10 @@ test('skipping the photo still completes step 5', async () => {
   const append = jest.spyOn(FormData.prototype, 'append');
   await submitRegistrationPhoto(5, 'tok', null);
   expect(append).not.toHaveBeenCalled();
+  // Never an empty FormData: Android cannot send one.
   expect(post).toHaveBeenCalledWith(
     'auth/register/step-5/5',
-    expect.any(FormData),
-    expect.anything(),
+    {},
+    { headers: { 'X-Registration-Token': 'tok' } },
   );
 });

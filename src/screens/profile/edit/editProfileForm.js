@@ -10,9 +10,16 @@ import {
 import { heightLabel, partnerHeightLabel } from '../myProfile';
 import { display } from '../memberProfile';
 
-// The Edit Profile hub's rows, in the old app's order. `route` is the form
-// to open; rows without one say "Coming soon" until their form is built.
+// The Edit Profile hub's rows: My Photos, then the forms in the old app's
+// order. `route` is the screen to open; rows without one say "Coming soon" until their form is built.
 export const EDIT_SECTIONS = [
+  {
+    key: 'photos',
+    icon: 'camera',
+    title: 'My Photos',
+    subtitle: 'Profile photo and gallery',
+    route: 'MyPhotos',
+  },
   {
     key: 'basic',
     icon: 'user',
@@ -72,11 +79,12 @@ export const EDIT_SECTIONS = [
 ];
 
 // Every field the profile completion counts, as [label, EDIT_SECTIONS key
-// of the form that edits it]. The completion has its own 8 sections
+// of the form that edits it]. The completion has its own 9 sections
 // (Basic Info, Astro, …), which do not line up with these forms: the API's
 // profile_completion_sections lists the missing fields, and this places
 // each under the form where the member can fill it.
 const COMPLETION_FIELDS = {
+  photo: ['Profile photo', 'photos'],
   profile_created_for: ['Profile created for', 'basic'],
   mobile_number: ['Mobile number', 'basic'],
   email: ['Email', 'basic'],

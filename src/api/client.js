@@ -68,13 +68,20 @@ export function normalizeError(error) {
     message = data.message;
   }
 
+  let fieldErrors =
+    data?.errors && typeof data.errors === 'object' ? data.errors : {};
+  // Some errors name their one field in `field` instead of `errors`, e.g. an
+  // email that is already registered.
+  if (typeof data?.field === 'string' && data.field && !data.errors) {
+    fieldErrors = { [data.field]: [message] };
+  }
+
   return {
     isNormalized: true,
     message,
     status,
     code: typeof data?.code === 'string' ? data.code : null,
-    fieldErrors:
-      data?.errors && typeof data.errors === 'object' ? data.errors : {},
+    fieldErrors,
     original: error,
   };
 }

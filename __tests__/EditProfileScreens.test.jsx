@@ -270,6 +270,24 @@ describe('EditProfile hub', () => {
     expect(text).toContain('Optional: Designation, About my career');
   });
 
+  test('asks for a missing profile photo and opens My Photos', async () => {
+    getCurrentMember.mockResolvedValueOnce({
+      ...fresh,
+      profile_completion_sections: [{ key: 'photo', missing: ['photo'] }],
+    });
+    const screen = await render(EditProfileScreen);
+    const photos = screen.root.find(
+      n =>
+        n.props.accessibilityLabel === 'My Photos' &&
+        typeof n.props.onPress === 'function',
+    );
+    expect(photos.props.accessibilityHint).toContain(
+      'To complete: Profile photo',
+    );
+    await screen.press(photos);
+    expect(mockNavigate).toHaveBeenCalledWith('MyPhotos');
+  });
+
   test('lists fields no form here edits below the rows', async () => {
     getCurrentMember.mockResolvedValueOnce({
       ...fresh,
@@ -357,9 +375,7 @@ describe('EditBasic', () => {
     expect(screen.texts()).toContain('Offline');
     await screen.press(
       screen.root.find(
-        n =>
-          n.props.title === 'Retry' &&
-          typeof n.props.onPress === 'function',
+        n => n.props.title === 'Retry' && typeof n.props.onPress === 'function',
       ),
     );
     expect(screen.input('Full name').props.value).toBe('Asha');
@@ -482,9 +498,7 @@ describe('EditPersonal', () => {
     expect(screen.texts()).toContain('Offline');
     await screen.press(
       screen.root.find(
-        n =>
-          n.props.title === 'Retry' &&
-          typeof n.props.onPress === 'function',
+        n => n.props.title === 'Retry' && typeof n.props.onPress === 'function',
       ),
     );
     expect(screen.input('Place of birth').props.value).toBe('Shimla');

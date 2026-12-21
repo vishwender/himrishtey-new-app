@@ -37,3 +37,12 @@ test('normalizeError keeps the API error code', () => {
   });
   expect(result).toMatchObject({ status: 403, code: 'ADULT_ACCESS_REQUIRED' });
 });
+
+test('normalizeError reads an error that names its one field', () => {
+  const message = 'An account with this email already exists.';
+  const result = normalizeError({
+    response: { status: 422, data: { message, field: 'email' } },
+  });
+  expect(result.message).toBe(message);
+  expect(result.fieldErrors).toEqual({ email: [message] });
+});

@@ -335,18 +335,47 @@ test('the terms link opens the website without ticking the box', async () => {
   open.mockRestore();
 });
 
-test('shows a server error such as a duplicate mobile number', async () => {
+test('shows a duplicate mobile number under its field', async () => {
+  const message = 'An account with this mobile number already exists.';
   registerAccount.mockRejectedValue({
-    message: 'An account with this mobile number already exists.',
+    message,
+    fieldErrors: { mobile_number: [message] },
+  });
+  const s = await renderScreen();
+  await fillAccount(s);
+  await s.press('Create Account');
+  // Once: under the field, not above the button too.
+  expect(s.texts().filter(t => t === message)).toHaveLength(1);
+  expect(s.texts()).toContain('Please check the highlighted fields.');
+  expect(s.texts()).toContain('Create your account');
+  await s.type('Mobile number', '9876543211');
+  expect(s.texts()).not.toContain(message);
+});
+
+test('shows a server error about the whole form above the button', async () => {
+  registerAccount.mockRejectedValue({
+    message: 'Unable to reach the server.',
     fieldErrors: {},
   });
   const s = await renderScreen();
   await fillAccount(s);
   await s.press('Create Account');
-  expect(s.texts()).toContain(
-    'An account with this mobile number already exists.',
-  );
-  expect(s.texts()).toContain('Create your account');
+  expect(s.texts()).toContain('Unable to reach the server.');
+});
+
+test('choosing a date or time of birth clears its error', async () => {
+  const s = await renderScreen();
+  await s.press('Create Account');
+  expect(s.texts()).toContain('Choose the date of birth.');
+  await s.pickDate('Date of birth', new Date(1998, 0, 15));
+  expect(s.texts()).not.toContain('Choose the date of birth.');
+
+  await fillAccount(s);
+  await s.press('Create Account');
+  await s.press('Continue');
+  expect(s.texts()).toContain('Choose the time of birth.');
+  await s.choose('Hour', '07');
+  expect(s.texts()).not.toContain('Choose the time of birth.');
 });
 
 test('offers a retry when options fail to load', async () => {

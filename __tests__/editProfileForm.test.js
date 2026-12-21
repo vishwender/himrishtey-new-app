@@ -58,9 +58,10 @@ const member = {
   whatsapp_number: 'null',
 };
 
-test('the hub lists eight sections; only built forms have a route', () => {
-  expect(EDIT_SECTIONS).toHaveLength(8);
+test('the hub lists My Photos and the eight forms', () => {
+  expect(EDIT_SECTIONS).toHaveLength(9);
   expect(EDIT_SECTIONS.filter(s => s.route).map(s => s.route)).toEqual([
+    'MyPhotos',
     'EditBasic',
     'EditPersonal',
     'EditReligion',
@@ -115,9 +116,11 @@ test('missingByForm places missing completion fields under their form', () => {
         },
         { key: 'new', missing: ['about_my_career'] },
         { key: 'contact', missing: [] },
+        { key: 'photo', missing: ['photo'] },
       ],
     }),
   ).toEqual({
+    photos: ['Profile photo'],
     religion: ['Manglik'],
     personal: ['Place of birth'],
     lifestyle: ['About me'],

@@ -10,6 +10,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import {
   CalendarDays,
+  Camera,
   GraduationCap,
   Heart,
   Leaf,
@@ -36,6 +37,7 @@ import {
 } from './editProfileForm';
 
 const ICONS = {
+  camera: Camera,
   user: User,
   calendar: CalendarDays,
   sparkles: Sparkles,
@@ -47,7 +49,7 @@ const ICONS = {
 };
 
 // Edit Profile: the old app's hub awaiting redesign. One row per section
-// (EDIT_SECTIONS); rows whose form is not built yet say "Coming soon". Each
+// (EDIT_SECTIONS: My Photos, then the forms); rows whose form is not built yet say "Coming soon". Each
 // row lists the fields it still needs for 100% (missingByForm, from the
 // API's profile_completion_sections), and under it the empty fields that do
 // not count (optionalByForm), as "Optional: …"; fields no form here edits
