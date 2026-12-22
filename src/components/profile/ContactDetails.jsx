@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Crown, Lock, LockOpen, Wallet } from 'lucide-react-native';
+import { Crown, Info, Lock, LockOpen, Wallet } from 'lucide-react-native';
 
 import AppButton from '../AppButton';
 import SectionTitle from './SectionTitle';
@@ -10,7 +10,14 @@ import useReduceMotion from '../../hooks/useReduceMotion';
 import { getContactQuote, unlockContact } from '../../api/memberApi';
 import { formatMoney } from '../../screens/wallet/walletFeed';
 import { logEvent } from '../../services/analytics';
-import { colors, radius, shadows, spacing, typography } from '../../theme';
+import {
+  colors,
+  iconColor,
+  radius,
+  shadows,
+  spacing,
+  typography,
+} from '../../theme';
 
 // The dialog opens once the Unlock button's icon animation has played.
 const UNLOCK_ANIMATION_TIME = TAP_ANIMATIONS.unlock.duration;
@@ -250,10 +257,16 @@ export default function ContactDetails({ memberId }) {
             loading={unlocking}
             disabled={!memberId}
           />
-          <Text style={styles.note}>
-            Money may be deducted from your wallet. Previously unlocked contacts
-            are free to reopen.
-          </Text>
+          <View style={styles.goodToKnow}>
+            <View style={styles.goodToKnowHead}>
+              <Info size={18} color={iconColor(Info)} />
+              <Text style={styles.goodToKnowTitle}>Good to know</Text>
+            </View>
+            <Text style={styles.goodToKnowText}>
+              Money will be deducted from your wallet. Previously unlocked
+              contacts are free to reopen.
+            </Text>
+          </View>
         </>
       )}
 
@@ -374,6 +387,22 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   note: { ...typography.caption, color: colors.textSecondary },
+  // The note under the Unlock button, as Profile Visibility's "Good to know":
+  // a soft pink panel with the Info icon before its title.
+  goodToKnow: {
+    marginTop: spacing.xs,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    backgroundColor: colors.primarySoft,
+  },
+  goodToKnowHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.xs,
+  },
+  goodToKnowTitle: { ...typography.label, color: colors.heading },
+  goodToKnowText: { ...typography.body, color: colors.text },
   error: { ...typography.caption, color: colors.error },
   overlay: {
     flex: 1,
