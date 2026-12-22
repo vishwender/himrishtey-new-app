@@ -15,6 +15,7 @@ import TopiLoader from '../../../components/TopiLoader';
 import { cardStyle } from '../../../components/profile/ProfileSectionCard';
 import { colors, radius, spacing, typography } from '../../../theme';
 import PhotoStep from './PhotoStep';
+import { logEvent } from '../../../services/analytics';
 import { initialForm, stepPayload, validateStep } from './signupForm';
 import {
   AccountStep,
@@ -135,7 +136,10 @@ export default function SignUpScreen({ navigation }) {
           stepPayload(step, form),
         );
       }
+      // Analytics: each step completed, then the whole sign-up.
+      logEvent('sign_up_step', { step });
       if (step === STEPS.length) {
+        logEvent('sign_up', { method: 'app', photo: photo ? 'yes' : 'no' });
         setDone(true);
       } else {
         setStep(step + 1);

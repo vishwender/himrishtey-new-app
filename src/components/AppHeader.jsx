@@ -47,6 +47,7 @@ import {
   typography,
 } from '../theme';
 import MemberPlaceholder from './MemberPlaceholder';
+import { logEvent } from '../services/analytics';
 
 // Header shared by the main tabs, drawn behind the status bar (screens pass
 // it as Screen's header with edges={['left', 'right']}). Both variants have
@@ -127,6 +128,7 @@ export default function AppHeader({ variant = 'compact', title }) {
         text: 'Log out',
         style: 'destructive',
         onPress: () => {
+          logEvent('logout');
           signOut().catch(() =>
             Alert.alert('Unable to log out', 'Please try again.'),
           );

@@ -62,6 +62,7 @@ import {
 } from './accountView';
 import MemberPlaceholder from '../../components/MemberPlaceholder';
 import { tierIcon } from '../membership/tierIcon';
+import { logEvent } from '../../services/analytics';
 
 const ICONS = {
   edit: Pencil,
@@ -149,6 +150,7 @@ export default function AccountScreen() {
         style: 'destructive',
         onPress: async () => {
           setLoggingOut(true);
+          logEvent('logout');
           try {
             await signOut();
           } catch {

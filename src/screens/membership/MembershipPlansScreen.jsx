@@ -31,6 +31,7 @@ import { useNotifications } from '../../context/NotificationContext';
 import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
 import { queryKeys } from '../../query/keys';
 import { useStoreMember } from '../../query/useCurrentMember';
+import { logEvent } from '../../services/analytics';
 import { openCheckout, requestKey } from '../../services/payments';
 import {
   brand,
@@ -342,6 +343,15 @@ export default function MembershipPlansScreen() {
         await membershipStarted(checked);
         return;
       }
+      // Analytics: price in rupees and the plan's name (Firebase keeps up to
+      // 100 characters of a value), never payment or member details.
+      const money = {
+        currency: 'INR',
+        value: (Number(purchase.amount_in_paise) || 0) / 100,
+        type: 'membership',
+        plan: String(view.name || '').trim().slice(0, 100),
+      };
+      logEvent('begin_checkout', money);
       try {
         await openCheckout({
           key: purchase.razorpay_key,
@@ -351,6 +361,10 @@ export default function MembershipPlansScreen() {
           member: user,
         });
       } catch (err) {
+        logEvent('membership_failed', {
+          ...money,
+          reason: err.cancelled ? 'cancelled' : 'failed',
+        });
         Alert.alert(
           err.cancelled ? 'Payment cancelled' : 'Payment failed',
           err.cancelled ? 'Your membership has not changed.' : err.message,
@@ -366,8 +380,10 @@ export default function MembershipPlansScreen() {
       }
       setConfirming(false);
       if (result?.status === 'paid') {
+        logEvent('purchase', money);
         await membershipStarted(result);
       } else {
+        logEvent('membership_failed', { ...money, reason: 'unconfirmed' });
         Alert.alert('Payment not confirmed yet', UNCONFIRMED);
       }
     } finally {

@@ -101,6 +101,14 @@ jest.mock('react-native-device-info', () => ({
 jest.mock('@react-native-firebase/app', () => ({
   getApps: jest.fn(() => []),
 }));
+// Firebase Analytics (src/services/analytics.js): off while getApps() is
+// empty, so nothing is sent unless a test returns an app.
+jest.mock('@react-native-firebase/analytics', () => ({
+  getAnalytics: jest.fn(() => ({})),
+  logEvent: jest.fn(() => Promise.resolve()),
+  logScreenView: jest.fn(() => Promise.resolve()),
+  setAnalyticsCollectionEnabled: jest.fn(() => Promise.resolve()),
+}));
 jest.mock('@react-native-firebase/messaging', () => ({
   AuthorizationStatus: {
     NOT_DETERMINED: -1,

@@ -35,6 +35,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
 import { queryKeys } from '../../query/keys';
+import { logEvent } from '../../services/analytics';
 import { openCheckout } from '../../services/payments';
 import { confirmTopUp, retryPendingTopUps } from '../../services/pendingTopUps';
 import { walletBalance } from '../../services/reminders';
@@ -176,6 +177,9 @@ export default function WalletScreen() {
         );
       }
       setAddOpen(false);
+      // Analytics: amounts in rupees, never payment or member details.
+      const money = { currency: 'INR', value: Number(amount) || 0 };
+      logEvent('wallet_topup_start', money);
       let payment;
       try {
         payment = await openCheckout({
@@ -184,6 +188,10 @@ export default function WalletScreen() {
           member: user,
         });
       } catch (error) {
+        logEvent('wallet_topup_failed', {
+          ...money,
+          reason: error.cancelled ? 'cancelled' : 'failed',
+        });
         Alert.alert(
           error.cancelled ? 'Payment cancelled' : 'Payment failed',
           error.cancelled ? 'No money was added.' : error.message,
@@ -200,12 +208,14 @@ export default function WalletScreen() {
       }
       setConfirming(false);
       if (confirmed) {
+        logEvent('purchase', { ...money, type: 'wallet' });
         Alert.alert(
           'Money added',
           `${formatMoney(amount)} has been added to your wallet.`,
         );
         showCredit();
       } else {
+        logEvent('wallet_topup_failed', { ...money, reason: 'unconfirmed' });
         setWaiting(list => [...list, { ...payment, amount }]);
         Alert.alert('Payment not confirmed yet', UNCONFIRMED);
       }

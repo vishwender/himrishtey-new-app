@@ -24,6 +24,7 @@ import Ornament from '../../components/Ornament';
 import { cardStyle } from '../../components/profile/ProfileSectionCard';
 import Screen from '../../components/Screen';
 import { useAuth } from '../../context/AuthContext';
+import { logEvent } from '../../services/analytics';
 import { brand, colors, radius, spacing, typography } from '../../theme';
 
 const RESEND_AFTER_SECONDS = 30;
@@ -152,6 +153,7 @@ export default function LoginScreen({ navigation }) {
     run(
       async () => {
         const { token, member } = await login(identifier, password);
+        logEvent('login', { method: 'password' });
         await signIn(token, member);
       },
       { keepBusyOnSuccess: true },
@@ -195,6 +197,7 @@ export default function LoginScreen({ navigation }) {
     run(
       async () => {
         const { token, member } = await verifyLoginOtp(challengeId, otp);
+        logEvent('login', { method: 'otp' });
         await signIn(token, member);
       },
       { keepBusyOnSuccess: true },

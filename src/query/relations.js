@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { addShortlist, sendInterest } from '../api/discoverApi';
 import { cancelInterest, removeShortlist, setLiked } from '../api/memberApi';
 import { useAuth } from '../context/AuthContext';
+import { logEvent } from '../services/analytics';
 import { queryKeys } from './keys';
 
 // The signed-in member's relations to other members: the interest they
@@ -127,6 +128,7 @@ export function useRelationActions() {
         interest: { id: data.id ?? null, status: String(data.status ?? '0') },
       });
       markStale(interestLists);
+      logEvent('send_interest');
     },
   });
   const cancel = useMutation({
@@ -140,6 +142,7 @@ export function useRelationActions() {
         store(otherId, 'interest', NO_INTEREST);
       }
       markStale(interestLists);
+      logEvent('cancel_interest');
     },
   });
   const shortlist = useMutation({
@@ -152,6 +155,7 @@ export function useRelationActions() {
     onSuccess: (_, otherId) => {
       store(otherId, 'shortlist', true);
       markStale(shortlistLists);
+      logEvent('shortlist_add');
     },
   });
   const unshortlist = useMutation({
@@ -163,6 +167,7 @@ export function useRelationActions() {
     onSuccess: (_, otherId) => {
       store(otherId, 'shortlist', false);
       markStale(shortlistLists);
+      logEvent('shortlist_remove');
     },
   });
   const like = useMutation({
@@ -170,6 +175,7 @@ export function useRelationActions() {
     onSuccess: (liked, { otherId }) => {
       store(otherId, 'like', liked);
       markStale(likeLists);
+      logEvent(liked ? 'like' : 'unlike');
     },
   });
 

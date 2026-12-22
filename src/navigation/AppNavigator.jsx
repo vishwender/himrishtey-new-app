@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { useAuth } from '../context/AuthContext';
+import { logScreen } from '../services/analytics';
 import AboutScreen from '../screens/account/AboutScreen';
 import ChangePasswordScreen from '../screens/account/ChangePasswordScreen';
 import DeleteAccountScreen from '../screens/account/DeleteAccountScreen';
@@ -91,8 +92,22 @@ export default function AppNavigator() {
 // Welcome are only ever shown by swapping the whole stack on log in / log
 // out, so their fade applies to exactly those two moments.
 function AppStack({ user }) {
+  // Analytics: each screen shown, by its route name, once per change.
+  const lastRoute = useRef(null);
+  const trackScreen = () => {
+    const name = navigationRef.getCurrentRoute()?.name;
+    if (name && name !== lastRoute.current) {
+      lastRoute.current = name;
+      logScreen(name);
+    }
+  };
   return (
-    <NavigationContainer ref={navigationRef} theme={navigationTheme}>
+    <NavigationContainer
+      ref={navigationRef}
+      theme={navigationTheme}
+      onReady={trackScreen}
+      onStateChange={trackScreen}
+    >
       <Stack.Navigator
         screenOptions={{
           headerTintColor: colors.text,

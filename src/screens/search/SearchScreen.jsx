@@ -54,6 +54,7 @@ import {
   PRESS_SPRING,
   springTo,
 } from '../../components/tabMotion';
+import { logEvent } from '../../services/analytics';
 import { profileIds, registerProfileList } from '../../services/profileQueue';
 import { colors, iconColor, radius, spacing, typography } from '../../theme';
 import { ownMaritalStatuses } from '../auth/signup/signupForm';
@@ -255,6 +256,8 @@ export default function SearchScreen() {
       return;
     }
     const id = profileId.trim();
+    // Analytics: the mode only, never the ID or filter values.
+    logEvent('search', { mode: 'profile_id' });
     // Your own ID opens My Profile: the API refuses every action on it.
     if (
       user?.profile_id &&
@@ -295,6 +298,7 @@ export default function SearchScreen() {
     }
     scrollPendingRef.current = true;
     searchCount.current += 1;
+    logEvent('search', { mode });
     setSearch({
       id: searchCount.current,
       mode,

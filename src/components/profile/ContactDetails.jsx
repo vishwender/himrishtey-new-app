@@ -9,6 +9,7 @@ import { TAP_ANIMATIONS } from '../tapMotion';
 import useReduceMotion from '../../hooks/useReduceMotion';
 import { getContactQuote, unlockContact } from '../../api/memberApi';
 import { formatMoney } from '../../screens/wallet/walletFeed';
+import { logEvent } from '../../services/analytics';
 import { colors, radius, shadows, spacing, typography } from '../../theme';
 
 // The dialog opens once the Unlock button's icon animation has played.
@@ -137,6 +138,10 @@ export default function ContactDetails({ memberId }) {
       if (!data?.contact_details) {
         throw new Error('');
       }
+      logEvent('contact_unlock', {
+        price: Number(quote.price) || 0,
+        reopened: quote.already_unlocked ? 'yes' : 'no',
+      });
       if (alive.current) {
         setResult(data);
         setDialogOpen(false);
