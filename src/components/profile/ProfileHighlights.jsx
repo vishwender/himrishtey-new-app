@@ -104,17 +104,25 @@ function Fact({ fact }) {
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { flex: 1 },
+  // Slim, 24 dp tall, as on the Account profile card.
   idPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 3,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.primaryTintBorder,
     backgroundColor: colors.primaryTint,
   },
-  idText: { ...typography.label, color: colors.primary },
+  idText: {
+    ...typography.label,
+    fontFamily: typography.button.fontFamily,
+    fontSize: 13,
+    lineHeight: 16,
+    letterSpacing: 0.3,
+    color: colors.primary,
+  },
   // A line between the title and the facts.
   separator: {
     height: StyleSheet.hairlineWidth,

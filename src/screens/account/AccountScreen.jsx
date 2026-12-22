@@ -14,6 +14,7 @@ import { useNavigation } from '@react-navigation/native';
 import {
   BadgeCheck,
   Camera,
+  Check,
   Crown,
   Eye,
   Layers,
@@ -52,7 +53,7 @@ import {
   spacing,
   typography,
 } from '../../theme';
-import { memberLocation } from '../home/discoverFeed';
+import { isVerifiedMember, memberLocation } from '../home/discoverFeed';
 import {
   ACCOUNT_SECTIONS,
   completionPercent,
@@ -169,6 +170,7 @@ export default function AccountScreen() {
     shownCount,
   );
   const location = memberLocation(member);
+  const verified = isVerifiedMember(member);
   const manager = relationshipManager(member?.relationship_manager);
   const managerLink = manager.name ? managerLinks(manager.phone) : null;
 
@@ -197,15 +199,35 @@ export default function AccountScreen() {
               <Text style={styles.name} numberOfLines={2}>
                 {String(member?.full_name || '').trim() || 'My Profile'}
               </Text>
-              {member?.profile_id ? (
-                <View style={styles.idPill}>
-                  <Text
-                    selectable
-                    style={styles.idText}
-                    accessibilityLabel={`Profile ID ${member.profile_id}`}
-                  >
-                    {member.profile_id}
-                  </Text>
+              {member?.profile_id || verified ? (
+                <View style={styles.pillRow}>
+                  {member?.profile_id ? (
+                    <View style={styles.idPill}>
+                      <Text
+                        selectable
+                        style={styles.idText}
+                        accessibilityLabel={`Profile ID ${member.profile_id}`}
+                      >
+                        {member.profile_id}
+                      </Text>
+                    </View>
+                  ) : null}
+                  {verified ? (
+                    <View
+                      style={styles.verifiedPill}
+                      accessible
+                      accessibilityLabel="Verified profile"
+                    >
+                      <View style={styles.verifiedTick}>
+                        <Check
+                          size={10}
+                          color={colors.white}
+                          strokeWidth={3.5}
+                        />
+                      </View>
+                      <Text style={styles.verifiedText}>Verified</Text>
+                    </View>
+                  ) : null}
                 </View>
               ) : null}
               {location ? (
@@ -450,17 +472,58 @@ const styles = StyleSheet.create({
   photoImage: { width: '100%', height: '100%' },
   name: { ...typography.heading, color: colors.text },
   // The profile ID as a pill, a deeper pink than the tinted card.
+  // The profile ID pill and, for a verified member, the Verified pill.
+  pillRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.xs + 2,
+  },
+  // Slim: 24 dp tall (1 + 3 + 16 + 3 + 1), as the Verified pill beside it.
   idPill: {
     alignSelf: 'flex-start',
-    marginTop: spacing.xs + 2,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 3,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.primaryTintBorder,
     backgroundColor: colors.primaryTint,
   },
-  idText: { ...typography.label, color: colors.primary },
+  idText: {
+    ...typography.label,
+    fontFamily: typography.button.fontFamily,
+    fontSize: 13,
+    lineHeight: 16,
+    letterSpacing: 0.3,
+    color: colors.primary,
+  },
+  // Green on the verified tint (as the manager's hours), with the photo
+  // badge's green circle and white tick.
+  verifiedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    paddingLeft: spacing.xs,
+    paddingRight: spacing.sm + 2,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    backgroundColor: ICON_TONES.verified.soft,
+  },
+  verifiedTick: {
+    width: 16,
+    height: 16,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: ICON_TONES.verified.color,
+  },
+  verifiedText: {
+    ...typography.label,
+    fontSize: 13,
+    lineHeight: 16,
+    color: colors.success,
+  },
   // A hairline between the profile details and the completion bar.
   profileDivider: {
     height: 1,

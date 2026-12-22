@@ -277,6 +277,26 @@ test('a link no app can open says so', async () => {
   );
 });
 
+test('the profile card shows Verified only for a verified member', async () => {
+  let screen = await render();
+  expect(screen.texts()).not.toContain('Verified');
+  expect(
+    screen.root.findAll(n => n.props.accessibilityLabel === 'Verified profile'),
+  ).toHaveLength(0);
+  act(() => mounted.unmount());
+
+  getCurrentMember.mockResolvedValue({ ...fresh, member_type: 'Verified' });
+  screen = await render();
+  expect(screen.texts()).toContain('Verified');
+  expect(
+    screen.root.findAll(
+      n =>
+        typeof n.type === 'string' &&
+        n.props.accessibilityLabel === 'Verified profile',
+    ),
+  ).toHaveLength(1);
+});
+
 test('a manager without a number has no call buttons', async () => {
   getCurrentMember.mockResolvedValue({
     ...fresh,

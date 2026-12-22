@@ -8,8 +8,8 @@ import { colors, iconColor, radius, spacing, typography } from '../theme';
 // white, with a crimson ID-card icon and the ID in dark text.
 // showIcon={false} leaves the icon out (the Discover, Search and Activities
 // cards). `tinted` draws it as the app's profile ID pill instead: crimson
-// text on a pink tint with a pink outline (as on the Account profile card),
-// with 1 px less padding so the outline keeps the pill the same size.
+// text on a pink tint with a pink outline, slim (24 dp tall, 13 pt
+// semi-bold), as on the Account profile card.
 export default function ProfileIdBadge({
   profileId,
   showIcon = true,
@@ -56,16 +56,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryTint,
   },
   tintedPad: {
-    paddingLeft: spacing.md - 1,
-    paddingRight: spacing.md - 1,
-    paddingVertical: spacing.xs,
+    paddingLeft: spacing.sm + 2,
+    paddingRight: spacing.sm + 2,
+    paddingVertical: 3,
   },
   tintedPadIcon: {
-    paddingLeft: spacing.sm + 1,
-    paddingRight: spacing.md - 1,
-    paddingVertical: spacing.xs,
+    paddingLeft: spacing.sm,
+    paddingRight: spacing.sm + 2,
+    paddingVertical: 3,
   },
-  tintedText: { color: colors.primary },
+  tintedText: {
+    fontSize: 13,
+    lineHeight: 16,
+    letterSpacing: 0.3,
+    color: colors.primary,
+  },
   text: {
     ...typography.button,
     fontSize: 14,
