@@ -20,7 +20,6 @@ import {
   Lock,
   LogOut,
   MapPin,
-  MessageCircle,
   Pencil,
   Phone,
   Settings,
@@ -42,10 +41,12 @@ import AccountRow, {
 import { memberPhotoUrl } from '../../config/images';
 import { useAuth } from '../../context/AuthContext';
 import useCountUp from '../../hooks/useCountUp';
+import SocialLogo from '../../components/SocialLogo';
 import {
+  brand,
   colors,
+  ICON_TONES,
   iconColor,
-  iconTone,
   radius,
   shadows,
   spacing,
@@ -55,6 +56,7 @@ import { memberLocation } from '../home/discoverFeed';
 import {
   ACCOUNT_SECTIONS,
   completionPercent,
+  MANAGER_HOURS,
   managerLinks,
   relationshipManager,
 } from './accountView';
@@ -85,22 +87,21 @@ async function openLink(url) {
   }
 }
 
-// A round icon button on the manager card (call, WhatsApp chat).
-function ManagerAction({ icon: Icon, label, url }) {
-  const tone = iconTone(Icon);
+// An outlined button on the manager card (Call, Chat on WhatsApp): its icon,
+// then its title.
+function ManagerAction({ icon, title, label, url }) {
   return (
     <Pressable
       onPress={() => openLink(url)}
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={4}
       style={({ pressed }) => [
         styles.managerAction,
-        { backgroundColor: tone.soft },
         pressed && styles.pressed,
       ]}
     >
-      <Icon size={22} color={tone.color} />
+      {icon}
+      <Text style={styles.managerActionText}>{title}</Text>
     </Pressable>
   );
 }
@@ -161,7 +162,10 @@ export default function AccountScreen() {
 
   const member = profile || user;
   const completion = completionPercent(member);
-  const { progress: completionProgress } = useCountUp(completion, shownCount);
+  const { progress: completionProgress, count: completionCount } = useCountUp(
+    completion,
+    shownCount,
+  );
   const location = memberLocation(member);
   const manager = relationshipManager(member?.relationship_manager);
   const managerLink = manager.name ? managerLinks(manager.phone) : null;
@@ -217,11 +221,12 @@ export default function AccountScreen() {
               ) : null}
             </View>
           </View>
+          <View style={styles.profileDivider} />
           <View style={styles.completionRow}>
             <Text style={styles.label}>Profile Completion</Text>
             {/* The screen reader reads the bar's final value instead. */}
             <AnimatedPercent
-              progress={completionProgress}
+              progress={completionCount}
               style={styles.percent}
             />
           </View>
@@ -253,45 +258,64 @@ export default function AccountScreen() {
         ) : null}
 
         <Text style={styles.sectionTitle} accessibilityRole="header">
-          Relationship Manager
+          Your Relationship Manager
         </Text>
-        <View style={[styles.card, styles.managerRow]}>
-          <View style={styles.managerIcon}>
-            <UserRound size={24} color={iconColor(UserRound)} />
-          </View>
-          <View style={styles.fill}>
-            {manager.name ? (
-              <>
-                <Text style={styles.label}>{manager.name}</Text>
-                <Text style={styles.caption}>Contact number</Text>
-                {managerLink ? (
-                  <Text
-                    style={[styles.value, styles.phoneLink]}
-                    onPress={() => openLink(managerLink.call)}
-                    accessibilityRole="link"
-                    accessibilityHint="Opens the phone dialer"
-                  >
-                    {manager.contact}
+        <View style={[styles.card, styles.managerCard]}>
+          <View style={styles.managerRow}>
+            <View style={styles.managerAvatar}>
+              <UserRound size={30} color={iconColor(UserRound)} />
+            </View>
+            <View style={styles.fill}>
+              {manager.name ? (
+                <>
+                  <Text style={styles.managerName} numberOfLines={2}>
+                    {manager.name}
                   </Text>
-                ) : (
-                  <Text selectable style={styles.value}>
-                    {manager.contact}
-                  </Text>
-                )}
-              </>
-            ) : (
-              <Text style={styles.muted}>{manager.empty}</Text>
-            )}
+                  <View style={styles.hoursPill}>
+                    <Text style={styles.hoursText}>{MANAGER_HOURS}</Text>
+                  </View>
+                </>
+              ) : (
+                <Text style={styles.muted}>{manager.empty}</Text>
+              )}
+            </View>
           </View>
+          {manager.name ? (
+            <Text style={[styles.value, styles.managerContact]}>
+              {'Contact: '}
+              {managerLink ? (
+                <Text
+                  style={styles.phoneLink}
+                  onPress={() => openLink(managerLink.call)}
+                  accessibilityRole="link"
+                  accessibilityHint="Opens the phone dialer"
+                >
+                  {manager.phone}
+                </Text>
+              ) : (
+                'Not available'
+              )}
+            </Text>
+          ) : null}
           {managerLink ? (
             <View style={styles.managerActions}>
               <ManagerAction
-                icon={Phone}
+                icon={
+                  <Phone
+                    size={18}
+                    color={iconColor(Phone)}
+                    fill={iconColor(Phone)}
+                  />
+                }
+                title="Call Manager"
                 label={`Call ${manager.name}`}
                 url={managerLink.call}
               />
               <ManagerAction
-                icon={MessageCircle}
+                icon={
+                  <SocialLogo name="whatsapp" color={brand.whatsapp} size={18} />
+                }
+                title="Chat on WhatsApp"
                 label={`Chat with ${manager.name} on WhatsApp`}
                 url={managerLink.whatsapp}
               />
@@ -435,10 +459,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primaryTint,
   },
   idText: { ...typography.label, color: colors.primary },
+  // A hairline between the profile details and the completion bar.
+  profileDivider: {
+    height: 1,
+    marginTop: spacing.lg,
+    backgroundColor: colors.divider,
+  },
   completionRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: spacing.lg,
+    marginTop: spacing.md,
     marginBottom: spacing.sm,
   },
   percent: { ...typography.label, color: colors.primary },
@@ -448,27 +478,54 @@ const styles = StyleSheet.create({
     color: colors.heading,
     marginTop: spacing.xl,
   },
+  // Warm cream, as in the user's design.
+  managerCard: {
+    backgroundColor: colors.cream,
+    borderColor: colors.creamBorder,
+  },
   managerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  managerIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
+  // The hours in green on the verified tint, like the ACTIVE pills.
+  hoursPill: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: ICON_TONES.verified.soft,
+  },
+  hoursText: { ...typography.caption, color: colors.success },
+  // Round, for a photo should the API send one (it sends none yet).
+  managerAvatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.primaryTintBorder,
+    backgroundColor: colors.surface,
   },
+  managerName: { ...typography.heading, color: colors.heading },
+  managerContact: { marginTop: spacing.md },
   phoneLink: {
     color: colors.primary,
     textDecorationLine: 'underline',
   },
-  managerActions: { flexDirection: 'row', gap: spacing.sm },
+  managerActions: { gap: spacing.sm, marginTop: spacing.md },
+  // Full-width outlined buttons, one above the other, as in the user's
+  // design: white, a thin border, the icon before the title.
   managerAction: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    minHeight: 44,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
+  managerActionText: { ...typography.label, color: colors.text },
   pressed: { opacity: 0.7 },
   list: { paddingVertical: 0 },
   divided: { borderTopWidth: 1, borderTopColor: colors.border },

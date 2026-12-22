@@ -21,6 +21,8 @@ const colors = {
   background: brand.page,
   surface: brand.surface,
   surfaceSoft: brand.surfaceSoft,
+  cream: brand.cream,
+  creamBorder: brand.creamBorder,
   border: brand.border,
   divider: mix(brand.border, brand.primary, 0.18),
 

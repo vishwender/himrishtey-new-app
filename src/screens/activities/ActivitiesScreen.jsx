@@ -353,11 +353,12 @@ function Count({ value, loading, replay, style, spinner = colors.primary }) {
 const COUNT_DURATION = 2000;
 
 // Counts from 0 up to `total` over COUNT_DURATION, again from 0 on a new
-// `replay`, and glides on when the total changes (useCountUp: native
-// driver, at once with Remove animations on).
+// `replay`, and glides on when the total changes (useCountUp's `count`,
+// driven in JS so the text receives every frame; at once with Remove
+// animations on).
 function CountUp({ total, replay, style }) {
-  const { progress } = useCountUp(total, replay, COUNT_DURATION);
-  return <AnimatedCount progress={progress} style={style} />;
+  const { count } = useCountUp(total, replay, COUNT_DURATION);
+  return <AnimatedCount progress={count} style={style} />;
 }
 
 // Layout only: the visual design is still to come.

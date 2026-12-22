@@ -43,6 +43,11 @@ const brand = {
     playStore: 'https://play.google.com/store/apps/details?id=com.app.himrishtey',
   },
 
+  // WhatsApp's own green, for its logo on the Account tab's Chat on WhatsApp
+  // button (another company's mark, an exception to the icon palette, as the
+  // social logos below).
+  whatsapp: '#25D366',
+
   // The brand's social media pages, as linked from himrishtey.com's footer,
   // shown on Help & Support (Follow us) in this order. Each logo is drawn in
   // its platform's own colour (the website's), an exception to the icon
@@ -138,6 +143,8 @@ const brand = {
   page: '#fffaf9', // screen background
   surface: '#fffdfd', // cards, inputs, tab bar
   surfaceSoft: '#fff4f7', // tinted panels
+  cream: '#fbf3e8', // warm cream panel (Account's relationship manager card)
+  creamBorder: '#ecdcc4', // its light tan outline
   border: '#f2dfe7',
   text: '#20171e',
   textMuted: '#645962',

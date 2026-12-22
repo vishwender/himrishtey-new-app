@@ -9,6 +9,10 @@ export function completionPercent(member) {
   return Math.round(Math.max(0, Math.min(100, value)));
 }
 
+// When relationship managers can be reached (shown on the manager card; the
+// API has no hours, so this is the same for every manager).
+export const MANAGER_HOURS = 'Available Mon - Sat, 9 AM - 6 PM';
+
 // The relationship manager card, from the profile's `relationship_manager`
 // ({name, contact_number} or null when none is assigned; missing when the
 // profile has not said yet).

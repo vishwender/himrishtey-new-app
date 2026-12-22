@@ -283,7 +283,7 @@ test('a manager without a number has no call buttons', async () => {
     relationship_manager: { name: 'Asha', contact_number: null },
   });
   const screen = await render();
-  expect(screen.texts()).toContain('Contact number not available');
+  expect(screen.texts()).toContain('Not available');
   expect(screen.buttons('Call Asha')).toHaveLength(0);
   expect(screen.buttons('Chat with Asha on WhatsApp')).toHaveLength(0);
 });
@@ -291,12 +291,21 @@ test('a manager without a number has no call buttons', async () => {
 test('the completion bar fills from empty as its percentage counts up', async () => {
   const screen = await render();
   // Started from 0 on showing, and ended on the refreshed value.
+  // The bar on the native driver, the number in JS (native frames do not
+  // reach the text's listener on the phone).
   const targets = Animated.timing.mock.calls.map(([, config]) => config);
-  expect(targets.at(-1)).toMatchObject({
-    toValue: 72,
-    duration: 1000,
-    useNativeDriver: true,
-  });
+  expect(targets.slice(-2)).toEqual([
+    expect.objectContaining({
+      toValue: 72,
+      duration: 1000,
+      useNativeDriver: true,
+    }),
+    expect.objectContaining({
+      toValue: 72,
+      duration: 1000,
+      useNativeDriver: false,
+    }),
+  ]);
   expect(screen.texts()).toContain('72%');
   const bar = screen.root.find(
     n => n.props.accessibilityRole === 'progressbar',
