@@ -9,8 +9,15 @@ import {
   Text,
   View,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, LifeBuoy, PhoneCall, ShoppingBag } from 'lucide-react-native';
+import {
+  Check,
+  Columns3,
+  LifeBuoy,
+  PhoneCall,
+  ShoppingBag,
+} from 'lucide-react-native';
 
 import {
   createPurchase,
@@ -101,6 +108,9 @@ function BulletList({ title, items }) {
 // screen opens, so one already paid (e.g. the app closed too soon) is not
 // paid again. Purchases left pending are checked when this screen opens.
 //
+// Compare Plans, below the tiles, opens MembershipCompare (every type's
+// services side by side).
+//
 // "Need Help Choosing?" asks for a callback (memberships/callback-request)
 // after a confirmation; the API allows one every 10 minutes (429 says how
 // long to wait).
@@ -114,6 +124,7 @@ const UNCONFIRMED =
 export default function MembershipPlansScreen() {
   const { user } = useAuth();
   const memberId = user?.id;
+  const navigation = useNavigation();
   const queryClient = useQueryClient();
   const [openId, setOpenId] = useState(null);
   const [calling, setCalling] = useState(false);
@@ -486,6 +497,17 @@ export default function MembershipPlansScreen() {
           </View>
         ) : null}
 
+        {memberships.length ? (
+          <AppButton
+            title="Compare Plans"
+            icon={Columns3}
+            variant="secondary"
+            size="small"
+            onPress={() => navigation.navigate('MembershipCompare')}
+            style={styles.compare}
+          />
+        ) : null}
+
         {memberships.length && !openMembership ? (
           <Text style={styles.hint}>
             Choose a membership type to see its plans.
@@ -740,5 +762,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   buy: { marginTop: spacing.sm },
+  compare: { marginTop: spacing.lg },
   help: { gap: spacing.xs, padding: spacing.lg },
 });

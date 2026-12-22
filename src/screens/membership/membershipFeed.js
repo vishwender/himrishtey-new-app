@@ -238,6 +238,44 @@ export function membershipName(name) {
   return DISPLAY_NAMES[text.toLowerCase().replace(/\s+/g, ' ')] || text;
 }
 
+// A membership's name without a trailing "Membership", for narrow places
+// such as Compare Plans' column headings: "Free", "Premium +".
+export function shortMembershipName(name) {
+  const text = membershipName(name);
+  return text.replace(/\s*membership$/i, '') || text;
+}
+
+// Compare Plans' table: one column per membership type (in tier order) and
+// one row per service any type lists in its `plan_guide` (split by
+// planServices), in the order the services first appear. Services worded
+// the same apart from case, spaces and a final full stop share a row; the
+// first wording is shown. `included[i]` says whether column i lists it: a
+// cross only means that type's text does not mention the service.
+export function compareRows(types) {
+  const list = sortMembershipTypes(types);
+  const columns = list.map(type => ({
+    id: type?.id,
+    name: membershipName(type?.name),
+    shortName: shortMembershipName(type?.name),
+  }));
+  const rows = [];
+  const byKey = new Map();
+  list.forEach((type, column) => {
+    planServices(type?.plan_guide).forEach(service => {
+      const label = service.replace(/\s+/g, ' ');
+      const key = label.toLowerCase();
+      let row = byKey.get(key);
+      if (!row) {
+        row = { key, label, included: list.map(() => false) };
+        byKey.set(key, row);
+        rows.push(row);
+      }
+      row.included[column] = true;
+    });
+  });
+  return { columns, rows };
+}
+
 // A plan's name inside a sentence, always followed by "membership" once:
 // "Gold 90 membership", "Premium + membership".
 export function membershipPhrase(name) {

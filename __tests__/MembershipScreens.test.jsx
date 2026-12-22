@@ -16,6 +16,7 @@ import {
   requestCallback,
   verifyPurchase,
 } from '../src/api/membershipApi';
+import MembershipCompareScreen from '../src/screens/membership/MembershipCompareScreen';
 import MembershipPlansScreen from '../src/screens/membership/MembershipPlansScreen';
 import MembershipScreen from '../src/screens/membership/MembershipScreen';
 import createTestQueryClient from '../jest/queryClient';
@@ -678,5 +679,100 @@ describe('MembershipPlansScreen', () => {
       expect(requestCallback).toHaveBeenCalledTimes(1);
       await act(async () => finish({ message: 'Sent.' }));
     });
+  });
+});
+
+describe('MembershipPlansScreen: Compare Plans', () => {
+  test('opens the compare screen', async () => {
+    const screen = await render(<MembershipPlansScreen />);
+    await screen.press('Compare Plans');
+    expect(mockNavigate).toHaveBeenCalledWith('MembershipCompare');
+  });
+});
+
+describe('MembershipCompareScreen', () => {
+  beforeEach(() => {
+    getMemberships.mockResolvedValue([
+      {
+        id: 2,
+        name: 'Premium Plus',
+        plan_guide: 'Unlimited Contact view_Personal Relationship Manager.',
+      },
+      {
+        id: 1,
+        name: 'Free Membership',
+        plan_guide: 'Profile Registration_unlimited contact view',
+      },
+    ]);
+  });
+
+  const marks = screen =>
+    screen.root
+      .findAll(
+        n =>
+          n.type === 'View' &&
+          (n.props.testID === 'included' ||
+            n.props.testID === 'not-included'),
+      )
+      .map(n => n.props.testID);
+
+  test('shows each type as a column and ticks what it lists', async () => {
+    const screen = await render(<MembershipCompareScreen />);
+    // Tier order, short names.
+    expect(screen.texts()).toMatch(/Free \| Premium \+/);
+    expect(screen.texts()).toContain('Profile Registration');
+    expect(screen.texts()).toContain('Personal Relationship Manager');
+    // Rows: Profile Registration, Unlimited Contact view (shared),
+    // Personal Relationship Manager; columns Free, Premium +.
+    expect(marks(screen)).toEqual([
+      'included',
+      'not-included',
+      'included',
+      'included',
+      'not-included',
+      'included',
+    ]);
+    const row = screen.root.find(
+      n =>
+        n.props.accessible &&
+        String(n.props.accessibilityLabel).startsWith('Personal'),
+    );
+    expect(row.props.accessibilityLabel).toBe(
+      'Personal Relationship Manager: Free not included, Premium + included',
+    );
+  });
+
+  test('the headings stay at the top while the rows scroll', async () => {
+    const screen = await render(<MembershipCompareScreen />);
+    expect(screen.root.findByType(ScrollView).props.stickyHeaderIndices).toEqual([
+      1,
+    ]);
+  });
+
+  test('shown again or pulled, it rereads the types', async () => {
+    const screen = await render(<MembershipCompareScreen />);
+    await act(async () => mockFocusEffect());
+    expect(getMemberships).toHaveBeenCalledTimes(2);
+    await act(async () =>
+      screen.root
+        .find(n => typeof n.props.onRefresh === 'function')
+        .props.onRefresh(),
+    );
+    expect(getMemberships).toHaveBeenCalledTimes(3);
+  });
+
+  test('a failed load shows Retry; no services say so', async () => {
+    getMemberships.mockRejectedValueOnce({ message: 'offline' });
+    const screen = await render(<MembershipCompareScreen />);
+    expect(screen.texts()).toContain('offline');
+
+    getMemberships.mockResolvedValueOnce([
+      { id: 1, name: 'Free', plan_guide: '' },
+    ]);
+    await screen.press('Retry');
+    expect(screen.texts()).toContain(
+      'No membership plans are currently available.',
+    );
+    expect(marks(screen)).toEqual([]);
   });
 });

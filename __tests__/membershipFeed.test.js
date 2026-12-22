@@ -1,5 +1,6 @@
 import {
   callbackWaitMessage,
+  compareRows,
   currentMembership,
   membershipDate,
   membershipName,
@@ -227,4 +228,65 @@ test('a + in the name ranks like Plus', () => {
       { id: 2, name: 'Premium Membership' },
     ]).map(type => type.id),
   ).toEqual([2, 4]);
+});
+
+describe('compareRows', () => {
+  // As stored locally: by id, with stray spaces, a full stop and repeats.
+  const types = [
+    {
+      id: 1,
+      name: 'Normal Membership',
+      plan_guide:
+        ' Unlimited Contact view _Priority Customer Support_Unlimited Chat masseges',
+    },
+    {
+      id: 2,
+      name: 'Premium Membership',
+      plan_guide:
+        'Unlimited Contact view_Send Unlimited Messages & Interests._Personal Relationship Manager',
+    },
+    {
+      id: 3,
+      name: 'Free Membership',
+      plan_guide: 'Profile Registration_Upload Your Photographs',
+    },
+    {
+      id: 4,
+      name: 'Premium Plus',
+      plan_guide:
+        'Unlimited  Contact view_Send Unlimited Messages & Interests_Handpicked Matches_Handpicked Matches',
+    },
+  ];
+
+  test('one column per type in tier order, with short names', () => {
+    expect(compareRows(types).columns).toEqual([
+      { id: 3, name: 'Free Membership', shortName: 'Free' },
+      { id: 1, name: 'Normal Membership', shortName: 'Normal' },
+      { id: 2, name: 'Premium Membership', shortName: 'Premium' },
+      { id: 4, name: 'Premium + Membership', shortName: 'Premium +' },
+    ]);
+  });
+
+  test('one row per service, ticked where a type lists it', () => {
+    const rows = compareRows(types).rows.map(row => [row.label, row.included]);
+    expect(rows).toEqual([
+      ['Profile Registration', [true, false, false, false]],
+      ['Upload Your Photographs', [true, false, false, false]],
+      // Case, spaces and a final full stop do not make a new row.
+      ['Unlimited Contact view', [false, true, true, true]],
+      ['Priority Customer Support', [false, true, false, false]],
+      // Different wording is a different row.
+      ['Unlimited Chat masseges', [false, true, false, false]],
+      ['Send Unlimited Messages & Interests', [false, false, true, true]],
+      ['Personal Relationship Manager', [false, false, true, false]],
+      ['Handpicked Matches', [false, false, false, true]],
+    ]);
+  });
+
+  test('no types or no services give no rows', () => {
+    expect(compareRows(null)).toEqual({ columns: [], rows: [] });
+    expect(compareRows([{ id: 1, name: 'Free', plan_guide: null }]).rows).toEqual(
+      [],
+    );
+  });
 });

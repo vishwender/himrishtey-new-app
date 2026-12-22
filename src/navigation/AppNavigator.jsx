@@ -19,6 +19,7 @@ import InterestsScreen from '../screens/activities/InterestsScreen';
 import ForgotPasswordScreen from '../screens/auth/ForgotPasswordScreen';
 import LoginScreen from '../screens/auth/LoginScreen';
 import MemberProfileScreen from '../screens/profile/MemberProfileScreen';
+import MembershipCompareScreen from '../screens/membership/MembershipCompareScreen';
 import MembershipPlansScreen from '../screens/membership/MembershipPlansScreen';
 import MembershipScreen from '../screens/membership/MembershipScreen';
 import MyPhotosScreen from '../screens/profile/MyPhotosScreen';
@@ -150,6 +151,11 @@ function AppStack({ user }) {
             <Stack.Screen
               name="MembershipPlans"
               component={MembershipPlansScreen}
+              options={plainHeader}
+            />
+            <Stack.Screen
+              name="MembershipCompare"
+              component={MembershipCompareScreen}
               options={plainHeader}
             />
             <Stack.Screen
