@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Circle, CircleCheck, Eye, EyeOff } from 'lucide-react-native';
+import { Circle, CircleCheck, Eye, EyeOff, Info } from 'lucide-react-native';
 
 import { getProfileVisibility, setProfileHidden } from '../../api/accountApi';
 import AppButton from '../../components/AppButton';
@@ -215,7 +215,10 @@ export default function ProfileVisibilityScreen() {
       ) : null}
 
       <View style={styles.note}>
-        <Text style={styles.noteTitle}>Good to know</Text>
+        <View style={styles.noteHead}>
+          <Info size={18} color={iconColor(Info)} />
+          <Text style={styles.noteTitle}>Good to know</Text>
+        </View>
         <Text style={styles.body}>
           Hiding your profile does not delete your account or your interests.
           You can show it again at any time.
@@ -297,9 +300,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: colors.primarySoft,
   },
-  noteTitle: {
-    ...typography.label,
-    color: colors.heading,
+  // The Info icon before the note's title.
+  noteHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     marginBottom: spacing.xs,
   },
+  noteTitle: { ...typography.label, color: colors.heading },
 });
