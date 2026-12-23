@@ -7,10 +7,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { CircleCheck, CircleX } from 'lucide-react-native';
 
-import { getMemberships } from '../../api/membershipApi';
+import { getMembershipPlans, getMemberships } from '../../api/membershipApi';
 import Screen from '../../components/Screen';
 import TopiLoader from '../../components/TopiLoader';
 import { useAuth } from '../../context/AuthContext';
@@ -25,19 +25,28 @@ import {
   spacing,
   typography,
 } from '../../theme';
-import { compareRows } from './membershipFeed';
+import { compareRows, glanceGroups } from './membershipFeed';
 import { tierIcon } from './tierIcon';
 
-// "Compare Plans" (signed-in stack; from Membership Plans): every
-// membership type side by side, one column each in tier order, and one row
-// per service any type lists in its `plan_guide` (compareRows), with a tick
-// where that type lists the service and a cross where it does not. It reads
-// the same cached query as Membership Plans (`membershipTypes`), so it shows
-// at once when that screen has loaded it; refetched each time it is shown
-// again and on pull to refresh.
+// "Compare Plans" (signed-in stack; from Membership Plans), in two parts,
+// because services belong to a membership type but length, contact views
+// and price belong to each of its plans:
 //
-// The column headings stay at the top while the rows scroll. With more
-// types than fit a phone's width (MAX_FITTING), the whole table scrolls
+// Plans at a glance: one row per plan, grouped under its type in tier
+// order, with Duration (durationLabel: '5 months', '1 year'), Contacts and
+// Price (glanceGroups). Each type's plans are `memberships/{id}/plans`, the
+// same cached query Membership Plans fills when a type is selected (loaded
+// once, and again on pull to refresh); a type whose plans fail says so with
+// Retry.
+//
+// What's included: every type side by side, one column each in tier order,
+// and one row per service of the app's fixed list (COMPARE_SERVICES, by the
+// user's choice, not the admin's `plan_guide`), with a tick where that
+// type's tier includes it, a cross where it does not, and a dash for a type
+// that is none of the four tiers. The types are the same cached query as
+// Membership Plans (`membershipTypes`), refetched each time it is shown
+// again and on pull to refresh. Its column headings stay at the top while
+// its rows scroll. With more types than fit a phone's width (MAX_FITTING), that table scrolls
 // sideways instead, and the headings no longer stay.
 const COLUMN_WIDTH = 64;
 const MAX_FITTING = 4;
@@ -45,7 +54,13 @@ const MAX_FITTING = 4;
 function rowLabel(row, columns) {
   const parts = columns.map(
     (column, i) =>
-      `${column.shortName} ${row.included[i] ? 'included' : 'not included'}`,
+      `${column.shortName} ${
+        row.included[i] === null
+          ? 'not known'
+          : row.included[i]
+          ? 'included'
+          : 'not included'
+      }`,
   );
   return `${row.label}: ${parts.join(', ')}`;
 }
@@ -53,7 +68,11 @@ function rowLabel(row, columns) {
 function HeadingRow({ columns, wide }) {
   return (
     <View style={[styles.headRow, wide ? null : styles.headCard]}>
-      <Text style={[styles.featureCell, styles.headLabel]}>Services</Text>
+      <Text
+        style={[styles.featureCell, styles.headLabel, styles.servicesLabel]}
+      >
+        Services
+      </Text>
       {columns.map(column => {
         const Icon = tierIcon(column.name);
         return (
@@ -64,11 +83,89 @@ function HeadingRow({ columns, wide }) {
             accessibilityLabel={column.name}
           >
             <View
-              style={[styles.tierIcon, { backgroundColor: iconTone(Icon).soft }]}
+              style={[
+                styles.tierIcon,
+                { backgroundColor: iconTone(Icon).soft },
+              ]}
             >
               <Icon size={18} color={iconColor(Icon)} />
             </View>
-            <Text style={styles.headName}>{column.shortName}</Text>
+            <Text style={styles.headName} numberOfLines={2}>
+              {column.shortName}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+// Plans at a glance: a card with a heading row, then each type's name and
+// its plans' rows (see glanceGroups), each read as one line by screen
+// readers.
+function GlanceTable({ groups, onRetry }) {
+  return (
+    <View style={styles.glanceCard}>
+      <View style={[styles.glanceRow, styles.glanceHead]}>
+        <Text style={[styles.glancePlan, styles.headLabel]}>Plan</Text>
+        <Text style={[styles.durationCol, styles.headLabel]}>Duration</Text>
+        <Text style={[styles.contactsCol, styles.headLabel]}>Contacts</Text>
+        <Text style={[styles.priceCol, styles.headLabel]}>Price</Text>
+      </View>
+      {groups.map((group, index) => {
+        const Icon = tierIcon(group.name);
+        return (
+          <View key={String(group.id)}>
+            <View
+              style={[
+                styles.groupTitle,
+                index > 0 && styles.rowDivider,
+                { backgroundColor: iconTone(Icon).soft },
+              ]}
+            >
+              <Icon size={16} color={iconColor(Icon)} />
+              <Text style={styles.groupName} accessibilityRole="header">
+                {group.name}
+              </Text>
+            </View>
+            {group.status === 'loading' ? (
+              <Text style={styles.groupNote}>Loading plans…</Text>
+            ) : null}
+            {group.status === 'empty' ? (
+              <Text style={styles.groupNote}>No plans listed.</Text>
+            ) : null}
+            {group.status === 'failed' ? (
+              <View style={styles.groupFailed}>
+                <Text style={styles.groupNote}>Unable to load plans.</Text>
+                <Pressable
+                  onPress={() => onRetry(index)}
+                  style={styles.retry}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Retry ${group.name} plans`}
+                >
+                  <Text style={styles.link}>Retry</Text>
+                </Pressable>
+              </View>
+            ) : null}
+            {group.rows.map(row => (
+              <View
+                key={row.key}
+                style={[styles.glanceRow, styles.rowDivider]}
+                accessible
+                accessibilityLabel={`${row.name}: ${row.duration}, ${row.contacts} contacts, ${row.price}`}
+              >
+                <Text style={[styles.glancePlan, styles.feature]}>
+                  {row.name}
+                </Text>
+                <Text style={[styles.durationCol, styles.value]}>
+                  {row.duration}
+                </Text>
+                <Text style={[styles.contactsCol, styles.value]}>
+                  {row.contacts}
+                </Text>
+                <Text style={[styles.priceCol, styles.price]}>{row.price}</Text>
+              </View>
+            ))}
           </View>
         );
       })}
@@ -82,12 +179,27 @@ function ServiceRows({ columns, rows, wide }) {
       {rows.map((row, index) => (
         <View
           key={row.key}
-          style={[styles.row, index > 0 && styles.rowDivider]}
+          style={[
+            styles.row,
+            index > 0 && styles.rowDivider,
+            index % 2 === 1 && styles.rowShaded,
+          ]}
           accessible
           accessibilityLabel={rowLabel(row, columns)}
         >
           <Text style={[styles.featureCell, styles.feature]}>{row.label}</Text>
           {row.included.map((included, i) => {
+            if (included === null) {
+              return (
+                <View
+                  key={String(columns[i].id)}
+                  style={styles.cell}
+                  testID="unknown"
+                >
+                  <Text style={styles.unknown}>—</Text>
+                </View>
+              );
+            }
             const Icon = included ? CircleCheck : CircleX;
             return (
               <View
@@ -130,10 +242,28 @@ export default function MembershipCompareScreen() {
     : '';
   useRefetchOnFocus(() => typesQuery.refetch());
 
+  // Each type's plans, for Plans at a glance (same query as Membership
+  // Plans, so one loaded there shows at once).
+  const plansQueries = useQueries({
+    queries: columns.map(column => ({
+      queryKey: queryKeys.membershipPlans(memberId, column.id),
+      queryFn: async () => (await getMembershipPlans(column.id)).plans,
+      staleTime: Infinity,
+    })),
+  });
+  const groups = glanceGroups(
+    columns,
+    plansQueries.map(query => query.data ?? null),
+    plansQueries.map(query => query.isError),
+  );
+
   const refresh = async () => {
     setRefreshing(true);
     try {
-      await typesQuery.refetch();
+      await Promise.all([
+        typesQuery.refetch(),
+        ...plansQueries.map(query => query.refetch()),
+      ]);
     } finally {
       if (alive.current) {
         setRefreshing(false);
@@ -141,7 +271,8 @@ export default function MembershipCompareScreen() {
     }
   };
 
-  const ready = columns.length > 0 && rows.length > 0;
+  const ready = columns.length > 0;
+  const hasServices = ready && rows.length > 0;
   const wide = columns.length > MAX_FITTING;
 
   const intro = (
@@ -176,8 +307,26 @@ export default function MembershipCompareScreen() {
     </View>
   );
 
+  // Plans at a glance, then the heading of the services table below it.
+  const glance = ready ? (
+    <View>
+      <Text style={styles.sectionTitle} accessibilityRole="header">
+        Plans at a glance
+      </Text>
+      <GlanceTable
+        groups={groups}
+        onRetry={index => plansQueries[index]?.refetch()}
+      />
+      {hasServices ? (
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          What's included
+        </Text>
+      ) : null}
+    </View>
+  ) : null;
+
   let table = null;
-  if (ready && wide) {
+  if (hasServices && wide) {
     table = (
       <ScrollView
         horizontal
@@ -190,7 +339,7 @@ export default function MembershipCompareScreen() {
         </View>
       </ScrollView>
     );
-  } else if (ready) {
+  } else if (hasServices) {
     table = [
       <HeadingRow key="head" columns={columns} />,
       <ServiceRows key="rows" columns={columns} rows={rows} />,
@@ -201,8 +350,9 @@ export default function MembershipCompareScreen() {
     <Screen edges={['left', 'right', 'bottom']} style={styles.screen}>
       <ScrollView
         contentContainerStyle={styles.content}
-        // The column headings (the second child) stay at the top.
-        stickyHeaderIndices={ready && !wide ? [1] : undefined}
+        // The services table's column headings (the third child) stay at
+        // the top.
+        stickyHeaderIndices={hasServices && !wide ? [2] : undefined}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -212,6 +362,7 @@ export default function MembershipCompareScreen() {
         }
       >
         {intro}
+        {glance}
         {table}
       </ScrollView>
     </Screen>
@@ -234,19 +385,71 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingVertical: spacing.lg,
   },
-  tableGap: { marginTop: spacing.lg },
+  tableGap: { marginTop: spacing.sm },
+  sectionTitle: {
+    ...typography.heading,
+    color: colors.heading,
+    marginTop: spacing.lg,
+    marginBottom: spacing.sm,
+  },
+  glanceCard: {
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+    ...shadows.card,
+  },
+  glanceHead: {
+    minHeight: 40,
+    backgroundColor: colors.surfaceSoft,
+  },
+  groupTitle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: 36,
+    paddingHorizontal: spacing.md,
+  },
+  groupName: { ...typography.label, color: colors.heading },
+  groupNote: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  groupFailed: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingRight: spacing.md,
+  },
+  glanceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
+  },
+  // Fixed value columns, so every row and the heading line up; the plan
+  // name takes the room they leave.
+  glancePlan: { flex: 1, paddingRight: spacing.sm },
+  durationCol: { width: 84, textAlign: 'left' },
+  contactsCol: { width: 64, textAlign: 'center' },
+  priceCol: { width: 72, textAlign: 'right' },
+  value: { ...typography.body, color: colors.text },
+  price: { ...typography.label, color: colors.heading },
   // Narrow tables are two pieces of one card, so the headings can stay at
   // the top: the heading row is the card's top, the rows its bottom.
   headCard: {
-    marginTop: spacing.lg,
     borderWidth: 1,
     borderColor: colors.border,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceSoft,
     ...shadows.card,
   },
   bodyCard: {
+    overflow: 'hidden',
     borderWidth: 1,
     borderTopWidth: 0,
     borderColor: colors.border,
@@ -265,13 +468,15 @@ const styles = StyleSheet.create({
   wideContent: { flexGrow: 1 },
   headRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'flex-start',
     paddingVertical: spacing.md,
     paddingRight: spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
   },
   headLabel: { ...typography.caption, color: colors.textSecondary },
+  // "Services" sits level with the column names, below the icons.
+  servicesLabel: { alignSelf: 'flex-end' },
   headCell: { width: COLUMN_WIDTH, alignItems: 'center', gap: spacing.xs },
   tierIcon: {
     width: 32,
@@ -293,9 +498,11 @@ const styles = StyleSheet.create({
     paddingRight: spacing.sm,
   },
   rowDivider: { borderTopWidth: 1, borderTopColor: colors.divider },
+  rowShaded: { backgroundColor: colors.surfaceSoft },
   // The service names take the room the columns leave (at least 120 dp, so
   // a wide table scrolls rather than squeezing them).
   featureCell: { flex: 1, minWidth: 120, paddingHorizontal: spacing.md },
   feature: { ...typography.label, color: colors.text },
   cell: { width: COLUMN_WIDTH, alignItems: 'center' },
+  unknown: { ...typography.body, color: colors.textSecondary },
 });

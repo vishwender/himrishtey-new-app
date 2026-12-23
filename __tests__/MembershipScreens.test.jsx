@@ -431,13 +431,78 @@ describe('MembershipPlansScreen', () => {
       razorpay_order_id: 'order_9',
       razorpay_signature: 'sig',
     };
+    const confirmations = () =>
+      Alert.alert.mock.calls.filter(call => call[0] === 'Confirm payment');
+    // Presses Pay in the latest "Confirm payment" alert.
+    const pay = async () => {
+      const buttons = confirmations().at(-1)[2];
+      // Pressed, not awaited to the end (some payments are kept waiting).
+      await act(async () => {
+        buttons.find(button => button.text.startsWith('Pay')).onPress();
+      });
+    };
     const buy = async () => {
       const screen = await render(<MembershipPlansScreen />);
       await screen.press('Premium');
       await screen.press('Buy Gold 90');
+      await pay();
       return screen;
     };
     const lastAlert = () => Alert.alert.mock.calls.at(-1);
+
+    test('asks to confirm the amount first; Cancel pays nothing', async () => {
+      const screen = await render(<MembershipPlansScreen />);
+      await screen.press('Premium');
+      await screen.press('Buy Gold 90');
+      const [title, message, buttons] = confirmations().at(-1);
+      expect(title).toBe('Confirm payment');
+      expect(message).toBe('Gold 90\n\nPrice: ₹2,000');
+      expect(buttons.map(button => button.text)).toEqual([
+        'Cancel',
+        'Pay ₹2,000',
+      ]);
+      expect(createPurchase).not.toHaveBeenCalled();
+    });
+
+    test('with GST and the platform fee, shows them and pays the total', async () => {
+      getMembershipPlans.mockResolvedValue({
+        membership: null,
+        plans: [
+          {
+            id: 7,
+            plan_name: 'Gold 90',
+            duration_days: 90,
+            final_cost: '1500.00',
+            price: {
+              plan_in_paise: 150000,
+              gst_in_paise: 27000,
+              platform_fee_in_paise: 3000,
+              total_in_paise: 180000,
+            },
+          },
+        ],
+      });
+      RazorpayCheckout.open.mockResolvedValueOnce(paid);
+      verifyPurchase
+        .mockResolvedValueOnce(purchase)
+        .mockResolvedValueOnce(started);
+      const screen = await render(<MembershipPlansScreen />);
+      await screen.press('Premium');
+      expect(screen.texts()).toMatch(
+        /Plan price \| ₹1,500 \| GST \(18%\) \| ₹270 \| Platform fee \(2%\) \| ₹30 \| Total payable \| ₹1,800/,
+      );
+      await screen.press('Buy Gold 90');
+      expect(confirmations().at(-1)[1]).toBe(
+        'Gold 90\n\nPlan price: ₹1,500\nGST (18%): ₹270\nPlatform fee (2%): ₹30\nTotal payable: ₹1,800',
+      );
+      expect(confirmations().at(-1)[2][1].text).toBe('Pay ₹1,800');
+      await pay();
+      expect(createPurchase).toHaveBeenCalledWith(
+        7,
+        180000,
+        expect.any(String),
+      );
+    });
 
     test('pays the price shown and starts the membership', async () => {
       RazorpayCheckout.open.mockResolvedValueOnce(paid);
@@ -493,16 +558,18 @@ describe('MembershipPlansScreen', () => {
       expect(mockUpdateUser).not.toHaveBeenCalled();
       // It can be tried again.
       await screen.press('Buy Gold 90');
+      await pay();
       expect(createPurchase).toHaveBeenCalledTimes(2);
     });
 
     test('a second tap does not start a second payment', async () => {
       const screen = await render(<MembershipPlansScreen />);
       await screen.press('Premium');
-      const { onPress } = screen.find('Buy Gold 90')[0].props;
+      await screen.press('Buy Gold 90');
+      const buttons = confirmations().at(-1)[2];
       await act(async () => {
-        onPress();
-        onPress();
+        buttons[1].onPress();
+        buttons[1].onPress();
       });
       expect(createPurchase).toHaveBeenCalledTimes(1);
     });
@@ -691,6 +758,31 @@ describe('MembershipPlansScreen: Compare Plans', () => {
 });
 
 describe('MembershipCompareScreen', () => {
+  const freePlans = [
+    {
+      id: 9,
+      plan_name: 'Free',
+      duration_days: 100,
+      view_contact: 0,
+      final_cost: '',
+    },
+  ];
+  const premiumPlans = [
+    {
+      id: 2,
+      plan_name: 'Gold',
+      duration_days: 365,
+      view_contact: 40,
+      final_cost: 2015,
+    },
+    {
+      id: 1,
+      plan_name: 'SILVER',
+      duration_days: 150,
+      view_contact: 20,
+      final_cost: 1500,
+    },
+  ];
   beforeEach(() => {
     getMemberships.mockResolvedValue([
       {
@@ -704,6 +796,53 @@ describe('MembershipCompareScreen', () => {
         plan_guide: 'Profile Registration_unlimited contact view',
       },
     ]);
+    getMembershipPlans.mockImplementation(async id => ({
+      membership: null,
+      plans: id === 2 ? premiumPlans : freePlans,
+    }));
+  });
+
+  const glanceLabels = screen =>
+    screen.root
+      .findAll(
+        n =>
+          n.type === 'View' &&
+          n.props.accessible &&
+          /contacts/.test(String(n.props.accessibilityLabel)),
+      )
+      .map(n => n.props.accessibilityLabel);
+
+  test('Plans at a glance lists each plan under its type', async () => {
+    const screen = await render(<MembershipCompareScreen />);
+    expect(getMembershipPlans).toHaveBeenCalledWith(1);
+    expect(getMembershipPlans).toHaveBeenCalledWith(2);
+    expect(screen.texts()).toMatch(
+      /Plans at a glance \| Plan \| Duration \| Contacts \| Price \| Free \| Free \| 100 days/,
+    );
+    expect(glanceLabels(screen)).toEqual([
+      'Free: 100 days, 0 contacts, Free',
+      'Silver: 5 months, 20 contacts, ₹1,500',
+      'Gold: 1 year, 40 contacts, ₹2,015',
+    ]);
+    expect(screen.texts()).toContain("What's included");
+  });
+
+  test('a type whose plans fail offers Retry for it', async () => {
+    getMembershipPlans.mockImplementation(async id => {
+      if (id === 1) {
+        throw { message: 'offline' };
+      }
+      return { membership: null, plans: premiumPlans };
+    });
+    const screen = await render(<MembershipCompareScreen />);
+    expect(screen.texts()).toContain('Unable to load plans.');
+    getMembershipPlans.mockResolvedValue({
+      membership: null,
+      plans: freePlans,
+    });
+    await screen.press('Retry Free plans');
+    expect(screen.texts()).not.toContain('Unable to load plans.');
+    expect(glanceLabels(screen)[0]).toBe('Free: 100 days, 0 contacts, Free');
   });
 
   const marks = screen =>
@@ -711,29 +850,24 @@ describe('MembershipCompareScreen', () => {
       .findAll(
         n =>
           n.type === 'View' &&
-          (n.props.testID === 'included' ||
-            n.props.testID === 'not-included'),
+          (n.props.testID === 'included' || n.props.testID === 'not-included'),
       )
       .map(n => n.props.testID);
 
-  test('shows each type as a column and ticks what it lists', async () => {
+  test('shows each type as a column and ticks its tier services', async () => {
     const screen = await render(<MembershipCompareScreen />);
-    // Tier order, short names.
+    // Tier order, short names; the app's list, not plan_guide.
     expect(screen.texts()).toMatch(/Free \| Premium \+/);
-    expect(screen.texts()).toContain('Profile Registration');
-    expect(screen.texts()).toContain('Personal Relationship Manager');
-    // Rows: Profile Registration, Unlimited Contact view (shared),
-    // Personal Relationship Manager; columns Free, Premium +.
+    expect(screen.texts()).toContain('Horoscope Entry');
+    expect(screen.texts()).not.toMatch(/\| Profile Registration \|/);
+    // Columns Free, Premium +: four shared services, then seven paid ones.
     expect(marks(screen)).toEqual([
-      'included',
-      'not-included',
-      'included',
-      'included',
-      'not-included',
-      'included',
+      ...Array(8).fill('included'),
+      ...Array(7).fill(['not-included', 'included']).flat(),
     ]);
     const row = screen.root.find(
       n =>
+        n.type === 'View' &&
         n.props.accessible &&
         String(n.props.accessibilityLabel).startsWith('Personal'),
     );
@@ -742,11 +876,23 @@ describe('MembershipCompareScreen', () => {
     );
   });
 
+  test('a type outside the tiers shows a dash', async () => {
+    getMemberships.mockResolvedValue([
+      { id: 1, name: 'Free Membership', plan_guide: '' },
+      { id: 5, name: 'Festive Offer', plan_guide: '' },
+    ]);
+    const screen = await render(<MembershipCompareScreen />);
+    const dashes = screen.root.findAll(
+      n => n.type === 'View' && n.props.testID === 'unknown',
+    );
+    expect(dashes).toHaveLength(11);
+  });
+
   test('the headings stay at the top while the rows scroll', async () => {
     const screen = await render(<MembershipCompareScreen />);
-    expect(screen.root.findByType(ScrollView).props.stickyHeaderIndices).toEqual([
-      1,
-    ]);
+    expect(
+      screen.root.findByType(ScrollView).props.stickyHeaderIndices,
+    ).toEqual([2]);
   });
 
   test('shown again or pulled, it rereads the types', async () => {
@@ -761,7 +907,7 @@ describe('MembershipCompareScreen', () => {
     expect(getMemberships).toHaveBeenCalledTimes(3);
   });
 
-  test('a failed load shows Retry; no services say so', async () => {
+  test('a failed load shows Retry, then the tables', async () => {
     getMemberships.mockRejectedValueOnce({ message: 'offline' });
     const screen = await render(<MembershipCompareScreen />);
     expect(screen.texts()).toContain('offline');
@@ -770,9 +916,19 @@ describe('MembershipCompareScreen', () => {
       { id: 1, name: 'Free', plan_guide: '' },
     ]);
     await screen.press('Retry');
+    expect(glanceLabels(screen)).toEqual(['Free: 100 days, 0 contacts, Free']);
+    expect(screen.texts()).toContain("What's included");
+    expect(marks(screen)).toEqual([
+      ...Array(4).fill('included'),
+      ...Array(7).fill('not-included'),
+    ]);
+  });
+
+  test('no types say so', async () => {
+    getMemberships.mockResolvedValue([]);
+    const screen = await render(<MembershipCompareScreen />);
     expect(screen.texts()).toContain(
       'No membership plans are currently available.',
     );
-    expect(marks(screen)).toEqual([]);
   });
 });

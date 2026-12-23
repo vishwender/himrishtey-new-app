@@ -1,0 +1,52 @@
+# Account: My Profile, the Edit Profile hub and one form (not saved),
+# Settings and About, then Log out back to Welcome.
+appId: com.app.himrishtey
+name: Account, Settings and log out
+---
+- runFlow: subflows/login.yaml
+- tapOn:
+    id: "tab-account"
+- extendedWaitUntil:
+    visible: "View My Profile"
+    timeout: 20000
+- tapOn: "View My Profile"
+- extendedWaitUntil:
+    visible: "Profile Highlights"
+    timeout: 20000
+- tapOn:
+    text: "Go back"
+    index: 0
+- tapOn: "Update your matrimonial profile"
+- extendedWaitUntil:
+    visible: "Name and contact information"
+    timeout: 20000
+- tapOn: "Name and contact information"
+- extendedWaitUntil:
+    visible: "Save Changes"
+    timeout: 20000
+- tapOn: "Go back"
+- tapOn: "Go back"
+# The Settings row, by its subtitle ("Settings" is also its section's title).
+- scrollUntilVisible:
+    element: "Verification, password, visibility, reminders and more"
+- tapOn: "Verification, password, visibility, reminders and more"
+- extendedWaitUntil:
+    visible: "Change Password"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "About .*"
+- tapOn: "About .*"
+- extendedWaitUntil:
+    visible: "Terms & Conditions"
+    timeout: 10000
+- tapOn: "Go back"
+- tapOn: "Go back"
+- scrollUntilVisible:
+    element: "Log out"
+- tapOn: "Log out"
+# The alert's Log out (Android's positive button; its title says Log out too).
+- tapOn:
+    id: "android:id/button1"
+- extendedWaitUntil:
+    visible: "Sign up"
+    timeout: 20000

@@ -1,0 +1,27 @@
+# Signed out: Welcome, Login (both sign-in methods), Need help?, sign-up's
+# first step. Nothing is submitted.
+appId: com.app.himrishtey
+name: Welcome and signed-out screens
+---
+- runFlow: subflows/launch-signed-out.yaml
+- assertVisible: "Log in"
+- tapOn: "Log in"
+- assertVisible: "Welcome back"
+- assertVisible: "Enter email, mobile or profile ID"
+- tapOn: "OTP"
+- assertVisible: "Send OTP"
+- tapOn: "Password"
+- assertVisible: "Enter your password"
+- tapOn: "Need help?"
+- extendedWaitUntil:
+    visible: "Contact us"
+    timeout: 10000
+- tapOn: "Go back"
+- assertVisible: "Welcome back"
+- tapOn: "Go back"
+- tapOn: "Sign up"
+- extendedWaitUntil:
+    visible: "Create your account"
+    timeout: 10000
+- back
+- assertVisible: "Sign up"

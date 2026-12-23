@@ -1,0 +1,11 @@
+# Starts the app with no saved session (clearState wipes the stored token) and
+# without the notification permission, so Android's prompt never appears.
+appId: com.app.himrishtey
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: deny
+- extendedWaitUntil:
+    visible: "Sign up"
+    timeout: 20000

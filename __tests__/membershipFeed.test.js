@@ -1,6 +1,9 @@
 import {
   callbackWaitMessage,
+  COMPARE_SERVICES,
   compareRows,
+  durationLabel,
+  glanceGroups,
   currentMembership,
   membershipDate,
   membershipName,
@@ -125,6 +128,9 @@ test('a plan card shows price, discount and details', () => {
     price: '₹2,000',
     discount: '20% OFF',
     regularPrice: 'Regular price: ₹2,500',
+    // No breakdown from the API: Buy pays the plan price.
+    charges: [],
+    total: null,
     rows: [
       ['Duration', '90 days'],
       ['Contact views', '30'],
@@ -140,6 +146,59 @@ test('a plan card shows price, discount and details', () => {
   expect(plain.discount).toBe('');
   expect(plain.regularPrice).toBe('');
   expect(plain.rows.map(([, value]) => value)).toEqual(['—', '—', '—']);
+});
+
+test('a plan with GST and a platform fee shows them and pays the total', () => {
+  const view = planView({
+    id: 9,
+    plan_name: 'Gold',
+    final_cost: '2015',
+    price: {
+      plan_in_paise: 201500,
+      gst_in_paise: 36270,
+      platform_fee_in_paise: 4030,
+      total_in_paise: 241800,
+    },
+  });
+  expect(view.price).toBe('₹2,015');
+  expect(view.charges).toEqual([
+    ['Plan price', '₹2,015'],
+    ['GST (18%)', '₹362.70'],
+    ['Platform fee (2%)', '₹40.30'],
+  ]);
+  expect(view.total).toBe('₹2,418');
+  expect(view.amountInPaise).toBe(241800);
+});
+
+test('a breakdown without charges, or a broken one, changes nothing', () => {
+  const none = planView({
+    id: 1,
+    final_cost: 1500,
+    price: {
+      plan_in_paise: 150000,
+      gst_in_paise: 0,
+      platform_fee_in_paise: 0,
+      total_in_paise: 150000,
+    },
+  });
+  expect(none.charges).toEqual([]);
+  expect(none.total).toBeNull();
+  expect(none.amountInPaise).toBe(150000);
+  const broken = planView({
+    id: 2,
+    final_cost: 1500,
+    price: { gst_in_paise: 'x' },
+  });
+  expect(broken.total).toBeNull();
+  expect(broken.amountInPaise).toBe(150000);
+  // Free: nothing to pay, so it cannot be bought.
+  expect(
+    planView({
+      id: 3,
+      final_cost: '',
+      price: { plan_in_paise: 0, total_in_paise: 0 },
+    }).amountInPaise,
+  ).toBeNull();
 });
 
 test('services are split on underscores only, tidied and deduplicated', () => {
@@ -231,31 +290,12 @@ test('a + in the name ranks like Plus', () => {
 });
 
 describe('compareRows', () => {
-  // As stored locally: by id, with stray spaces, a full stop and repeats.
+  // As stored locally: by id, with the admin's differing service text.
   const types = [
-    {
-      id: 1,
-      name: 'Normal Membership',
-      plan_guide:
-        ' Unlimited Contact view _Priority Customer Support_Unlimited Chat masseges',
-    },
-    {
-      id: 2,
-      name: 'Premium Membership',
-      plan_guide:
-        'Unlimited Contact view_Send Unlimited Messages & Interests._Personal Relationship Manager',
-    },
-    {
-      id: 3,
-      name: 'Free Membership',
-      plan_guide: 'Profile Registration_Upload Your Photographs',
-    },
-    {
-      id: 4,
-      name: 'Premium Plus',
-      plan_guide:
-        'Unlimited  Contact view_Send Unlimited Messages & Interests_Handpicked Matches_Handpicked Matches',
-    },
+    { id: 1, name: 'Normal Membership', plan_guide: 'Unlimited Chat masseges' },
+    { id: 2, name: 'Premium Membership', plan_guide: '' },
+    { id: 3, name: 'Free Membership', plan_guide: 'Profile Registration' },
+    { id: 4, name: 'Premium Plus', plan_guide: null },
   ];
 
   test('one column per type in tier order, with short names', () => {
@@ -267,26 +307,182 @@ describe('compareRows', () => {
     ]);
   });
 
-  test('one row per service, ticked where a type lists it', () => {
+  test("the app's fixed services, ticked by tier, not plan_guide", () => {
     const rows = compareRows(types).rows.map(row => [row.label, row.included]);
+    const all = [true, true, true, true];
+    const paid = [false, true, true, true];
+    const premium = [false, false, true, true];
     expect(rows).toEqual([
-      ['Profile Registration', [true, false, false, false]],
-      ['Upload Your Photographs', [true, false, false, false]],
-      // Case, spaces and a final full stop do not make a new row.
-      ['Unlimited Contact view', [false, true, true, true]],
-      ['Priority Customer Support', [false, true, false, false]],
-      // Different wording is a different row.
-      ['Unlimited Chat masseges', [false, true, false, false]],
-      ['Send Unlimited Messages & Interests', [false, false, true, true]],
-      ['Personal Relationship Manager', [false, false, true, false]],
-      ['Handpicked Matches', [false, false, false, true]],
+      ['Profile Registration & Display', all],
+      ['Upload Your Photographs', all],
+      ['Horoscope Entry', all],
+      ['Unlimited Profile View & Search', all],
+      ['Contact Views (as per plan)', paid],
+      ['Send Unlimited Interests', paid],
+      ['Profile Upgradation, Registration & Management', paid],
+      ['Priority Customer Support', paid],
+      ['Handpicked Matches According to Your Preference', premium],
+      ['Free 5 Kundli Milan By a Qualified Astrologer', premium],
+      ['Personal Relationship Manager', premium],
+    ]);
+    expect(COMPARE_SERVICES).toHaveLength(rows.length);
+  });
+
+  test('a type that is none of the tiers is not known; no types, no rows', () => {
+    const { rows } = compareRows([
+      { id: 3, name: 'Free Membership' },
+      { id: 9, name: 'Festive Offer' },
+    ]);
+    expect(rows[0].included).toEqual([true, null]);
+    expect(compareRows(null)).toEqual({ columns: [], rows: [] });
+  });
+});
+
+describe('durationLabel', () => {
+  test('years, months, rounded months over a year, else days', () => {
+    expect(durationLabel(365)).toBe('1 year');
+    expect(durationLabel(730)).toBe('2 years');
+    expect(durationLabel(150)).toBe('5 months');
+    expect(durationLabel(30)).toBe('1 month');
+    expect(durationLabel(430)).toBe('14 months');
+    expect(durationLabel(100)).toBe('100 days');
+    expect(durationLabel('1')).toBe('1 day');
+  });
+
+  test('missing or unusable lengths are a dash', () => {
+    [null, undefined, '', 0, -5, 2.5, 'soon'].forEach(value =>
+      expect(durationLabel(value)).toBe('—'),
+    );
+  });
+});
+
+describe('glanceGroups', () => {
+  // As stored locally.
+  const columns = [
+    { id: 3, name: 'Free Membership', shortName: 'Free' },
+    { id: 1, name: 'Normal Membership', shortName: 'Normal' },
+    { id: 4, name: 'Premium + Membership', shortName: 'Premium +' },
+  ];
+  const plans = [
+    [
+      {
+        id: 9,
+        plan_name: 'Free',
+        duration_days: 100,
+        view_contact: 0,
+        final_cost: '',
+      },
+    ],
+    [
+      {
+        id: 2,
+        plan_name: 'Gold',
+        duration_days: 365,
+        view_contact: 40,
+        final_cost: '2015',
+      },
+      {
+        id: 1,
+        plan_name: 'SILVER',
+        duration_days: 150,
+        view_contact: 20,
+        final_cost: 1500,
+      },
+    ],
+    [
+      {
+        id: 6,
+        plan_name: 'Premium+',
+        duration_days: 430,
+        view_contact: 80,
+        final_cost: '5100.00',
+      },
+    ],
+  ];
+
+  test('each type its plans, shortest first, in everyday words', () => {
+    expect(glanceGroups(columns, plans)).toEqual([
+      {
+        id: 3,
+        name: 'Free',
+        status: 'ready',
+        rows: [
+          {
+            key: '9',
+            name: 'Free',
+            duration: '100 days',
+            contacts: '0',
+            price: 'Free',
+          },
+        ],
+      },
+      {
+        id: 1,
+        name: 'Normal',
+        status: 'ready',
+        rows: [
+          // All-capitals names read as names.
+          {
+            key: '1',
+            name: 'Silver',
+            duration: '5 months',
+            contacts: '20',
+            price: '₹1,500',
+          },
+          {
+            key: '2',
+            name: 'Gold',
+            duration: '1 year',
+            contacts: '40',
+            price: '₹2,015',
+          },
+        ],
+      },
+      {
+        id: 4,
+        name: 'Premium +',
+        status: 'ready',
+        rows: [
+          {
+            key: '6',
+            name: 'Premium +',
+            duration: '14 months',
+            contacts: '80',
+            price: '₹5,100',
+          },
+        ],
+      },
     ]);
   });
 
-  test('no types or no services give no rows', () => {
-    expect(compareRows(null)).toEqual({ columns: [], rows: [] });
-    expect(compareRows([{ id: 1, name: 'Free', plan_guide: null }]).rows).toEqual(
-      [],
+  test('loading, failed and empty types; missing values', () => {
+    const groups = glanceGroups(
+      columns,
+      [
+        null,
+        null,
+        [
+          {
+            id: 7,
+            plan_name: 'GOLD+',
+            duration_days: null,
+            view_contact: null,
+            final_cost: null,
+          },
+        ],
+      ],
+      [false, true, false],
     );
+    expect(groups.map(group => group.status)).toEqual([
+      'loading',
+      'failed',
+      'ready',
+    ]);
+    // A paid type without a price is not "Free".
+    expect(groups[2].rows).toEqual([
+      { key: '7', name: 'Gold+', duration: '—', contacts: '—', price: '—' },
+    ]);
+    expect(glanceGroups(columns.slice(0, 1), [[]])[0].status).toBe('empty');
+    expect(glanceGroups(null, null)).toEqual([]);
   });
 });

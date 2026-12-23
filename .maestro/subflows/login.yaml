@@ -1,0 +1,20 @@
+# Signs in with a password from MAESTRO_LOGIN and MAESTRO_PASSWORD (shell
+# environment variables; never written in these files). Use a test account:
+# the flows only read, but signing in registers this phone for pushes.
+appId: com.app.himrishtey
+---
+- runFlow: launch-signed-out.yaml
+- tapOn: "Log in"
+- assertVisible: "Welcome back"
+- tapOn: "Enter email, mobile or profile ID"
+- inputText: ${MAESTRO_LOGIN}
+# The keyboard covers the password field on shorter screens.
+- hideKeyboard
+- tapOn: "Enter your password"
+- inputText: ${MAESTRO_PASSWORD}
+- hideKeyboard
+- tapOn: "Log in"
+- extendedWaitUntil:
+    visible:
+      id: "tab-discover"
+    timeout: 20000

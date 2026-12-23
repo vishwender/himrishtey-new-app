@@ -1,0 +1,29 @@
+# Activities: the tiles, the Shortlisted list and Interests Received.
+# Never taps Accept, Reject, Cancel interest or Remove.
+appId: com.app.himrishtey
+name: Activities
+---
+- runFlow: subflows/login.yaml
+- tapOn:
+    id: "tab-activities"
+- extendedWaitUntil:
+    visible: "Profile Views.*"
+    timeout: 20000
+- assertVisible: "Interests Received.*"
+- scrollUntilVisible:
+    element: "Shortlisted.*"
+- tapOn: "Shortlisted.*"
+- extendedWaitUntil:
+    visible: "Go back"
+    timeout: 10000
+- tapOn: "Go back"
+- scrollUntilVisible:
+    element: "Interests Received.*"
+    direction: UP
+- tapOn: "Interests Received.*"
+- extendedWaitUntil:
+    visible: "Pending.*"
+    timeout: 20000
+- tapOn: "Accepted.*"
+- tapOn: "Rejected.*"
+- tapOn: "Go back"

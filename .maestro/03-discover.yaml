@@ -1,0 +1,25 @@
+# Discover: the four category tabs, then a member's profile and back.
+# Never taps Send Interest or Shortlist (they reach real members).
+appId: com.app.himrishtey
+name: Discover and a member profile
+---
+- runFlow: subflows/login.yaml
+- assertVisible: "Matches for You"
+- tapOn: "Recent"
+- assertVisible: "Recently Joined"
+- tapOn: "Verified"
+- assertVisible: "Verified Profiles"
+- tapOn: "Near Me"
+- assertVisible: "Near You"
+- tapOn: "Matches"
+- extendedWaitUntil:
+    visible: "View profile of .*"
+    timeout: 20000
+- tapOn: "View profile of .*"
+- extendedWaitUntil:
+    visible: "Profile Highlights"
+    timeout: 20000
+- tapOn:
+    text: "Go back"
+    index: 0
+- assertVisible: "Matches for You"

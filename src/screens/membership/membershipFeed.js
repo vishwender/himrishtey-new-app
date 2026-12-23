@@ -113,8 +113,26 @@ export function purchaseView(purchase) {
   };
 }
 
+// A whole number of paise from the API, or null.
+function paiseValue(value) {
+  const number = Number(value);
+  return value !== null &&
+    value !== '' &&
+    Number.isSafeInteger(number) &&
+    number >= 0
+    ? number
+    : null;
+}
+
+const inRupees = paise => rupees(paise / 100);
+
 // One plan card: price, discount ('20% OFF' and the regular price, only
-// when discounted) and the detail rows.
+// when discounted) and the detail rows. `price` is the breakdown the API
+// sends (memberships/{id}/plans: plan_in_paise, gst_in_paise,
+// platform_fee_in_paise, total_in_paise): when it adds GST or the platform
+// fee, `charges` lists the plan price and each charge and `total` the
+// amount payable, which Buy pays (amountInPaise). Without a breakdown (an
+// API not yet updated) Buy pays the plan price and there are no charges.
 export function planView(plan) {
   const discount = Number(plan?.discount_percentage);
   const discounted = Number.isFinite(discount) && discount > 0;
@@ -122,16 +140,32 @@ export function planView(plan) {
     Number.isFinite(Number(value)) && value !== null && value !== ''
       ? String(value)
       : '—';
-  const paise = Math.round(Number(plan?.final_cost) * 100);
+  const planPaise = Math.round(Number(plan?.final_cost) * 100);
+  const breakdown = plan?.price;
+  const base = paiseValue(breakdown?.plan_in_paise);
+  const gst = paiseValue(breakdown?.gst_in_paise) ?? 0;
+  const fee = paiseValue(breakdown?.platform_fee_in_paise) ?? 0;
+  const total = paiseValue(breakdown?.total_in_paise);
+  const charged = base !== null && total !== null && gst + fee > 0;
+  const payable = total !== null ? total : planPaise;
+  const charges = charged
+    ? [
+        ['Plan price', inRupees(base)],
+        ...(gst ? [['GST (18%)', inRupees(gst)]] : []),
+        ...(fee ? [['Platform fee (2%)', inRupees(fee)]] : []),
+      ]
+    : [];
   return {
     key: String(plan?.id),
     id: plan?.id,
     // What Buy pays, or null when it cannot be bought (free, or no price).
-    amountInPaise: paise >= 100 ? paise : null,
+    amountInPaise: payable >= 100 ? payable : null,
     name: membershipName(plan?.plan_name) || 'Membership plan',
     price: rupees(plan?.final_cost),
     discount: discounted ? `${discount}% OFF` : '',
     regularPrice: discounted ? `Regular price: ${rupees(plan?.plan_cost)}` : '',
+    charges,
+    total: charged ? inRupees(total) : null,
     rows: [
       [
         'Duration',
@@ -245,12 +279,34 @@ export function shortMembershipName(name) {
   return text.replace(/\s*membership$/i, '') || text;
 }
 
+// Compare Plans' "What's included" rows, fixed in the app by the user's
+// choice (2026-12-23) rather than read from each type's `plan_guide`, whose
+// wording differs between types. `tiers` are membershipTier values: 0 Free,
+// 1 Normal, 2 Premium, 3 Premium +.
+export const COMPARE_SERVICES = [
+  { label: 'Profile Registration & Display', tiers: [0, 1, 2, 3] },
+  { label: 'Upload Your Photographs', tiers: [0, 1, 2, 3] },
+  { label: 'Horoscope Entry', tiers: [0, 1, 2, 3] },
+  { label: 'Unlimited Profile View & Search', tiers: [0, 1, 2, 3] },
+  { label: 'Contact Views (as per plan)', tiers: [1, 2, 3] },
+  { label: 'Send Unlimited Interests', tiers: [1, 2, 3] },
+  {
+    label: 'Profile Upgradation, Registration & Management',
+    tiers: [1, 2, 3],
+  },
+  { label: 'Priority Customer Support', tiers: [1, 2, 3] },
+  {
+    label: 'Handpicked Matches According to Your Preference',
+    tiers: [2, 3],
+  },
+  { label: 'Free 5 Kundli Milan By a Qualified Astrologer', tiers: [2, 3] },
+  { label: 'Personal Relationship Manager', tiers: [2, 3] },
+];
+
 // Compare Plans' table: one column per membership type (in tier order) and
-// one row per service any type lists in its `plan_guide` (split by
-// planServices), in the order the services first appear. Services worded
-// the same apart from case, spaces and a final full stop share a row; the
-// first wording is shown. `included[i]` says whether column i lists it: a
-// cross only means that type's text does not mention the service.
+// one row per COMPARE_SERVICES entry. `included[i]` is true or false by
+// column i's tier, or null for a type whose name is none of the four tiers
+// (the table cannot say, so it shows a dash).
 export function compareRows(types) {
   const list = sortMembershipTypes(types);
   const columns = list.map(type => ({
@@ -258,22 +314,111 @@ export function compareRows(types) {
     name: membershipName(type?.name),
     shortName: shortMembershipName(type?.name),
   }));
-  const rows = [];
-  const byKey = new Map();
-  list.forEach((type, column) => {
-    planServices(type?.plan_guide).forEach(service => {
-      const label = service.replace(/\s+/g, ' ');
-      const key = label.toLowerCase();
-      let row = byKey.get(key);
-      if (!row) {
-        row = { key, label, included: list.map(() => false) };
-        byKey.set(key, row);
-        rows.push(row);
-      }
-      row.included[column] = true;
-    });
-  });
+  const tiers = list.map(type => membershipTier(type?.name));
+  const rows = list.length
+    ? COMPARE_SERVICES.map(service => ({
+        key: service.label.toLowerCase(),
+        label: service.label,
+        included: tiers.map(tier =>
+          tier > 3 ? null : service.tiers.includes(tier),
+        ),
+      }))
+    : [];
   return { columns, rows };
+}
+
+// A plan's length in everyday words, for Plans at a glance: whole years
+// of 365 days ('1 year', '2 years'), whole months of 30 ('5 months'), more
+// than a year rounded to months ('14 months' for 430), otherwise days
+// ('100 days'). '—' when missing or not a positive whole number.
+export function durationLabel(value) {
+  const days = Number(value);
+  if (
+    value === null ||
+    value === '' ||
+    !Number.isSafeInteger(days) ||
+    days <= 0
+  ) {
+    return '—';
+  }
+  const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+  if (days % 365 === 0) {
+    return plural(days / 365, 'year');
+  }
+  if (days % 30 === 0) {
+    return plural(days / 30, 'month');
+  }
+  if (days > 365) {
+    return plural(Math.round(days / 30), 'month');
+  }
+  return plural(days, 'day');
+}
+
+// A plan name as shown in the table: an all-capitals word reads as a name
+// ('SILVER' → 'Silver', 'GOLD+' → 'Gold+'), other words stay as stored, and
+// a trailing 'Membership' is dropped ('Premium+' → 'Premium +').
+function glanceName(name) {
+  const text = shortMembershipName(name).replace(
+    /\b[A-Z]{2,}\b/g,
+    word => word.charAt(0) + word.slice(1).toLowerCase(),
+  );
+  return text || 'Plan';
+}
+
+// A plan's price for the table: '₹1,500', 'Free' for no charge (0, or no
+// price on a Free type), '—' for a missing price on a paid type.
+function glancePrice(plan, freeType) {
+  const cost = plan?.final_cost;
+  const missing =
+    cost === null || cost === undefined || String(cost).trim() === '';
+  const amount = Number(cost);
+  if ((missing && freeType) || (!missing && amount === 0)) {
+    return 'Free';
+  }
+  return missing || !Number.isFinite(amount) ? '—' : rupees(amount);
+}
+
+// Plans at a glance: for each Compare Plans column (compareRows' columns,
+// in tier order) its plans as rows, shortest first, each with its name,
+// duration, contact views and price. plansByColumn[i] is column i's plans
+// from memberships/{id}/plans, or null while they load; `status` is
+// 'loading', 'failed' (pass failed[i] true), 'empty' or 'ready'.
+export function glanceGroups(columns, plansByColumn, failed = []) {
+  return (Array.isArray(columns) ? columns : []).map((column, i) => {
+    const plans = plansByColumn?.[i];
+    let status = 'ready';
+    if (failed[i] && !Array.isArray(plans)) {
+      status = 'failed';
+    } else if (!Array.isArray(plans)) {
+      status = 'loading';
+    } else if (plans.length === 0) {
+      status = 'empty';
+    }
+    const freeType = membershipTier(column?.name) === 0;
+    const rows = (Array.isArray(plans) ? plans : [])
+      .map((plan, index) => ({ plan, index }))
+      .sort(
+        (a, b) =>
+          (Number(a.plan?.duration_days) || 0) -
+            (Number(b.plan?.duration_days) || 0) || a.index - b.index,
+      )
+      .map(({ plan, index }) => {
+        const contacts = Number(plan?.view_contact);
+        return {
+          key: String(plan?.id ?? index),
+          name: glanceName(plan?.plan_name),
+          duration: durationLabel(plan?.duration_days),
+          contacts:
+            plan?.view_contact === null ||
+            plan?.view_contact === '' ||
+            !Number.isFinite(contacts)
+              ? '—'
+              : String(contacts),
+          price: glancePrice(plan, freeType),
+        };
+      });
+    return { id: column?.id, name: column?.shortName, status, rows };
+  });
 }
 
 // A plan's name inside a sentence, always followed by "membership" once:

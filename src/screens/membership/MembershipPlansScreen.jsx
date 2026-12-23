@@ -102,8 +102,11 @@ function BulletList({ title, items }) {
 // and its terms (split into sentences by termsPoints) as bullets. With none
 // selected, a hint says to choose one.
 //
-// Buy starts a purchase at the price shown (409 when it has changed: the
-// plans reload), opens Razorpay's screen, then has the API confirm the
+// Each plan card shows, when the API adds GST and the platform fee (as the
+// website does for this brand), the plan price, each charge and the total
+// payable (planView's `charges` and `total`). Buy first asks to confirm the
+// amount (confirmBuy), then starts a purchase at the total shown (409 when
+// it has changed: the plans reload), opens Razorpay's screen, then has the API confirm the
 // payment and start the membership. The purchase is checked once before the
 // screen opens, so one already paid (e.g. the app closed too soon) is not
 // paid again. Purchases left pending are checked when this screen opens.
@@ -317,6 +320,29 @@ export default function MembershipPlansScreen() {
   useEffect(() => {
     checkPendingRef.current();
   }, [memberId]);
+
+  // Buy asks first, with the amount to pay (and its breakdown when there
+  // are charges), then pays it.
+  const confirmBuy = view => {
+    if (buyLock.current) {
+      return;
+    }
+    if (!view.amountInPaise) {
+      Alert.alert('Buy membership', 'This plan cannot be bought in the app.');
+      return;
+    }
+    const payable = view.total || view.price;
+    const lines = view.total
+      ? [
+          ...view.charges.map(([label, value]) => `${label}: ${value}`),
+          `Total payable: ${view.total}`,
+        ]
+      : [`Price: ${payable}`];
+    Alert.alert('Confirm payment', `${view.name}\n\n${lines.join('\n')}`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: `Pay ${payable}`, onPress: () => buy(view) },
+    ]);
+  };
 
   const buy = async view => {
     if (buyLock.current) {
@@ -574,6 +600,20 @@ export default function MembershipPlansScreen() {
                   {view.regularPrice ? (
                     <Text style={styles.caption}>{view.regularPrice}</Text>
                   ) : null}
+                  {view.total ? (
+                    <View style={styles.charges}>
+                      {view.charges.map(([label, value]) => (
+                        <View key={label} style={styles.detailRow}>
+                          <Text style={styles.muted}>{label}</Text>
+                          <Text style={styles.value}>{value}</Text>
+                        </View>
+                      ))}
+                      <View style={[styles.detailRow, styles.totalRow]}>
+                        <Text style={styles.totalLabel}>Total payable</Text>
+                        <Text style={styles.totalValue}>{view.total}</Text>
+                      </View>
+                    </View>
+                  ) : null}
                   <View style={styles.divider} />
                   {view.rows.map(([label, value]) => (
                     <View key={label} style={styles.detailRow}>
@@ -585,7 +625,7 @@ export default function MembershipPlansScreen() {
                     title={`Buy ${view.name}`}
                     icon={ShoppingBag}
                     size="small"
-                    onPress={() => buy(view)}
+                    onPress={() => confirmBuy(view)}
                     loading={buying === view.key}
                     disabled={buying !== null}
                     style={styles.buy}
@@ -761,6 +801,21 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: spacing.sm,
   },
+  // The price breakdown: a soft box below the price.
+  charges: {
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceSoft,
+  },
+  totalRow: {
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  totalLabel: { ...typography.label, color: colors.heading },
+  totalValue: { ...typography.label, color: colors.primary },
   buy: { marginTop: spacing.sm },
   compare: { marginTop: spacing.lg },
   help: { gap: spacing.xs, padding: spacing.lg },

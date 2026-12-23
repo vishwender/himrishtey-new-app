@@ -1,0 +1,12 @@
+# Maestro runs the flows in this folder (not subflows/) in this order.
+flows:
+  - "*"
+executionOrder:
+  continueOnFailure: false
+  flowsOrder:
+    - 01-welcome
+    - 02-login
+    - 03-discover
+    - 04-search
+    - 05-activities
+    - 06-account

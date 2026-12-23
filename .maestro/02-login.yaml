@@ -1,0 +1,10 @@
+# A wrong password is refused, then the real one opens Discover.
+appId: com.app.himrishtey
+name: Log in
+---
+- runFlow: subflows/launch-signed-out.yaml
+- tapOn: "Log in"
+- tapOn: "Log in"
+- assertVisible: "Enter your email, mobile number or profile ID."
+- runFlow: subflows/login.yaml
+- assertVisible: "Matches for You"

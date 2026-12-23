@@ -1,0 +1,31 @@
+# Search: a Quick search for ages 18 and up shows results; the other modes open.
+appId: com.app.himrishtey
+name: Search
+---
+- runFlow: subflows/login.yaml
+- tapOn:
+    id: "tab-search"
+- extendedWaitUntil:
+    visible: "Basic Details"
+    timeout: 20000
+- tapOn: "Advanced"
+# Height is in Basic Details only in Advanced (its other cards are below).
+- assertVisible: "Height"
+- tapOn: "Profile ID"
+- assertVisible: "Search by Profile ID"
+- assertVisible: "Find profile"
+- tapOn: "Quick"
+# The API needs at least one filter: age from 18 (the first "Any" is Age
+# from; its list opens as a bottom sheet).
+- tapOn:
+    text: "Any"
+    index: 0
+- tapOn: "18"
+- assertVisible: "18"
+# The button, not the header's "Search Profiles" (text matching ignores case).
+- tapOn:
+    text: "Search profiles"
+    below: "Marital status"
+- extendedWaitUntil:
+    visible: "Search Results"
+    timeout: 20000
