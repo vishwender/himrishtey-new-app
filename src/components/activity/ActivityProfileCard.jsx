@@ -11,6 +11,7 @@ import {
   memberLocation,
 } from '../../screens/home/discoverFeed';
 import {
+  ICON_STROKE,
   colors,
   iconColor,
   iconTone,
@@ -97,17 +98,18 @@ export default function ActivityProfileCard({
             </View>
           ) : null}
           <View style={styles.detail}>
-            <MapPin size={16} color={iconColor(MapPin)} />
+            <MapPin
+              size={16}
+              color={iconColor(MapPin)}
+              strokeWidth={ICON_STROKE.small}
+            />
             <Text style={styles.detailText} numberOfLines={2}>
               {location || 'Location not specified'}
             </Text>
           </View>
           {description ? (
             <View
-              style={[
-                styles.activity,
-                tone && { backgroundColor: tone.soft },
-              ]}
+              style={[styles.activity, tone && { backgroundColor: tone.soft }]}
             >
               {Icon ? (
                 <View
@@ -117,6 +119,7 @@ export default function ActivityProfileCard({
                 >
                   <Icon
                     size={14}
+                    strokeWidth={ICON_STROKE.small}
                     color={tone.color}
                     fill={iconFilled ? tone.color : 'none'}
                   />

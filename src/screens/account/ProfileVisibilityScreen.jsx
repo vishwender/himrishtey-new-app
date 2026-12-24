@@ -10,6 +10,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Circle, CircleCheck, Eye, EyeOff, Info } from 'lucide-react-native';
 
+import DuotoneIcon from '../../components/DuotoneIcon';
 import { getProfileVisibility, setProfileHidden } from '../../api/accountApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
@@ -19,7 +20,7 @@ import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
 import { queryKeys } from '../../query/keys';
 import {
   colors,
-  iconColor,
+  iconTone,
   radius,
   shadows,
   spacing,
@@ -189,8 +190,13 @@ export default function ProfileVisibilityScreen() {
                 pressed && !selected && styles.optionPressed,
               ]}
             >
-              <View style={styles.optionIcon}>
-                <Icon size={22} color={iconColor(Icon)} />
+              <View
+                style={[
+                  styles.optionIcon,
+                  { backgroundColor: iconTone(Icon).soft },
+                ]}
+              >
+                <DuotoneIcon icon={Icon} size={22} />
               </View>
               <View style={styles.fill}>
                 <Text style={styles.optionTitle}>{option.title}</Text>
@@ -216,7 +222,7 @@ export default function ProfileVisibilityScreen() {
 
       <View style={styles.note}>
         <View style={styles.noteHead}>
-          <Info size={18} color={iconColor(Info)} />
+          <DuotoneIcon icon={Info} size={18} />
           <Text style={styles.noteTitle}>Good to know</Text>
         </View>
         <Text style={styles.body}>
@@ -290,7 +296,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primarySoft,
   },
   optionTitle: { ...typography.label, color: colors.heading },
   saving: { marginTop: spacing.md },

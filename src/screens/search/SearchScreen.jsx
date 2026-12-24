@@ -47,6 +47,7 @@ import { useAuth } from '../../context/AuthContext';
 import { queryKeys } from '../../query/keys';
 import useRegistrationOptions from '../../query/useRegistrationOptions';
 import useMemberActions from '../../hooks/useMemberActions';
+import useHideOnScroll from '../../hooks/useHideOnScroll';
 import usePlaces from '../../hooks/usePlaces';
 import useReduceMotion from '../../hooks/useReduceMotion';
 import {
@@ -84,6 +85,9 @@ const MODE_ICONS = {
 };
 const MODE_HIT_SLOP = { top: 4, bottom: 4 };
 const AGES = withNoFilter(ageOptions());
+
+// The title line and mode switches, until measured (styles.top and modes).
+const BAR_HEIGHT = spacing.md * 3 + typography.body.lineHeight + 36;
 
 // Search tab: Quick, Advanced and Profile ID modes. Quick and Advanced show
 // their filters (lists from options/registration, "Any" = not sent) with
@@ -158,6 +162,14 @@ export default function SearchScreen() {
         : null,
     [pages],
   );
+  // Once a search has its results, the mode switches slide away while scrolling
+  // down and return on scrolling up; until then they stay. They lie over the
+  // list, whose content leaves room for them at its top.
+  const reduceMotion = useReduceMotion();
+  const bar = useHideOnScroll(reduceMotion, {
+    initialHeight: BAR_HEIGHT,
+    enabled: mode !== 'profile' && Boolean(results),
+  });
   // The first page of a search is loading.
   const loading =
     Boolean(search) && resultsQuery.isPending && resultsQuery.isFetching;
@@ -488,7 +500,11 @@ export default function SearchScreen() {
                 onChange={v => set('city_living_in', v)}
               />
             </FilterSection>
-            <FilterSection title="Education & Career" order={3} icon={GraduationCap}>
+            <FilterSection
+              title="Education & Career"
+              order={3}
+              icon={GraduationCap}
+            >
               <AppSelect
                 label="Education"
                 value={filters.education}
@@ -562,24 +578,24 @@ export default function SearchScreen() {
   };
 
   // After a press of Search: first down to the topi, as far as the list goes,
-  // then to the results' heading. Both sit in the list's header, at the top
-  // of its content, so their y is their offset in the list.
-  const scrollTo = event => {
-    const y = event?.nativeEvent?.layout?.y ?? 0;
+  // then to the results' heading. Both sit in the list's header, which starts
+  // below the room left for the mode switches. Those still show above the
+  // topi, but hide for the results, which take their place.
+  const scrollTo = offset =>
     listRef.current?.scrollToOffset({
-      offset: Math.max(0, y - spacing.md),
+      offset: Math.max(0, offset - spacing.md),
       animated: true,
     });
-  };
   const scrollToLoader = event => {
     if (scrollPendingRef.current) {
-      scrollTo(event);
+      scrollTo(event?.nativeEvent?.layout?.y ?? 0);
     }
   };
   const scrollToResults = event => {
     if (scrollPendingRef.current) {
       scrollPendingRef.current = false;
-      scrollTo(event);
+      bar.hideForScroll();
+      scrollTo(bar.height + (event?.nativeEvent?.layout?.y ?? 0));
     }
   };
 
@@ -646,61 +662,72 @@ export default function SearchScreen() {
       edges={['left', 'right']}
       header={<AppHeader title="Search" />}
     >
-      <View style={styles.top}>
-        <Text style={styles.muted}>Find your perfect match</Text>
+      <View style={styles.body}>
+        <FlatList
+          ref={listRef}
+          data={members}
+          keyExtractor={(item, index) => memberKey(item) || String(index)}
+          renderItem={({ item }) => (
+            <MemberCard
+              member={item}
+              tabId="search"
+              busy={busyMember !== null}
+              state={stateFor(item)}
+              onViewProfile={() => openMember(item)}
+              onInterest={() => toggleInterest(item)}
+              onShortlist={() => toggleShortlist(item)}
+            />
+          )}
+          ListHeaderComponent={header}
+          ListEmptyComponent={
+            results && !loading ? (
+              <View style={styles.center}>
+                <Text style={styles.resultsTitle}>No matching profiles</Text>
+                <Text style={styles.muted}>
+                  Try changing your search filters.
+                </Text>
+              </View>
+            ) : null
+          }
+          ListFooterComponent={footer}
+          contentContainerStyle={[styles.list, { paddingTop: bar.height }]}
+          onScroll={bar.onScroll}
+          scrollEventThrottle={16}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          onEndReached={loadMore}
+          onEndReachedThreshold={0.35}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={refresh}
+              enabled={Boolean(search)}
+              colors={[colors.primary]}
+              progressViewOffset={bar.height}
+            />
+          }
+          showsVerticalScrollIndicator={false}
+        />
+        <Animated.View
+          testID="search-modes"
+          style={[styles.bar, { transform: [{ translateY: bar.translateY }] }]}
+          onLayout={bar.onLayout}
+        >
+          <View style={styles.top}>
+            <Text style={styles.muted}>Find your perfect match</Text>
+          </View>
+          <View style={styles.modes} accessibilityRole="tablist">
+            {MODES.map(item => (
+              <ModeTab
+                key={item.id}
+                item={item}
+                active={item.id === mode}
+                onPress={() => changeMode(item.id)}
+              />
+            ))}
+          </View>
+        </Animated.View>
       </View>
-      <View style={styles.modes} accessibilityRole="tablist">
-        {MODES.map(item => (
-          <ModeTab
-            key={item.id}
-            item={item}
-            active={item.id === mode}
-            onPress={() => changeMode(item.id)}
-          />
-        ))}
-      </View>
-      <FlatList
-        ref={listRef}
-        data={members}
-        keyExtractor={(item, index) => memberKey(item) || String(index)}
-        renderItem={({ item }) => (
-          <MemberCard
-            member={item}
-            tabId="search"
-            busy={busyMember !== null}
-            state={stateFor(item)}
-            onViewProfile={() => openMember(item)}
-            onInterest={() => toggleInterest(item)}
-            onShortlist={() => toggleShortlist(item)}
-          />
-        )}
-        ListHeaderComponent={header}
-        ListEmptyComponent={
-          results && !loading ? (
-            <View style={styles.center}>
-              <Text style={styles.resultsTitle}>No matching profiles</Text>
-              <Text style={styles.muted}>
-                Try changing your search filters.
-              </Text>
-            </View>
-          ) : null
-        }
-        ListFooterComponent={footer}
-        contentContainerStyle={styles.list}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        onEndReached={loadMore}
-        onEndReachedThreshold={0.35}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={refresh}
-            enabled={Boolean(search)}
-            colors={[colors.primary]}
-          />
-        }
-        showsVerticalScrollIndicator={false}
-      />
     </Screen>
   );
 }
@@ -810,6 +837,16 @@ function PlaceSelect({ label, parent, hasParent, list, value, onChange }) {
 // Layout only: the visual design is still to come.
 const styles = StyleSheet.create({
   screen: { padding: 0 },
+  // Cuts off the bar as it slides up; once away, screen readers skip it too.
+  body: { flex: 1, overflow: 'hidden' },
+  // Solid, as the list passes behind it.
+  bar: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: colors.background,
+  },
   top: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
   modes: {
     flexDirection: 'row',

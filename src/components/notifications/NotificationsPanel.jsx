@@ -24,13 +24,13 @@ import {
   X,
 } from 'lucide-react-native';
 
+import DuotoneIcon from '../DuotoneIcon';
 import { useNotifications } from '../../context/NotificationContext';
 import { pushRoute } from '../../services/pushNotifications';
 import { timeAgo } from '../../services/unreadNotifications';
 import {
   colors,
   ICON_ROLES,
-  iconColor,
   iconTone,
   radius,
   shadows,
@@ -211,7 +211,7 @@ export default function NotificationsPanel({ visible, onClose, top = 0 }) {
                         importantForAccessibility="no-hide-descendants"
                         accessibilityElementsHidden
                       >
-                        <Icon size={22} color={iconColor(Icon)} />
+                        <DuotoneIcon icon={Icon} size={22} />
                       </View>
                     ) : null}
                     <View style={styles.cardBody}>

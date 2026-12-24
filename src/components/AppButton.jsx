@@ -10,7 +10,7 @@ import {
 
 import useTapAnimation from './tapMotion';
 import useReduceMotion from '../hooks/useReduceMotion';
-import { colors, radius, spacing, typography } from '../theme';
+import { ICON_STROKE, colors, radius, spacing, typography } from '../theme';
 
 // variant: 'primary' (filled crimson), 'secondary' (crimson outline) or
 // 'glass' (see-through white with a white outline, for use over photos).
@@ -65,8 +65,7 @@ export default function AppButton({
   // The latest play(), for the one-off play on mount.
   const playRef = useRef(tap.play);
   playRef.current = tap.play;
-  const mountDelay =
-    iconAnimateOnMount === true ? 0 : iconAnimateOnMount;
+  const mountDelay = iconAnimateOnMount === true ? 0 : iconAnimateOnMount;
   useEffect(() => {
     if (typeof mountDelay !== 'number') {
       return undefined;
@@ -106,6 +105,7 @@ export default function AppButton({
             <Animated.View style={tap.style}>
               <Icon
                 size={small ? 16 : 18}
+                strokeWidth={ICON_STROKE.small}
                 color={tint}
                 fill={iconFilled ? tint : 'none'}
               />

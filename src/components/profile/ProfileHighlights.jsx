@@ -9,15 +9,9 @@ import {
   Users,
 } from 'lucide-react-native';
 
+import DuotoneIcon from '../DuotoneIcon';
 import { inRows } from '../../screens/profile/memberProfile';
-import {
-  colors,
-  iconColor,
-  iconTone,
-  radius,
-  spacing,
-  typography,
-} from '../../theme';
+import { colors, iconTone, radius, spacing, typography } from '../../theme';
 import SectionTitle from './SectionTitle';
 
 // Icons of the "at a glance" facts, by glanceFacts key.
@@ -89,7 +83,7 @@ function Fact({ fact }) {
       accessibilityLabel={`${fact.label}: ${fact.value}`}
     >
       <View style={[styles.factIcon, { backgroundColor: iconTone(Icon).soft }]}>
-        <Icon size={17} color={iconColor(Icon)} />
+        <DuotoneIcon icon={Icon} size={17} />
       </View>
       <View style={styles.factText}>
         <Text style={styles.factLabel}>{fact.label}</Text>

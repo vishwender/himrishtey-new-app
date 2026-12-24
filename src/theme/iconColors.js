@@ -106,6 +106,11 @@ export function iconColor(icon) {
   return iconTone(icon).color;
 }
 
+// Line thickness, on Lucide's 24-unit grid. `regular` is every icon's
+// default (LucideProvider in App.jsx); `small` keeps icons under 17 dp and
+// those beside button text clear; `selected` is the open bottom tab.
+export const ICON_STROKE = { regular: 1.75, small: 2, selected: 2.25 };
+
 // Roles that are not about what an icon means.
 export const ICON_ROLES = {
   // Empty-photo person icons.

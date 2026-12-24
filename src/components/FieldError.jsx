@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { CircleAlert } from 'lucide-react-native';
 
-import { colors, spacing, typography } from '../theme';
+import { ICON_STROKE, colors, spacing, typography } from '../theme';
 
 // The message under a field that has an error: an alert icon and red text,
 // announced by screen readers when it appears. Renders nothing unless
@@ -15,7 +15,12 @@ export default function FieldError({ message, style }) {
   }
   return (
     <View style={[styles.row, style]} accessibilityLiveRegion="polite">
-      <CircleAlert size={14} color={colors.error} style={styles.icon} />
+      <CircleAlert
+        size={14}
+        color={colors.error}
+        strokeWidth={ICON_STROKE.small}
+        style={styles.icon}
+      />
       <Text style={styles.text}>{message}</Text>
     </View>
   );

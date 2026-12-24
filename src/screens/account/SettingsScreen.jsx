@@ -25,6 +25,7 @@ import {
   Wallet,
 } from 'lucide-react-native';
 
+import DuotoneIcon from '../../components/DuotoneIcon';
 import Screen from '../../components/Screen';
 import AccountRow, {
   ROW_OPEN_DELAY,
@@ -38,7 +39,6 @@ import {
 } from '../../context/PushNotificationContext';
 import {
   colors,
-  iconColor,
   iconTone,
   radius,
   shadows,
@@ -204,7 +204,7 @@ function SwitchRow({ item, state, divided, onChange }) {
           style={[styles.iconBox, { backgroundColor: iconTone(Icon).soft }]}
         >
           <Animated.View style={tap.style}>
-            <Icon size={22} color={iconColor(Icon)} />
+            <DuotoneIcon icon={Icon} size={22} />
           </Animated.View>
         </View>
       ) : null}

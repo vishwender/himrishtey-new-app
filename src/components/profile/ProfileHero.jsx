@@ -14,6 +14,7 @@ import { memberPhotoUrl } from '../../config/images';
 import { isVerifiedMember } from '../../screens/home/discoverFeed';
 import { display } from '../../screens/profile/memberProfile';
 import {
+  ICON_STROKE,
   colors,
   ICON_ROLES,
   iconColor,
@@ -130,7 +131,11 @@ export default function ProfileHero({
           </View>
           <View style={styles.inline}>
             <View style={styles.detailIcon}>
-              <MapPin size={13} color={iconColor(MapPin)} />
+              <MapPin
+                size={13}
+                color={iconColor(MapPin)}
+                strokeWidth={ICON_STROKE.small}
+              />
             </View>
             <Text style={styles.heroLocation}>
               {location || 'Location not specified'}

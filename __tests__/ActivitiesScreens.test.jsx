@@ -174,7 +174,10 @@ describe('ActivitiesScreen', () => {
     const hearts = screen.root
       .findAll(n => n.type?.displayName === 'Heart')
       .map(n => n.props.fill);
-    expect(hearts).toEqual([expect.not.stringMatching(/^none$/), 'none']);
+    expect(hearts).toEqual([
+      expect.stringMatching(/^#/),
+      expect.stringMatching(/^rgba/),
+    ]);
   });
 
   test('counts each total up from 0, or shows it at once with Remove animations on', async () => {

@@ -417,7 +417,7 @@ test('unlocks contact details at the quoted price', async () => {
       .findAll(
         n => typeof n.type === 'string' && n.props.testID === 'section-icon',
       )
-      .map(n => n.children[0]?.type?.displayName);
+      .map(n => n.children[0]?.props.icon?.displayName);
   expect(titleIcons()).toContain('Lock');
   expect(titleIcons()).not.toContain('Phone');
 

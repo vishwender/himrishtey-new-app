@@ -102,3 +102,38 @@ test('a member who blurs their photo is drawn blurred', () => {
   expect(draw({ photo_blurred: true })).toBe(25);
   expect(draw({ photo_blurred: false })).toBeUndefined();
 });
+
+test('inset lowers the photo and badges, not the details, without resizing', () => {
+  const { Animated: RNAnimated, StyleSheet: Sheet } = require('react-native');
+  const progress = new RNAnimated.Value(0);
+  let card;
+  act(() => {
+    card = ReactTestRenderer.create(
+      <MemberCard
+        member={{ id: 1, full_name: 'Asha', profile_id: 'HR1' }}
+        height={500}
+        inset={{ progress, space: 80 }}
+      />,
+    );
+  });
+  // How far down everything around the text has been moved.
+  const lowered = text => {
+    let node = card.root.findAll(
+      n => n.type === 'Text' && [].concat(n.props.children).includes(text),
+    )[0];
+    let total = 0;
+    for (; node; node = node.parent) {
+      if (typeof node.type === 'string') {
+        (Sheet.flatten(node.props.style)?.transform || []).forEach(t => {
+          total += t.translateY || 0;
+        });
+      }
+    }
+    return total;
+  };
+  const size = () => Sheet.flatten(card.toJSON().props.style).height;
+  expect([lowered('HR1'), lowered('Asha'), size()]).toEqual([80, 0, 500]);
+  act(() => progress.setValue(1));
+  expect([lowered('HR1'), lowered('Asha'), size()]).toEqual([0, 0, 500]);
+  act(() => card.unmount());
+});

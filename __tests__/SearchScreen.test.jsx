@@ -1,5 +1,12 @@
 import React from 'react';
-import { Alert, FlatList, RefreshControl, ToastAndroid } from 'react-native';
+import {
+  AccessibilityInfo,
+  Alert,
+  FlatList,
+  RefreshControl,
+  StyleSheet,
+  ToastAndroid,
+} from 'react-native';
 import { QueryClientProvider } from '@tanstack/react-query';
 import ReactTestRenderer from 'react-test-renderer';
 import TopiLoader from '../src/components/TopiLoader';
@@ -298,8 +305,9 @@ test('a new search scrolls to its results, loading more does not', async () => {
   await screen.press('button', 'Search Profiles');
   await layoutHeading(900);
   expect(scroll).toHaveBeenCalledTimes(1);
-  // A little space (spacing.md) above the heading.
-  expect(scroll).toHaveBeenCalledWith({ offset: 888, animated: true });
+  // A little space (spacing.md) above the heading, below the room left for
+  // the mode switches (94 dp).
+  expect(scroll).toHaveBeenCalledWith({ offset: 982, animated: true });
 
   // Later layouts (more pages, a resize) leave the scroll alone.
   await act(async () => screen.root.findByType(FlatList).props.onEndReached());
@@ -597,4 +605,64 @@ test('shows Retry when the filter lists fail to load', async () => {
   expect(screen.texts()).toContain('Unable to reach the server.');
   await screen.press('button', 'Retry');
   expect(screen.select('Religion')).toBeTruthy();
+});
+
+test('the mode switches hide on scrolling down, only once a search has its results', async () => {
+  jest
+    .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+    .mockResolvedValue(true);
+  const scroll = jest
+    .spyOn(FlatList.prototype, 'scrollToOffset')
+    .mockImplementation(() => {});
+  quickSearch.mockResolvedValueOnce(page([member(1)], 1, 1, 1));
+  const screen = await renderScreen();
+  const list = () => screen.root.findByType(FlatList);
+  const scrollTo = y =>
+    act(async () =>
+      list().props.onScroll({ nativeEvent: { contentOffset: { y } } }),
+    );
+  const shift = () => {
+    const bar = screen.root.find(
+      n => n.props.testID === 'search-modes' && typeof n.type === 'string',
+    );
+    return StyleSheet.flatten(bar.props.style).transform[0].translateY;
+  };
+  // The list leaves room for them at its top.
+  expect(
+    StyleSheet.flatten(list().props.contentContainerStyle).paddingTop,
+  ).toBe(94);
+  expect(shift()).toBe(0);
+
+  // Before a search they stay, however far the filters are scrolled.
+  await scrollTo(400);
+  expect(shift()).toBe(0);
+
+  // They go before the scroll to the results, however short it is.
+  await screen.choose('Religion', 'Hindu');
+  await screen.press('button', 'Search Profiles');
+  await act(async () =>
+    screen.root
+      .find(
+        n =>
+          typeof n.props.onLayout === 'function' &&
+          []
+            .concat(n.props.children)
+            .some(child => child?.props?.children === 'Search Results'),
+      )
+      .props.onLayout({ nativeEvent: { layout: { y: 270 } } }),
+  );
+  expect(shift()).toBe(-94);
+  await scrollTo(350);
+  expect(shift()).toBe(0);
+  await scrollTo(700);
+  expect(shift()).toBe(-94);
+
+  // A new search brings them back until it is complete.
+  quickSearch.mockReturnValueOnce(new Promise(() => {}));
+  await screen.press('button', 'Search Profiles');
+  expect(shift()).toBe(0);
+  await scrollTo(900);
+  expect(shift()).toBe(0);
+  scroll.mockRestore();
+  AccessibilityInfo.isReduceMotionEnabled.mockRestore();
 });

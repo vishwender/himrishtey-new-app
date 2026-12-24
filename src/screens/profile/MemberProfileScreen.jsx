@@ -9,6 +9,7 @@ import {
   ToastAndroid,
   View,
 } from 'react-native';
+import DuotoneIcon from '../../components/DuotoneIcon';
 import {
   LIKE_ADDED_MESSAGE,
   LIKE_REMOVED_MESSAGE,
@@ -58,7 +59,7 @@ import {
   profileList,
   swipeStep,
 } from '../../services/profileQueue';
-import { colors, iconColor, spacing, typography } from '../../theme';
+import { colors, spacing, typography } from '../../theme';
 import { memberAge } from '../home/discoverFeed';
 import {
   display,
@@ -521,7 +522,7 @@ export default function MemberProfileScreen({ route, navigation }) {
               accessibilityRole="button"
               accessibilityLabel="Report profile"
             >
-              <Flag size={17} color={iconColor(Flag)} />
+              <DuotoneIcon icon={Flag} size={17} />
               <Text style={styles.reportText}>Report Profile</Text>
             </Pressable>
           </View>

@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react-native';
 
+import DuotoneIcon from '../../components/DuotoneIcon';
 import {
   createTopUpOrder,
   getWallet,
@@ -42,7 +43,6 @@ import { walletBalance } from '../../services/reminders';
 import {
   colors,
   ICON_ROLES,
-  iconColor,
   radius,
   shadows,
   spacing,
@@ -308,7 +308,7 @@ export default function WalletScreen() {
         return (
           <View key={view.key} style={styles.card}>
             <View style={styles.offerTop}>
-              <Gift size={24} color={iconColor(Gift)} />
+              <DuotoneIcon icon={Gift} size={24} />
               <View style={styles.fill}>
                 <Text style={styles.cardTitle}>{view.title}</Text>
                 {view.description ? (

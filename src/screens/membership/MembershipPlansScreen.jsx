@@ -19,6 +19,7 @@ import {
   ShoppingBag,
 } from 'lucide-react-native';
 
+import DuotoneIcon from '../../components/DuotoneIcon';
 import {
   createPurchase,
   getMembershipPlans,
@@ -43,7 +44,6 @@ import { openCheckout, requestKey } from '../../services/payments';
 import {
   brand,
   colors,
-  iconColor,
   iconTone,
   radius,
   shadows,
@@ -386,7 +386,9 @@ export default function MembershipPlansScreen() {
         currency: 'INR',
         value: (Number(purchase.amount_in_paise) || 0) / 100,
         type: 'membership',
-        plan: String(view.name || '').trim().slice(0, 100),
+        plan: String(view.name || '')
+          .trim()
+          .slice(0, 100),
       };
       logEvent('begin_checkout', money);
       try {
@@ -496,7 +498,7 @@ export default function MembershipPlansScreen() {
                       accessibilityLabel={membership.name}
                     >
                       <View style={styles.tileIcon}>
-                        <Icon size={22} color={iconColor(Icon)} />
+                        <DuotoneIcon icon={Icon} size={22} />
                       </View>
                       {selected ? (
                         // Screen readers already hear "selected".

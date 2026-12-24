@@ -13,15 +13,9 @@ import {
   Users,
 } from 'lucide-react-native';
 
+import DuotoneIcon from '../DuotoneIcon';
 import useReduceMotion from '../../hooks/useReduceMotion';
-import {
-  colors,
-  iconColor,
-  iconTone,
-  radius,
-  spacing,
-  typography,
-} from '../../theme';
+import { colors, iconTone, radius, spacing, typography } from '../../theme';
 
 // Icons for the profile detail cards, by card title, shared by My Profile
 // and the member profile so both match (and match the Edit Profile hub).
@@ -58,7 +52,7 @@ export default function SectionTitle({ title, icon, style, popIn }) {
           ]}
           testID="section-icon"
         >
-          <Icon size={18} color={iconColor(Icon)} />
+          <DuotoneIcon icon={Icon} size={18} />
         </Animated.View>
       ) : null}
       <Text style={styles.title} accessibilityRole="header">

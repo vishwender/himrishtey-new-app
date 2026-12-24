@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { ChevronRight, Mail, MapPin, Phone } from 'lucide-react-native';
 
+import DuotoneIcon from '../../components/DuotoneIcon';
 import Screen from '../../components/Screen';
 import SocialLogo from '../../components/SocialLogo';
 import useTapAnimation from '../../components/tapMotion';
@@ -18,7 +19,6 @@ import {
   brand,
   colors,
   ICON_ROLES,
-  iconColor,
   radius,
   shadows,
   spacing,
@@ -42,7 +42,7 @@ function ContactCard({ icon: Icon, label, value, action, url }) {
   return (
     <View style={styles.card}>
       <View style={styles.heading}>
-        <Icon size={22} color={iconColor(Icon)} />
+        <DuotoneIcon icon={Icon} size={22} />
         <Text style={styles.label}>{label}</Text>
       </View>
       <Text style={styles.value} selectable>

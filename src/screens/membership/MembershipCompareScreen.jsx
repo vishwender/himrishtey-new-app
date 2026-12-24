@@ -10,6 +10,7 @@ import {
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { CircleCheck, CircleX } from 'lucide-react-native';
 
+import DuotoneIcon from '../../components/DuotoneIcon';
 import { getMembershipPlans, getMemberships } from '../../api/membershipApi';
 import Screen from '../../components/Screen';
 import TopiLoader from '../../components/TopiLoader';
@@ -88,7 +89,7 @@ function HeadingRow({ columns, wide }) {
                 { backgroundColor: iconTone(Icon).soft },
               ]}
             >
-              <Icon size={18} color={iconColor(Icon)} />
+              <DuotoneIcon icon={Icon} size={18} />
             </View>
             <Text style={styles.headName} numberOfLines={2}>
               {column.shortName}
@@ -207,7 +208,7 @@ function ServiceRows({ columns, rows, wide }) {
                 style={styles.cell}
                 testID={included ? 'included' : 'not-included'}
               >
-                <Icon size={22} color={iconColor(Icon)} />
+                <DuotoneIcon icon={Icon} size={22} />
               </View>
             );
           })}

@@ -2,7 +2,8 @@ import React from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Heart } from 'lucide-react-native';
 
-import { colors, iconColor, spacing } from '../theme';
+import DuotoneIcon from './DuotoneIcon';
+import { colors, spacing } from '../theme';
 
 const LINE_SHARE = 0.18; // of the screen width, like the website's 18vw
 const LINE_MIN = 60;
@@ -22,7 +23,7 @@ export default function Ornament({ style }) {
       testID="ornament"
     >
       <View style={[styles.line, styles.fadeIn, { width: lineWidth }]} />
-      <Heart color={iconColor(Heart)} size={20} />
+      <DuotoneIcon icon={Heart} size={20} />
       <View style={[styles.line, styles.fadeOut, { width: lineWidth }]} />
     </View>
   );

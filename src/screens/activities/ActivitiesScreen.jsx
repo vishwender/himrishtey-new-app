@@ -21,6 +21,7 @@ import {
   Users,
 } from 'lucide-react-native';
 
+import DuotoneIcon from '../../components/DuotoneIcon';
 import {
   getActivityStats,
   getReceivedInterests,
@@ -323,11 +324,7 @@ function IconSquare({ icon: Icon, tone, turn, filled = false }) {
   return (
     <View style={styles.icon}>
       <View style={turn ? { transform: [{ rotate: turn }] } : null}>
-        <Icon
-          size={20}
-          color={tone.color}
-          fill={filled ? tone.color : 'none'}
-        />
+        <DuotoneIcon icon={Icon} size={20} color={tone.color} filled={filled} />
       </View>
     </View>
   );

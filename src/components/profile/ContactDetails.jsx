@@ -3,6 +3,7 @@ import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Crown, Info, Lock, LockOpen, Wallet } from 'lucide-react-native';
 
+import DuotoneIcon from '../DuotoneIcon';
 import AppButton from '../AppButton';
 import SectionTitle from './SectionTitle';
 import { TAP_ANIMATIONS } from '../tapMotion';
@@ -10,14 +11,7 @@ import useReduceMotion from '../../hooks/useReduceMotion';
 import { getContactQuote, unlockContact } from '../../api/memberApi';
 import { formatMoney } from '../../screens/wallet/walletFeed';
 import { logEvent } from '../../services/analytics';
-import {
-  colors,
-  iconColor,
-  radius,
-  shadows,
-  spacing,
-  typography,
-} from '../../theme';
+import { colors, radius, shadows, spacing, typography } from '../../theme';
 
 // The dialog opens once the Unlock button's icon animation has played.
 const UNLOCK_ANIMATION_TIME = TAP_ANIMATIONS.unlock.duration;
@@ -259,7 +253,7 @@ export default function ContactDetails({ memberId }) {
           />
           <View style={styles.goodToKnow}>
             <View style={styles.goodToKnowHead}>
-              <Info size={18} color={iconColor(Info)} />
+              <DuotoneIcon icon={Info} size={18} />
               <Text style={styles.goodToKnowTitle}>Good to know</Text>
             </View>
             <Text style={styles.goodToKnowText}>

@@ -2,7 +2,9 @@ import React from 'react';
 import { Animated } from 'react-native';
 import { PlatformPressable } from '@react-navigation/elements';
 
+import DuotoneIcon from '../DuotoneIcon';
 import useReduceMotion from '../../hooks/useReduceMotion';
+import { ICON_STROKE } from '../../theme';
 import {
   PRESSED_ICON_SCALE,
   PRESS_SPRING,
@@ -21,7 +23,16 @@ export function AnimatedTabIcon({ Icon, focused, color, size, press }) {
   const transform = useIconPop(focused, press, reduceMotion);
   return (
     <Animated.View style={{ transform }}>
-      <Icon color={color} size={size} />
+      {focused ? (
+        <DuotoneIcon
+          icon={Icon}
+          color={color}
+          size={size}
+          strokeWidth={ICON_STROKE.selected}
+        />
+      ) : (
+        <Icon color={color} size={size} />
+      )}
     </Animated.View>
   );
 }

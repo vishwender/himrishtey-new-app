@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 
+import DuotoneIcon from '../DuotoneIcon';
 import useTapAnimation, { TAP_ANIMATIONS } from '../tapMotion';
 import useReduceMotion from '../../hooks/useReduceMotion';
 import {
@@ -99,7 +100,8 @@ export default function AccountRow({
       >
         {Icon ? (
           <Animated.View style={tap.style}>
-            <Icon
+            <DuotoneIcon
+              icon={Icon}
               size={22}
               color={available ? tone.color : ICON_ROLES.disabled}
             />

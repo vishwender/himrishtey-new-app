@@ -15,6 +15,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, EyeOff, ImagePlus, Trash2 } from 'lucide-react-native';
 
+import DuotoneIcon from '../../components/DuotoneIcon';
 import {
   deleteGalleryPhoto,
   getGalleryPhotos,
@@ -32,7 +33,6 @@ import useCurrentMember, { useStoreMember } from '../../query/useCurrentMember';
 import { pickSquarePhoto } from '../../services/photoPicker';
 import {
   colors,
-  iconColor,
   iconTone,
   radius,
   shadows,
@@ -329,7 +329,7 @@ export default function MyPhotosScreen() {
               { backgroundColor: iconTone(EyeOff).soft },
             ]}
           >
-            <EyeOff size={20} color={iconColor(EyeOff)} />
+            <DuotoneIcon icon={EyeOff} size={20} />
           </View>
           <View style={styles.fill}>
             <Text style={styles.privacyTitle}>Blur My Photos</Text>
@@ -411,7 +411,7 @@ export default function MyPhotosScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`Delete photo ${index + 1}`}
                 >
-                  <Trash2 size={18} color={iconColor(Trash2)} />
+                  <DuotoneIcon icon={Trash2} size={18} />
                 </Pressable>
                 {deletingId === photo.id ? <BusyOverlay /> : null}
               </View>
@@ -433,7 +433,7 @@ export default function MyPhotosScreen() {
                   <ActivityIndicator color={colors.primary} />
                 ) : (
                   <>
-                    <ImagePlus size={28} color={iconColor(ImagePlus)} />
+                    <DuotoneIcon icon={ImagePlus} size={28} />
                     <Text style={styles.addText}>Add Photo</Text>
                   </>
                 )}

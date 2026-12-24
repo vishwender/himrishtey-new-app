@@ -29,6 +29,7 @@ import {
   Wallet,
 } from 'lucide-react-native';
 
+import DuotoneIcon from '../../components/DuotoneIcon';
 import AppButton from '../../components/AppButton';
 import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
 import useCurrentMember from '../../query/useCurrentMember';
@@ -97,10 +98,7 @@ function ManagerAction({ icon, title, label, url }) {
       onPress={() => openLink(url)}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [
-        styles.managerAction,
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.managerAction, pressed && styles.pressed]}
     >
       {icon}
       <Text style={styles.managerActionText}>{title}</Text>
@@ -287,7 +285,7 @@ export default function AccountScreen() {
         <View style={[styles.card, styles.managerCard]}>
           <View style={styles.managerRow}>
             <View style={styles.managerAvatar}>
-              <UserRound size={30} color={iconColor(UserRound)} />
+              <DuotoneIcon icon={UserRound} size={30} />
             </View>
             <View style={styles.fill}>
               {manager.name ? (
@@ -337,7 +335,11 @@ export default function AccountScreen() {
               />
               <ManagerAction
                 icon={
-                  <SocialLogo name="whatsapp" color={brand.whatsapp} size={18} />
+                  <SocialLogo
+                    name="whatsapp"
+                    color={brand.whatsapp}
+                    size={18}
+                  />
                 }
                 title="Chat on WhatsApp"
                 label={`Chat with ${manager.name} on WhatsApp`}

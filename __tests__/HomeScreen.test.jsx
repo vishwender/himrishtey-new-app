@@ -1,11 +1,5 @@
 import React from 'react';
-import {
-  AccessibilityInfo,
-  Alert,
-  FlatList,
-  PixelRatio,
-  StyleSheet,
-} from 'react-native';
+import { AccessibilityInfo, Alert, FlatList, PixelRatio } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { profileList } from '../src/services/profileQueue';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -134,13 +128,13 @@ test('each swipe moves exactly one card, in whole pixels', async () => {
     await act(async () =>
       screen.list().props.onLayout({ nativeEvent: { layout: { height } } }),
     );
-    const { snapToInterval, renderItem } = screen.list().props;
-    const slot = StyleSheet.flatten(
-      renderItem({ item: member(1) }).props.style,
-    ).height;
-    // Android rounds a view's height, but cuts the interval's fraction off.
+    const { pagingEnabled, snapToInterval, renderItem } = screen.list().props;
+    const slot = renderItem({ item: member(1) }).props.step;
+    // Paging moves by the list's height, so a slot must be exactly that tall
+    // (and snapToInterval would replace paging).
+    expect(pagingEnabled).toBe(true);
+    expect(snapToInterval).toBeUndefined();
     expect(Math.round(slot * density)).toBe(pixels);
-    expect(Math.trunc(Math.fround(snapToInterval) * density)).toBe(pixels);
   }
   get.mockRestore();
   round.mockRestore();
@@ -488,4 +482,70 @@ test('pull to refresh starts the tab again from its first page', async () => {
   ]);
   expect(screen.texts()).toContain('Member 3');
   expect(screen.texts()).not.toContain('Member 2');
+});
+
+describe('the heading while scrolling', () => {
+  // The feed area is 610 dp tall under the tabs (a 600 dp list), and the
+  // heading 90, 10 of them the space above the card that is always there.
+  const openFeed = async () => {
+    getDiscoverProfiles.mockResolvedValue({
+      profiles: [member(1), member(2), member(3)],
+      nextCursor: null,
+    });
+    const screen = await renderScreen();
+    const layout = height => ({ nativeEvent: { layout: { height } } });
+    await act(async () => {
+      screen.list().props.onLayout(layout(600));
+      screen.root
+        .findAll(n => n.props.testID === 'discover-heading')[0]
+        .props.onLayout(layout(90));
+    });
+    const scrollTo = y =>
+      act(async () =>
+        screen.list().props.onScroll({ nativeEvent: { contentOffset: { y } } }),
+      );
+    const card = () =>
+      screen.list().props.renderItem({ item: member(1) }).props;
+    const hidden = () => card().inset.progress.__getValue() === 1;
+    // [scroll step, card height, room left for the heading]
+    const size = () => [card().step, card().height, card().inset.space];
+    return { ...screen, scrollTo, card, size, hidden };
+  };
+
+  test('hides on scrolling down and returns on scrolling up, without resizing a card', async () => {
+    const screen = await openFeed();
+    expect(screen.hidden()).toBe(false);
+    expect(screen.size()).toEqual([600, 592, 80]);
+    const before = screen.card();
+
+    // A small wobble does nothing.
+    await screen.scrollTo(12);
+    expect(screen.hidden()).toBe(false);
+
+    await screen.scrollTo(300);
+    await screen.scrollTo(1200);
+    expect(screen.hidden()).toBe(true);
+    expect(screen.size()).toEqual([600, 592, 80]);
+
+    await screen.scrollTo(1190);
+    expect(screen.hidden()).toBe(true);
+    await screen.scrollTo(1100);
+    expect(screen.hidden()).toBe(false);
+    // The same props throughout, so no card is drawn again while scrolling.
+    expect(screen.card().inset).toBe(before.inset);
+    expect(screen.card().actions).toBe(before.actions);
+  });
+
+  test('shows again at the top and on another category', async () => {
+    const screen = await openFeed();
+    await screen.scrollTo(30);
+    expect(screen.hidden()).toBe(true);
+    await screen.scrollTo(0);
+    expect(screen.hidden()).toBe(false);
+
+    await screen.scrollTo(600);
+    expect(screen.hidden()).toBe(true);
+    await screen.press('tab', 'Recent');
+    expect(screen.hidden()).toBe(false);
+  });
 });

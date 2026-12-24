@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { LucideProvider } from 'lucide-react-native';
 
 import { AuthProvider } from './src/context/AuthContext';
 import { NotificationProvider } from './src/context/NotificationContext';
@@ -10,7 +11,7 @@ import AppNavigator from './src/navigation/AppNavigator';
 import MemberCacheReset from './src/query/MemberCacheReset';
 import { queryClient } from './src/query/queryClient';
 import { startAnalytics } from './src/services/analytics';
-import { colors } from './src/theme';
+import { colors, ICON_STROKE } from './src/theme';
 
 export default function App() {
   // Firebase Analytics, release builds only (see src/services/analytics.js).
@@ -24,15 +25,17 @@ export default function App() {
           barStyle="dark-content"
           backgroundColor={colors.background}
         />
-        <AuthProvider>
-          {/* Before the screens, so its cleanup runs before they load. */}
-          <MemberCacheReset />
-          <NotificationProvider>
-            <PushNotificationProvider>
-              <AppNavigator />
-            </PushNotificationProvider>
-          </NotificationProvider>
-        </AuthProvider>
+        <LucideProvider strokeWidth={ICON_STROKE.regular}>
+          <AuthProvider>
+            {/* Before the screens, so its cleanup runs before they load. */}
+            <MemberCacheReset />
+            <NotificationProvider>
+              <PushNotificationProvider>
+                <AppNavigator />
+              </PushNotificationProvider>
+            </NotificationProvider>
+          </AuthProvider>
+        </LucideProvider>
       </SafeAreaProvider>
     </QueryClientProvider>
   );

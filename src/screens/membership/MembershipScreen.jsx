@@ -12,6 +12,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Crown } from 'lucide-react-native';
 
+import DuotoneIcon from '../../components/DuotoneIcon';
 import { getRecentPurchases } from '../../api/membershipApi';
 import AppButton from '../../components/AppButton';
 import Screen from '../../components/Screen';
@@ -23,7 +24,6 @@ import {
   brand,
   colors,
   ICON_TONES,
-  iconColor,
   iconTone,
   radius,
   shadows,
@@ -130,7 +130,7 @@ export default function MembershipScreen() {
                 { backgroundColor: iconTone(PlanIcon).soft },
               ]}
             >
-              <PlanIcon size={22} color={iconColor(PlanIcon)} />
+              <DuotoneIcon icon={PlanIcon} size={22} />
             </View>
             <View style={styles.fill}>
               <Text style={styles.planName}>

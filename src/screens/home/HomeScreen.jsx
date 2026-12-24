@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   FlatList,
   PixelRatio,
   Pressable,
@@ -10,6 +11,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import DuotoneIcon from '../../components/DuotoneIcon';
 import {
   SHORTLIST_ADDED_MESSAGE,
   memberActionState,
@@ -25,6 +27,7 @@ import Screen from '../../components/Screen';
 import TopiLoader from '../../components/TopiLoader';
 import UndoBar from '../../components/UndoBar';
 import { TAP_ANIMATION_TIME } from '../../components/tapMotion';
+import useHideOnScroll from '../../hooks/useHideOnScroll';
 import useReduceMotion from '../../hooks/useReduceMotion';
 import CategoryTabs from '../../components/home/CategoryTabs';
 import MemberCard from '../../components/home/MemberCard';
@@ -35,7 +38,7 @@ import {
   useRelationOverrides,
 } from '../../query/relations';
 import { profileIds, registerProfileList } from '../../services/profileQueue';
-import { colors, iconColor, spacing, typography } from '../../theme';
+import { colors, spacing, typography } from '../../theme';
 import {
   PAGE_SIZE,
   TABS,
@@ -48,6 +51,9 @@ import {
 // The space below each card. The space above is the list's margin, not part of
 // what scrolls, so nothing of the previous card (nor its shadow) shows there.
 const CARD_GAP = spacing.sm;
+// The space between the heading's line (or, once it has hidden, the category
+// tabs) and the card.
+const LIST_TOP = spacing.sm + 2;
 // How long the Undo bar stays after an action.
 const UNDO_MS = 6000;
 
@@ -61,7 +67,9 @@ const UNDO_MS = 6000;
 // bar shows for a few seconds at the top of the feed (over the next card's
 // photo, clear of its buttons): Undo cancels the interest (while pending) or
 // removes the shortlist, and puts the card back where it was. Tapping a
-// card opens MemberProfile.
+// card opens MemberProfile. The category's heading slides away while
+// scrolling down, the card's photo rising into its place, and comes back on
+// scrolling up (useHideOnScroll).
 export default function HomeScreen() {
   const navigation = useNavigation();
   const { user } = useAuth();
@@ -69,6 +77,7 @@ export default function HomeScreen() {
   const [busyMember, setBusyMember] = useState(null);
   const reduceMotion = useReduceMotion();
   const [listHeight, setListHeight] = useState(0);
+  const heading = useHideOnScroll(reduceMotion);
   // {message, revert: async () => void | null}: the last action, undoable.
   const [undo, setUndo] = useState(null);
   const [undoBusy, setUndoBusy] = useState(false);
@@ -110,6 +119,10 @@ export default function HomeScreen() {
 
   const selectTab = tabId => {
     userScrolledRef.current = false;
+    if (tabId !== selectedTab) {
+      // The other tab's list starts from its top.
+      heading.reset();
+    }
     setSelectedTab(tabId);
     setOpened(previous =>
       previous.has(tabId) ? previous : new Set(previous).add(tabId),
@@ -283,24 +296,51 @@ export default function HomeScreen() {
   const loadError = feed.isError
     ? feed.error?.message || 'Unable to load profiles.'
     : '';
-  // One scroll step: a card and the gap below it, in whole pixels. Android cuts
-  // the fraction off snapToInterval's pixels instead of rounding (993.9999
-  // becomes 993), so half a pixel is added there: otherwise every swipe stops a
-  // pixel short and the cards slip down.
+  // One scroll step: a card and the gap below it, exactly the list's height in
+  // whole pixels, so the list can page (pagingEnabled). Paging glides to the
+  // next card and slows down into place; on Android snapToInterval speeds up
+  // to the card and stops dead.
   const cardStep = PixelRatio.roundToNearestPixel(listHeight);
   const cardHeight = cardStep ? cardStep - CARD_GAP : null;
+  // While the heading shows, each card's top edge is lowered to leave room for
+  // it, moving with it; the cards themselves never change size or place.
+  const headingSpace = PixelRatio.roundToNearestPixel(
+    Math.max(0, heading.height - LIST_TOP),
+  );
+  const { progress } = heading;
+  const inset = useMemo(
+    () => ({ progress, space: headingSpace }),
+    [progress, headingSpace],
+  );
+  const undoShift = useMemo(
+    () =>
+      progress.interpolate({
+        inputRange: [0, 1],
+        outputRange: [headingSpace, 0],
+      }),
+    [progress, headingSpace],
+  );
+  // The same functions on every render, so cards are drawn again only when
+  // something of their own changes (FeedCard), not on each page load.
+  const handlers = useRef(null);
+  handlers.current = { openMember, handleInterest, handleShortlist };
+  const cardActions = useRef({
+    onView: item => handlers.current.openMember(item),
+    onInterest: item => handlers.current.handleInterest(item),
+    onShortlist: item => handlers.current.handleShortlist(item),
+  }).current;
 
   const renderEmpty = () => {
     if (feed.isPending && !feed.isError) {
       return (
-        <View style={styles.empty}>
+        <View style={[styles.empty, { marginTop: headingSpace }]}>
           <TopiLoader message="Finding your matches..." />
         </View>
       );
     }
     return (
-      <View style={styles.empty}>
-        <Heart size={44} color={iconColor(Heart)} />
+      <View style={[styles.empty, { marginTop: headingSpace }]}>
+        <DuotoneIcon icon={Heart} size={44} />
         <Text style={styles.emptyTitle}>
           {loadError ? 'Unable to load profiles' : 'No profiles found'}
         </Text>
@@ -363,20 +403,11 @@ export default function HomeScreen() {
       edges={['left', 'right']}
       header={<AppHeader variant="banner" />}
     >
-      <CategoryTabs tabs={TABS} selected={selectedTab} onSelect={selectTab} />
-      <View style={styles.sectionHeader}>
-        <View style={styles.titleRow}>
-          <View style={styles.accent} />
-          <Text style={styles.sectionTitle} accessibilityRole="header">
-            {tab.title}
-          </Text>
-        </View>
-        <Text style={styles.subtitle} numberOfLines={1}>
-          {tab.id === 'nearby' ? nearbySubtitle(user) : tab.subtitle}
-        </Text>
+      <View style={styles.tabs}>
+        <CategoryTabs tabs={TABS} selected={selectedTab} onSelect={selectTab} />
       </View>
-      <View style={styles.titleLine} />
-      {/* The feed and, over its top, the Undo bar (clear of the buttons). */}
+      {/* The feed and, over its top, the heading and the Undo bar (clear of
+          the buttons). */}
       <View style={styles.feed}>
         <FlatList
           key={selectedTab}
@@ -386,28 +417,22 @@ export default function HomeScreen() {
           data={profiles}
           keyExtractor={(item, index) => memberKey(item) || String(index)}
           renderItem={({ item }) => (
-            // One scroll step tall, whatever margin the card has.
-            <View style={cardStep ? { height: cardStep } : null}>
-              <MemberCard
-                member={item}
-                tabId={selectedTab}
-                height={cardHeight}
-                busy={busyMember !== null}
-                onViewProfile={() => openMember(item)}
-                onInterest={() => handleInterest(item)}
-                onShortlist={() => handleShortlist(item)}
-              />
-            </View>
+            <FeedCard
+              member={item}
+              tabId={selectedTab}
+              step={cardStep}
+              height={cardHeight}
+              inset={inset}
+              busy={busyMember !== null}
+              actions={cardActions}
+            />
           )}
-          snapToInterval={
-            cardStep ? cardStep + 0.5 / PixelRatio.get() : undefined
-          }
-          snapToAlignment="start"
-          decelerationRate="fast"
-          disableIntervalMomentum
+          pagingEnabled
           ListFooterComponent={
             profiles.length === 0 ? renderEmpty : renderFooter
           }
+          onScroll={heading.onScroll}
+          scrollEventThrottle={16}
           onScrollBeginDrag={() => {
             userScrolledRef.current = true;
           }}
@@ -421,6 +446,7 @@ export default function HomeScreen() {
               refreshing={refreshing}
               onRefresh={refresh}
               colors={[colors.primary]}
+              progressViewOffset={headingSpace}
             />
           }
           showsVerticalScrollIndicator={false}
@@ -428,18 +454,70 @@ export default function HomeScreen() {
           maxToRenderPerBatch={4}
           windowSize={5}
         />
+        <Animated.View
+          testID="discover-heading"
+          style={[
+            styles.heading,
+            { transform: [{ translateY: heading.translateY }] },
+          ]}
+          onLayout={heading.onLayout}
+          pointerEvents="none"
+        >
+          <View style={styles.sectionHeader}>
+            <View style={styles.titleRow}>
+              <View style={styles.accent} />
+              <Text style={styles.sectionTitle} accessibilityRole="header">
+                {tab.title}
+              </Text>
+            </View>
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {tab.id === 'nearby' ? nearbySubtitle(user) : tab.subtitle}
+            </Text>
+          </View>
+          <View style={styles.titleLine} />
+        </Animated.View>
         {undo ? (
-          <UndoBar
-            message={undo.message}
-            onUndo={undo.revert ? pressUndo : undefined}
-            busy={undoBusy}
-            style={styles.undo}
-          />
+          <Animated.View
+            style={[styles.undo, { transform: [{ translateY: undoShift }] }]}
+            pointerEvents="box-none"
+          >
+            <UndoBar
+              message={undo.message}
+              onUndo={undo.revert ? pressUndo : undefined}
+              busy={undoBusy}
+            />
+          </Animated.View>
         ) : null}
       </View>
     </Screen>
   );
 }
+
+// One card in its slot, one scroll step tall whatever margin the card has.
+const FeedCard = memo(function FeedCard({
+  member,
+  tabId,
+  step,
+  height,
+  inset,
+  busy,
+  actions,
+}) {
+  return (
+    <View style={step ? { height: step } : null}>
+      <MemberCard
+        member={member}
+        tabId={tabId}
+        height={height}
+        inset={inset}
+        busy={busy}
+        onViewProfile={() => actions.onView(member)}
+        onInterest={() => actions.onInterest(member)}
+        onShortlist={() => actions.onShortlist(member)}
+      />
+    </View>
+  );
+});
 
 // One tab's feed (discover/profiles, or search/nearby for Near Me), cached
 // page by page. Loads once `enabled` (the tab has been opened). Not
@@ -489,7 +567,7 @@ const styles = StyleSheet.create({
     // Lines up with the title, past the accent and its gap.
     marginLeft: 4 + spacing.sm,
   },
-  list: { flex: 1, marginTop: spacing.sm + 2 },
+  list: { flex: 1, marginTop: LIST_TOP },
   listContent: {
     paddingHorizontal: spacing.md,
     flexGrow: 1,
@@ -517,12 +595,25 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
   },
   retry: { ...typography.label, color: colors.primary },
-  feed: { flex: 1 },
+  // Cuts off the heading as it slides up behind the tabs, which stay above it
+  // with their shadow.
+  feed: { flex: 1, overflow: 'hidden' },
+  tabs: { zIndex: 1 },
+  // Over the space the cards leave for it; solid, as they pass behind it. Once
+  // slid away it is cut off, so screen readers skip it too.
+  heading: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    paddingBottom: LIST_TOP,
+    backgroundColor: colors.background,
+  },
   // Over the top of the card (its photo), never over its buttons.
   undo: {
     position: 'absolute',
     left: spacing.md,
     right: spacing.md,
-    top: spacing.sm,
+    top: LIST_TOP + spacing.sm,
   },
 });

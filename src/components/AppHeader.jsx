@@ -23,6 +23,7 @@ import {
   Wallet,
 } from 'lucide-react-native';
 
+import DuotoneIcon from './DuotoneIcon';
 import NotificationsPanel from './notifications/NotificationsPanel';
 import { memberPhotoUrl } from '../config/images';
 import { useAuth } from '../context/AuthContext';
@@ -41,7 +42,6 @@ import {
   colors,
   ICON_ROLES,
   ICON_TONES,
-  iconColor,
   radius,
   spacing,
   typography,
@@ -268,7 +268,7 @@ export default function AppHeader({ variant = 'compact', title }) {
             )}, ${status.text.toLowerCase()}`}
             accessibilityHint="Opens your membership"
           >
-            <PlanIcon size={20} color={iconColor(PlanIcon)} />
+            <DuotoneIcon icon={PlanIcon} size={20} />
             <Text style={[styles.value, styles.fill]} numberOfLines={2}>
               {planLabel(user)}
             </Text>
@@ -294,7 +294,7 @@ export default function AppHeader({ variant = 'compact', title }) {
             }
             accessibilityHint="Opens your wallet"
           >
-            <Wallet size={20} color={iconColor(Wallet)} />
+            <DuotoneIcon icon={Wallet} size={20} />
             <View style={styles.fill}>
               <Text style={styles.caption}>Wallet balance</Text>
               <Text style={styles.value}>
@@ -310,7 +310,7 @@ export default function AppHeader({ variant = 'compact', title }) {
             onPress={openHelp}
             accessibilityRole="button"
           >
-            <LifeBuoy size={20} color={iconColor(LifeBuoy)} />
+            <DuotoneIcon icon={LifeBuoy} size={20} />
             <Text style={[styles.value, styles.fill]}>Help & Support</Text>
           </Pressable>
           <Pressable
@@ -318,7 +318,7 @@ export default function AppHeader({ variant = 'compact', title }) {
             onPress={openSettings}
             accessibilityRole="button"
           >
-            <Settings size={20} color={iconColor(Settings)} />
+            <DuotoneIcon icon={Settings} size={20} />
             <Text style={[styles.value, styles.fill]}>Settings</Text>
           </Pressable>
           <Pressable
@@ -326,7 +326,7 @@ export default function AppHeader({ variant = 'compact', title }) {
             onPress={confirmLogout}
             accessibilityRole="button"
           >
-            <LogOut size={20} color={iconColor(LogOut)} />
+            <DuotoneIcon icon={LogOut} size={20} />
             <Text style={[styles.value, styles.logout]}>Log out</Text>
           </Pressable>
         </View>

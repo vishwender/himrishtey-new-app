@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { BadgeCheck, KeyRound, Send } from 'lucide-react-native';
 
+import DuotoneIcon from '../../components/DuotoneIcon';
 import {
   requestVerificationOtp,
   verifyMobileOtp,
@@ -12,14 +13,7 @@ import Screen from '../../components/Screen';
 import TopiLoader from '../../components/TopiLoader';
 import { useAuth } from '../../context/AuthContext';
 import useCurrentMember from '../../query/useCurrentMember';
-import {
-  colors,
-  iconColor,
-  radius,
-  shadows,
-  spacing,
-  typography,
-} from '../../theme';
+import { colors, radius, shadows, spacing, typography } from '../../theme';
 import { isVerifiedMember } from '../home/discoverFeed';
 
 const RESEND_AFTER_SECONDS = 30;
@@ -190,7 +184,7 @@ export default function ProfileVerificationScreen() {
       <View style={styles.card}>
         {verified ? (
           <View style={styles.verifiedRow}>
-            <BadgeCheck size={28} color={iconColor(BadgeCheck)} />
+            <DuotoneIcon icon={BadgeCheck} size={28} />
             <Text style={styles.verifiedText}>Profile verified</Text>
           </View>
         ) : null}
