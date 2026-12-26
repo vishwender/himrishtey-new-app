@@ -182,6 +182,35 @@ describe('MembershipScreen', () => {
     expect(mockNavigate).toHaveBeenCalledWith('MembershipPlans');
   });
 
+  test('offers the next type up and opens its plans; links to Compare', async () => {
+    getMemberships.mockResolvedValue([
+      { id: 1, name: 'Normal Membership' },
+      { id: 2, name: 'Premium Membership' },
+    ]);
+    const plans = {
+      1: [{ id: 4, plan_name: 'Silver', view_contact: 20, final_cost: 1500 }],
+      2: [{ id: 5, plan_name: 'GOLD+', view_contact: 70, final_cost: 3519 }],
+    };
+    getMembershipPlans.mockImplementation(async id => ({ plans: plans[id] }));
+    const screen = await render(<MembershipScreen />);
+    expect(screen.texts()).toContain('Upgrade to Premium');
+    expect(screen.texts()).toContain('Up to 70 contact views');
+    expect(screen.texts()).toContain('Plans from ₹3,519');
+    expect(screen.texts()).toContain('replaces your current plan');
+
+    await screen.press('Upgrade Now');
+    expect(mockNavigate).toHaveBeenCalledWith('MembershipPlans', { typeId: 2 });
+    await screen.press('Compare Plans');
+    expect(mockNavigate).toHaveBeenCalledWith('MembershipCompare');
+  });
+
+  test('without an upgrade, only Compare Plans is offered', async () => {
+    getMemberships.mockRejectedValue({ message: 'offline' });
+    const screen = await render(<MembershipScreen />);
+    expect(screen.find('Upgrade Now')).toHaveLength(0);
+    expect(screen.find('Compare Plans').length).toBeGreaterThan(0);
+  });
+
   test('shown again, it rereads both without dropping what it shows', async () => {
     const screen = await render(<MembershipScreen />);
     getCurrentMember.mockResolvedValue({ ...mockUser, plan_name: 'Platinum' });
@@ -230,6 +259,24 @@ describe('MembershipScreen', () => {
     let screen = await render(<MembershipScreen />);
     expect(icons(screen)).toContain('Gem');
     expect(icons(screen)).not.toContain('Crown');
+    act(() => mounted.unmount());
+
+    // The API's membership type decides, not the plan's name.
+    getCurrentMember.mockResolvedValue({
+      ...mockUser,
+      plan_name: 'Gold',
+      membership_type_name: 'Normal Membership',
+    });
+    screen = await render(<MembershipScreen />);
+    expect(icons(screen)).toContain('Award');
+    expect(icons(screen)).not.toContain('Crown');
+    act(() => mounted.unmount());
+
+    // Without a type, by name: a Premium plan, despite its "+".
+    getCurrentMember.mockResolvedValue({ ...mockUser, plan_name: 'GOLD+' });
+    screen = await render(<MembershipScreen />);
+    expect(icons(screen)).toContain('Crown');
+    expect(icons(screen)).not.toContain('Gem');
     act(() => mounted.unmount());
 
     getCurrentMember.mockResolvedValue({
@@ -348,6 +395,14 @@ describe('MembershipPlansScreen', () => {
     ).toHaveLength(0);
     await screen.press('Premium');
     expect(getMembershipPlans).toHaveBeenCalledTimes(1);
+  });
+
+  test('opened from the upgrade, its type is already selected', async () => {
+    const screen = await render(
+      <MembershipPlansScreen route={{ params: { typeId: 1 } }} />,
+    );
+    expect(getMembershipPlans).toHaveBeenCalledWith(1);
+    expect(screen.texts()).toContain('Gold 90');
   });
 
   test('selecting a type scrolls to its card, once', async () => {

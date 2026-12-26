@@ -49,10 +49,12 @@ may take real money. After switching, restart the app and log in again.
 
 ### Local API (DDEV)
 
-With `SERVER = 'local'` the app uses `https://himrishtey-production.ddev.site:8443/api/v1/`. Over USB run
-`adb reverse tcp:8443 tcp:443`. Debug builds trust the DDEV CA for that one hostname only
-(`android/app/src/debug/res/xml/debug_network_security_config.xml`). Release builds are unaffected.
-If the local hostname changes, update both files.
+With `SERVER = 'local'` the app uses the address in `src/config/env.local.js`. That file is gitignored, so each
+computer keeps its own: copy `src/config/env.local.example.js` to it, set the address and restart Metro. Without it
+the app uses `https://himrishtey-production.ddev.site:8443/api/v1/`. Over USB run `adb reverse tcp:8443 tcp:443`.
+Debug builds trust the DDEV CA only for the hostnames in
+`android/app/src/debug/res/xml/debug_network_security_config.xml` (`himrishtey-production.ddev.site` and
+`production.ddev.site`); add any other there and rebuild. Release builds are unaffected.
 
 ## Release signing
 
@@ -63,6 +65,6 @@ Release tasks fail unless these Gradle properties are set (put them in `~/.gradl
 
 - **Application ID** is `com.app.himrishtey`: this app ships as an update to the Play listing of the live Flutter app.
   It must be signed with that listing's upload key, and its `versionCode` must be higher than the Flutter app's.
-- **API**: the Laravel API in `~/Documents/production/gallpakki.com` (`/api/v1`), with `X-App-Code: himrishtey`.
+- **API**: the Laravel API, a separate project (`/api/v1`), with `X-App-Code: himrishtey`.
 - **Design**: follows the himrishtey.com website (crimson, indigo and gold; Inter). Colours, fonts and the logo are set in `src/theme/brand.js`; the launcher icon is the website's emblem, made by `scripts/make-app-icons.py`.
 # himrishtey-new-app

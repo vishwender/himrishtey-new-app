@@ -74,5 +74,8 @@ yarn-error.log
 !.yarn/sdks
 !.yarn/versions
 
+# This computer's local API address (see src/config/env.local.example.js)
+src/config/env.local.js
+
 # Firebase config (Firebase console, app com.app.himrishtey)
 android/app/google-services.json

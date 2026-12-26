@@ -30,6 +30,7 @@ import {
 } from '../../api/membershipApi';
 import { getCurrentMember } from '../../api/authApi';
 import AppButton from '../../components/AppButton';
+import AccountRow from '../../components/account/AccountRow';
 import ConfirmingPayment from '../../components/ConfirmingPayment';
 import Screen from '../../components/Screen';
 import TopiLoader from '../../components/TopiLoader';
@@ -124,12 +125,13 @@ const MAX_PENDING_CHECKS = 3;
 const UNCONFIRMED =
   'Your payment is not confirmed yet. Please do not pay again: it is checked each time you open Membership Plans.';
 
-export default function MembershipPlansScreen() {
+export default function MembershipPlansScreen({ route }) {
   const { user } = useAuth();
   const memberId = user?.id;
   const navigation = useNavigation();
   const queryClient = useQueryClient();
-  const [openId, setOpenId] = useState(null);
+  // My Membership's upgrade opens this with its type already selected.
+  const [openId, setOpenId] = useState(route?.params?.typeId ?? null);
   const [calling, setCalling] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const callbackLock = useRef(false);
@@ -144,7 +146,7 @@ export default function MembershipPlansScreen() {
   const scrollRef = useRef(null);
   // Set when a type is selected: the details card scrolls into view once
   // it is laid out (not on refresh or deselection).
-  const scrollPending = useRef(false);
+  const scrollPending = useRef(openId !== null);
 
   useEffect(() => {
     alive.current = true;
@@ -526,14 +528,15 @@ export default function MembershipPlansScreen() {
         ) : null}
 
         {memberships.length ? (
-          <AppButton
-            title="Compare Plans"
-            icon={Columns3}
-            variant="secondary"
-            size="small"
-            onPress={() => navigation.navigate('MembershipCompare')}
-            style={styles.compare}
-          />
+          // A row that leads to a page, not a button like Request a Callback.
+          <View style={[styles.card, styles.compare]}>
+            <AccountRow
+              icon={Columns3}
+              title="Compare Plans"
+              subtitle="See prices and services side by side"
+              onPress={() => navigation.navigate('MembershipCompare')}
+            />
+          </View>
         ) : null}
 
         {memberships.length && !openMembership ? (
@@ -819,6 +822,6 @@ const styles = StyleSheet.create({
   totalLabel: { ...typography.label, color: colors.heading },
   totalValue: { ...typography.label, color: colors.primary },
   buy: { marginTop: spacing.sm },
-  compare: { marginTop: spacing.lg },
+  compare: { paddingHorizontal: spacing.md },
   help: { gap: spacing.xs, padding: spacing.lg },
 });

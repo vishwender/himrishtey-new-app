@@ -233,7 +233,8 @@ export function callbackWaitMessage(retryAfter) {
 // Membership types in tier order: Free, Normal, Premium, Premium Plus. The
 // API sends them by database id (Normal, Premium, Free, Premium Plus) and
 // has no order field, so the tier comes from the name ("Plus" is checked
-// before "Premium"). Any other type follows, in the API's order.
+// only with "Premium": "GOLD+" is a Premium plan, not Premium +). Any other
+// type follows, in the API's order.
 export function membershipTier(name) {
   const text = String(name ?? '').toLowerCase();
   if (text.includes('free')) {
@@ -242,11 +243,8 @@ export function membershipTier(name) {
   if (text.includes('normal')) {
     return 1;
   }
-  if (text.includes('plus') || text.includes('+')) {
-    return 3;
-  }
   if (text.includes('premium')) {
-    return 2;
+    return text.includes('plus') || text.includes('+') ? 3 : 2;
   }
   return 4;
 }
@@ -283,12 +281,13 @@ export function shortMembershipName(name) {
 // choice (2026-12-23) rather than read from each type's `plan_guide`, whose
 // wording differs between types. `tiers` are membershipTier values: 0 Free,
 // 1 Normal, 2 Premium, 3 Premium +.
+const CONTACT_VIEWS = 'Contact Views (as per plan)';
 export const COMPARE_SERVICES = [
   { label: 'Profile Registration & Display', tiers: [0, 1, 2, 3] },
   { label: 'Upload Your Photographs', tiers: [0, 1, 2, 3] },
   { label: 'Horoscope Entry', tiers: [0, 1, 2, 3] },
   { label: 'Unlimited Profile View & Search', tiers: [0, 1, 2, 3] },
-  { label: 'Contact Views (as per plan)', tiers: [1, 2, 3] },
+  { label: CONTACT_VIEWS, tiers: [1, 2, 3] },
   { label: 'Send Unlimited Interests', tiers: [1, 2, 3] },
   {
     label: 'Profile Upgradation, Registration & Management',
@@ -426,4 +425,71 @@ export function glanceGroups(columns, plansByColumn, failed = []) {
 export function membershipPhrase(name) {
   const text = membershipName(name).replace(/\s*membership$/i, '');
   return text ? `${text} membership` : 'new membership';
+}
+
+// The upgrade My Membership offers: the next membership type above the
+// member's own in tier order (Free, Normal, Premium, Premium +), or null
+// when there is none, or not enough has loaded to tell. plansByType[i] is
+// types[i]'s plans, or null while they load. The member's type is the one
+// holding their plan_id, never read from the plan's name ("GOLD+" is a
+// Premium plan); no plan (0 or null) counts as Free. `gains` lists what the
+// type adds: more contact views and a longer membership than the member's
+// plan, then the COMPARE_SERVICES their type lacks. `price` and `total`
+// (null without GST and fees) are its cheapest plan's.
+export function nextUpgrade(member, types, plansByType) {
+  const { hasPlan } = currentMembership(member);
+  if (hasPlan === null) {
+    return null;
+  }
+  const list = (Array.isArray(types) ? types : []).map((type, i) => ({
+    type,
+    tier: membershipTier(type?.name),
+    plans: Array.isArray(plansByType?.[i]) ? plansByType[i] : null,
+  }));
+  const planId = Number(member.plan_id ?? 0);
+  const isCurrent = plan => plan?.id != null && Number(plan.id) === planId;
+  const own = list.find(item => item.plans?.some(isCurrent));
+  if (hasPlan && !own) {
+    return null;
+  }
+  const tier = hasPlan ? own.tier : 0;
+  const next = list
+    .filter(item => item.tier > tier && item.tier <= 3)
+    .sort((a, b) => a.tier - b.tier)[0];
+  const plans = (next?.plans || []).filter(
+    plan => Number(plan?.final_cost) > 0,
+  );
+  if (!plans.length) {
+    return null;
+  }
+  const current = own?.plans.find(isCurrent);
+  const most = key => Math.max(...plans.map(plan => Number(plan[key]) || 0));
+  const contacts = most('view_contact');
+  const days = most('duration_days');
+  const cheapest = planView(
+    plans.reduce((a, b) =>
+      Number(b.final_cost) < Number(a.final_cost) ? b : a,
+    ),
+  );
+  return {
+    typeId: next.type.id,
+    name: membershipName(next.type.name),
+    shortName: shortMembershipName(next.type.name),
+    gains: [
+      ...(contacts > (Number(current?.view_contact) || 0)
+        ? [`Up to ${contacts} contact views`]
+        : []),
+      ...(days > (Number(current?.duration_days) || 0)
+        ? [`Membership for up to ${durationLabel(days)}`]
+        : []),
+      ...COMPARE_SERVICES.filter(
+        service =>
+          service.label !== CONTACT_VIEWS &&
+          service.tiers.includes(next.tier) &&
+          !service.tiers.includes(tier),
+      ).map(service => service.label),
+    ],
+    price: cheapest.price,
+    total: cheapest.total,
+  };
 }

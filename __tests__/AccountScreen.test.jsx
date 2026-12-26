@@ -164,7 +164,7 @@ test('every row opens its screen', async () => {
 
 test("My Membership shows the plan's tier icon; Membership Plans has layers", async () => {
   getCurrentMember.mockResolvedValue({ ...fresh, plan_name: 'Premium+' });
-  const screen = await render();
+  let screen = await render();
   // The lucide mock names each icon component after the icon.
   const rowIcon = title =>
     screen.root.find(
@@ -173,6 +173,15 @@ test("My Membership shows the plan's tier icon; Membership Plans has layers", as
 
   expect(rowIcon('My Membership')).toBe('Gem');
   expect(rowIcon('Membership Plans')).toBe('Layers');
+
+  // The API's membership type decides, not the plan's name.
+  getCurrentMember.mockResolvedValue({
+    ...fresh,
+    plan_name: 'Gold',
+    membership_type_name: 'Normal Membership',
+  });
+  screen = await render();
+  expect(rowIcon('My Membership')).toBe('Award');
 });
 
 test('View My Profile opens My Profile', async () => {

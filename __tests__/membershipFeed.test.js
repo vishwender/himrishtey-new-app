@@ -8,6 +8,7 @@ import {
   membershipDate,
   membershipName,
   membershipPhrase,
+  nextUpgrade,
   planServices,
   planView,
   purchaseView,
@@ -484,5 +485,86 @@ describe('glanceGroups', () => {
     ]);
     expect(glanceGroups(columns.slice(0, 1), [[]])[0].status).toBe('empty');
     expect(glanceGroups(null, null)).toEqual([]);
+  });
+});
+
+describe('nextUpgrade', () => {
+  // As the API sends them: by id, not in tier order.
+  const types = [
+    { id: 1, name: 'Normal Membership' },
+    { id: 2, name: 'Premium Membership' },
+    { id: 3, name: 'Free Membership' },
+    { id: 4, name: 'Premium Plus' },
+  ];
+  const makePlan = (
+    id,
+    plan_name,
+    duration_days,
+    view_contact,
+    final_cost,
+  ) => ({
+    id,
+    plan_name,
+    duration_days,
+    view_contact,
+    final_cost,
+  });
+  const plans = [
+    [
+      makePlan(2, 'SILVER', 150, 20, '1500'),
+      makePlan(19, 'Gold', 365, 40, '2015'),
+    ],
+    [
+      {
+        ...makePlan(12, 'SILVER+', 150, 50, '2553'),
+        price: {
+          plan_in_paise: 255300,
+          gst_in_paise: 45954,
+          platform_fee_in_paise: 5106,
+          total_in_paise: 306360,
+        },
+      },
+      makePlan(20, 'GOLD+', 365, 70, '3519'),
+    ],
+    [makePlan(0, 'Free', 100, 0, null)],
+    [makePlan(21, 'Premium+', 430, 80, '5100')],
+  ];
+  const upgrade = (plan_id, byType = plans) =>
+    nextUpgrade({ plan_id }, types, byType);
+
+  test('offers the next type up, with what it adds', () => {
+    expect(upgrade('19')).toEqual({
+      typeId: 2,
+      name: 'Premium Membership',
+      shortName: 'Premium',
+      gains: [
+        'Up to 70 contact views',
+        'Handpicked Matches According to Your Preference',
+        'Free 5 Kundli Milan By a Qualified Astrologer',
+        'Personal Relationship Manager',
+      ],
+      price: '₹2,553',
+      total: '₹3,063.60',
+    });
+    expect(upgrade(0).shortName).toBe('Normal');
+    expect(upgrade(null).shortName).toBe('Normal');
+  });
+
+  test('reads the type from plan_id: GOLD+ is Premium, not Premium +', () => {
+    expect(upgrade(20)).toMatchObject({
+      typeId: 4,
+      shortName: 'Premium +',
+      gains: ['Up to 80 contact views', 'Membership for up to 14 months'],
+      total: null,
+    });
+  });
+
+  test('nothing at the top, for an unknown plan or before plans load', () => {
+    expect(upgrade(21)).toBeNull();
+    expect(upgrade(99)).toBeNull();
+    expect(upgrade(undefined)).toBeNull();
+    // Premium still loading: does not skip ahead to Premium +.
+    expect(upgrade(19, [plans[0], null, plans[2], plans[3]])).toBeNull();
+    expect(nextUpgrade({ plan_id: 19 }, undefined, [])).toBeNull();
   });
 });

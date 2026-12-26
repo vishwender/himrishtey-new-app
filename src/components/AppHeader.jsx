@@ -36,7 +36,7 @@ import {
   planLabel,
 } from '../screens/home/discoverFeed';
 import { formatMoney } from '../screens/wallet/walletFeed';
-import { tierIcon } from '../screens/membership/tierIcon';
+import { planIcon } from '../screens/membership/tierIcon';
 import {
   brand,
   colors,
@@ -91,7 +91,7 @@ export default function AppHeader({ variant = 'compact', title }) {
   const bellTransform = useBellShake(memberId, notificationsReady, unreadCount);
   const status = accountStatus(accountCheck(profileQuery));
   // The plan's tier icon, as on the Membership screens (a crown without one).
-  const PlanIcon = tierIcon(user?.plan_name);
+  const PlanIcon = planIcon(user);
 
   const refetchProfile = profileQuery.refetch;
   useEffect(() => {

@@ -9,12 +9,24 @@ import {
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, Crown } from 'lucide-react-native';
+import { useQueries, useQuery } from '@tanstack/react-query';
+import {
+  Check,
+  ChevronRight,
+  CircleArrowUp,
+  Columns3,
+  Crown,
+} from 'lucide-react-native';
 
 import DuotoneIcon from '../../components/DuotoneIcon';
-import { getRecentPurchases } from '../../api/membershipApi';
+import {
+  getMembershipPlans,
+  getMemberships,
+  getRecentPurchases,
+} from '../../api/membershipApi';
+import AccountRow from '../../components/account/AccountRow';
 import AppButton from '../../components/AppButton';
+import SectionTitle from '../../components/profile/SectionTitle';
 import Screen from '../../components/Screen';
 import { useAuth } from '../../context/AuthContext';
 import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
@@ -30,8 +42,8 @@ import {
   spacing,
   typography,
 } from '../../theme';
-import { currentMembership, purchaseView } from './membershipFeed';
-import { tierIcon } from './tierIcon';
+import { currentMembership, nextUpgrade, purchaseView } from './membershipFeed';
+import { planIcon, tierIcon } from './tierIcon';
 
 // "My Membership" (signed-in stack; opened from the header's photo menu
 // and the membership-expiry reminder): one card with the current plan from
@@ -42,6 +54,13 @@ import { tierIcon } from './tierIcon';
 // loads) and memberships/purchases are cached queries, refetched each time
 // the screen is shown again and on pull to refresh, each on its own: a
 // failed one shows its own message and Retry and keeps what it loaded last.
+//
+// Below the card, the next membership type up from the member's
+// (nextUpgrade), when there is one: Upgrade Now opens Membership Plans with
+// that type selected. It needs the types and every type's plans (the cached
+// queries Membership Plans and Compare Plans use); until they load, or if
+// they fail, it is left out, as the buttons below still lead to the plans.
+// Then a Compare Plans row and View Membership Plans.
 export default function MembershipScreen() {
   const { user } = useAuth();
   const navigation = useNavigation();
@@ -51,6 +70,18 @@ export default function MembershipScreen() {
   const purchasesQuery = useQuery({
     queryKey: queryKeys.membershipPurchases(memberId),
     queryFn: getRecentPurchases,
+  });
+  const typesQuery = useQuery({
+    queryKey: queryKeys.membershipTypes(memberId),
+    queryFn: getMemberships,
+  });
+  const types = typesQuery.data ?? [];
+  const planQueries = useQueries({
+    queries: types.map(type => ({
+      queryKey: queryKeys.membershipPlans(memberId, type.id),
+      queryFn: async () => (await getMembershipPlans(type.id)).plans,
+      staleTime: Infinity,
+    })),
   });
   const profile = profileQuery.data ?? null;
   const purchases = purchasesQuery.data ?? null;
@@ -66,20 +97,33 @@ export default function MembershipScreen() {
 
   const load = () =>
     Promise.all([profileQuery.refetch(), purchasesQuery.refetch()]);
-  useRefetchOnFocus(load);
+  // The upgrade's data: the types, and the plans that failed (or all).
+  const loadUpgrade = allPlans =>
+    Promise.all([
+      typesQuery.refetch(),
+      ...planQueries
+        .filter(query => allPlans || query.isError)
+        .map(query => query.refetch()),
+    ]);
+  useRefetchOnFocus(() => Promise.all([load(), loadUpgrade(false)]));
 
   const refresh = async () => {
     setRefreshing(true);
     try {
-      await load();
+      await Promise.all([load(), loadUpgrade(true)]);
     } finally {
       setRefreshing(false);
     }
   };
 
   const details = currentMembership(profile || user);
+  const upgrade = nextUpgrade(
+    profile || user,
+    types,
+    planQueries.map(query => query.data),
+  );
   // The plan's tier icon, as on Membership Plans; the crown without a plan.
-  const PlanIcon = details.hasPlan ? tierIcon(details.name) : Crown;
+  const PlanIcon = details.hasPlan ? planIcon(profile || user) : Crown;
 
   const retry = (key, label) =>
     errors[key] ? (
@@ -197,9 +241,59 @@ export default function MembershipScreen() {
           ) : null}
         </View>
 
+        {upgrade ? (
+          <View style={styles.card}>
+            <SectionTitle
+              title={`Upgrade to ${upgrade.shortName}`}
+              icon={tierIcon(upgrade.name)}
+            />
+            <View style={styles.gains} accessibilityRole="list">
+              {upgrade.gains.map(gain => (
+                <View key={gain} style={styles.gain}>
+                  <Check size={18} color={colors.success} />
+                  <Text style={[styles.value, styles.fill]}>{gain}</Text>
+                </View>
+              ))}
+            </View>
+            <Text style={styles.price}>{`Plans from ${upgrade.price}`}</Text>
+            {upgrade.total ? (
+              <Text style={styles.caption}>
+                {`${upgrade.total} with GST and platform fee`}
+              </Text>
+            ) : null}
+            {details.hasPlan && details.status === 'Active' ? (
+              // The API starts a bought plan at once; days left are not added.
+              <Text style={styles.footnote}>
+                The new plan starts when you pay and replaces your current plan
+                and its remaining days.
+              </Text>
+            ) : null}
+            <AppButton
+              title="Upgrade Now"
+              icon={CircleArrowUp}
+              onPress={() =>
+                navigation.navigate('MembershipPlans', {
+                  typeId: upgrade.typeId,
+                })
+              }
+              style={styles.upgrade}
+            />
+          </View>
+        ) : null}
+
+        <View style={[styles.card, styles.compare]}>
+          <AccountRow
+            icon={Columns3}
+            title="Compare Plans"
+            subtitle="See prices and services side by side"
+            onPress={() => navigation.navigate('MembershipCompare')}
+          />
+        </View>
+
         <AppButton
           title="View Membership Plans"
           icon={ChevronRight}
+          variant={upgrade ? 'secondary' : 'primary'}
           onPress={() => navigation.navigate('MembershipPlans')}
           style={styles.button}
         />
@@ -311,5 +405,14 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     marginTop: spacing.md,
   },
+  gains: { gap: spacing.sm, marginTop: spacing.md },
+  gain: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  price: {
+    ...typography.heading,
+    color: colors.primary,
+    marginTop: spacing.md,
+  },
+  upgrade: { marginTop: spacing.md },
+  compare: { paddingVertical: 0, paddingHorizontal: spacing.md },
   button: { marginTop: spacing.lg },
 });

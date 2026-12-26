@@ -63,7 +63,7 @@ import {
   relationshipManager,
 } from './accountView';
 import MemberPlaceholder from '../../components/MemberPlaceholder';
-import { tierIcon } from '../membership/tierIcon';
+import { planIcon } from '../membership/tierIcon';
 import { logEvent } from '../../services/analytics';
 
 const ICONS = {
@@ -362,7 +362,7 @@ export default function AccountScreen() {
                       // My Membership shows the plan's tier icon, as in the
                       // header's photo menu.
                       row.key === 'membership'
-                        ? tierIcon(member?.plan_name)
+                        ? planIcon(member)
                         : ICONS[row.icon]
                     }
                     title={row.title}
