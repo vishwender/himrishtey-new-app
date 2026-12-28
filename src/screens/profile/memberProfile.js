@@ -27,6 +27,56 @@ export function profileLocation(member) {
   return [...new Set(parts)].join(', ');
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// The member profile's last-seen pill in Profile Highlights, from
+// search/profile's `last_active_date` ('YYYY-MM-DD', the day in India time
+// the member last used the app, or logged in on the old apps), counted in
+// calendar days on the phone. Rough on purpose: the stored time is not
+// shown. `{label, tone, today}`: tone 'recent' (today or yesterday, green)
+// or 'week' (2 to 29 days, gold); `today` pulses the pill's dot. null (no
+// pill) when there is no date, it cannot be read, or it is 30 days or more
+// ago: old dates are often only the last login on the old apps, which keep
+// members signed in, so "over a month ago" would wrongly mark active members
+// as inactive. A date after today (a phone clock behind India's) counts as
+// today.
+export function lastSeenInfo(date, now = new Date()) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(display(date));
+  if (!match) {
+    return null;
+  }
+  const [year, month, day] = [
+    Number(match[1]),
+    Number(match[2]) - 1,
+    Number(match[3]),
+  ];
+  const seen = new Date(year, month, day);
+  if (seen.getMonth() !== month || seen.getDate() !== day) {
+    return null;
+  }
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  // Rounded, as a day across a clock change is not exactly 24 hours.
+  const days = Math.round((today - seen) / DAY_MS);
+  if (days <= 0) {
+    return { label: 'Active today', tone: 'recent', today: true };
+  }
+  if (days === 1) {
+    return { label: 'Active yesterday', tone: 'recent', today: false };
+  }
+  if (days < 7) {
+    return { label: `Active ${days} days ago`, tone: 'week', today: false };
+  }
+  if (days < 30) {
+    const weeks = Math.floor(days / 7);
+    return {
+      label: `Active ${weeks} ${weeks === 1 ? 'week' : 'weeks'} ago`,
+      tone: 'week',
+      today: false,
+    };
+  }
+  return null;
+}
+
 // Said in the member profile's About Me card when the member wrote nothing.
 export const ABOUT_ME_EMPTY =
   'This member has not added anything about themselves yet.';

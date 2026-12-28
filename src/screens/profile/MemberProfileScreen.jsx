@@ -65,6 +65,7 @@ import {
   display,
   glanceFacts,
   interestButton,
+  lastSeenInfo,
   profileLocation,
   profileSections,
   shareMessage,
@@ -486,6 +487,7 @@ export default function MemberProfileScreen({ route, navigation }) {
               <ProfileHighlights
                 facts={facts}
                 profileId={display(member.profile_id)}
+                lastSeen={lastSeenInfo(member.last_active_date)}
                 style={styles.card}
               />
             </ScrollReveal>

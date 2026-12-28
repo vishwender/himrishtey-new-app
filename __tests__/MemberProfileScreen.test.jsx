@@ -698,3 +698,29 @@ describe('Previous and Next profile', () => {
     expect(mockReplace).toHaveBeenLastCalledWith(...step('HR8', 'next'));
   });
 });
+
+test('Profile Highlights shows when the member was last active', async () => {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(
+    now.getDate(),
+  )}`;
+  getMemberProfile.mockResolvedValue({ ...member, last_active_date: today });
+  const screen = await renderScreen();
+  expect(screen.texts()).toContain('Active today');
+  expect(
+    screen.root.findAll(
+      n => n.props.accessibilityLabel === 'Last seen: Active today',
+    ).length,
+  ).toBeGreaterThan(0);
+});
+
+test.each([null, '2020-01-01'])(
+  'Profile Highlights shows no last seen for %s (none, or over a month)',
+  async date => {
+    getMemberProfile.mockResolvedValue({ ...member, last_active_date: date });
+    const screen = await renderScreen();
+    expect(screen.texts()).toContain('Profile Highlights');
+    expect(screen.texts()).not.toContain('Active');
+  },
+);

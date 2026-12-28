@@ -17,6 +17,9 @@ const colors = {
 
   accent: brand.accent,
   accentSoft: mix(brand.accent, '#ffffff', 0.84),
+  // Gold text and marks on accentSoft (5.3:1; the accent itself is too pale
+  // to read): Profile Highlights' last-seen pill.
+  accentText: mix(brand.accent, '#000000', 0.5),
 
   background: brand.page,
   surface: brand.surface,

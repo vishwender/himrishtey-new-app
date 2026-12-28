@@ -3,6 +3,7 @@ import {
   glanceFacts,
   inRows,
   interestButton,
+  lastSeenInfo,
   profileLocation,
   profileSections,
   ABOUT_ME_EMPTY,
@@ -25,6 +26,50 @@ test('profileLocation joins city, state and country without repeats', () => {
       country_living_in: 'India',
     }),
   ).toBe('Delhi, India');
+});
+
+test('lastSeenInfo gives a rough time and tone by calendar day', () => {
+  const now = new Date(2026, 11, 28, 9, 30);
+  const info = date => {
+    const { label, tone } = lastSeenInfo(date, now);
+    return [label, tone];
+  };
+  expect(lastSeenInfo('2026-12-28', now)).toEqual({
+    label: 'Active today',
+    tone: 'recent',
+    today: true,
+  });
+  expect(info('2026-12-27')).toEqual(['Active yesterday', 'recent']);
+  expect(lastSeenInfo('2026-12-27', now).today).toBe(false);
+  expect(info('2026-12-25')).toEqual(['Active 3 days ago', 'week']);
+  expect(info('2026-12-22')).toEqual(['Active 6 days ago', 'week']);
+  expect(info('2026-12-21')).toEqual(['Active 1 week ago', 'week']);
+  expect(info('2026-12-14')).toEqual(['Active 2 weeks ago', 'week']);
+  expect(info('2026-11-29')).toEqual(['Active 4 weeks ago', 'week']);
+  // 30 days or more: no pill.
+  expect(lastSeenInfo('2026-11-28', now)).toBeNull();
+  expect(lastSeenInfo('2025-01-01', now)).toBeNull();
+  // Calendar days, whatever the hour: late yesterday is still yesterday.
+  expect(lastSeenInfo('2026-12-27', new Date(2026, 11, 28, 0, 5)).label).toBe(
+    'Active yesterday',
+  );
+  // A phone clock behind India's.
+  expect(info('2026-12-29')).toEqual(['Active today', 'recent']);
+});
+
+test('lastSeenInfo gives nothing without a readable date', () => {
+  const now = new Date(2026, 11, 28);
+  for (const value of [
+    null,
+    undefined,
+    '',
+    'null',
+    '12-28-2026',
+    '2026-02-30',
+    '2026-13-01',
+  ]) {
+    expect(lastSeenInfo(value, now)).toBeNull();
+  }
 });
 
 test('profileSections keeps only sections and rows with data', () => {
