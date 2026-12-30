@@ -38,11 +38,13 @@ import PhotoShade, { photoTextShadow } from '../PhotoShade';
 // name and age, location, education, and the Send Interest and
 // Shortlist buttons (MemberActionButtons; `state` from memberActionState,
 // by default the member's own fields). `height` makes the card fill the
-// list (one per screen). `inset` ({progress, space}, only with `height`)
-// lowers the card's top edge by `space` dp while the Animated.Value
-// `progress` is 0, and not at all at 1 (Discover's heading, which hides on
-// scrolling): the photo and badges move, the details and buttons stay, and
-// nothing is laid out again, so it is smooth in the middle of a scroll.
+// list (one per screen). `inset` ({progress, space, bottom}, only with
+// `height`) lowers the card's top edge by `space` dp and raises its bottom
+// edge by `bottom` dp while the Animated.Value `progress` is 0, and not at all
+// at 1 (Discover's heading and the tab bar, which hide on scrolling): the
+// photo and badges move with the top edge, the details and buttons with the
+// bottom one, and nothing is laid out again, so it is smooth in the middle of
+// a scroll.
 // Tapping the photo or the name and details calls onViewProfile; a drag
 // that starts there (e.g. a sideways swipe) does not (useTapOnly).
 export default function MemberCard({
@@ -173,14 +175,14 @@ export default function MemberCard({
             style={[styles.shape, { transform: lowered.shadow }]}
           />
         </View>
-        <View style={styles.clip}>
+        <Animated.View style={[styles.clip, { transform: lowered.bottom }]}>
           <Animated.View style={[styles.clip, { transform: lowered.top }]}>
             {photo}
             {badges}
           </Animated.View>
           <PhotoShade />
           {info}
-        </View>
+        </Animated.View>
       </View>
     );
   }
@@ -194,10 +196,11 @@ export default function MemberCard({
   );
 }
 
-// The transforms for `inset`: `top` moves the photo and badges down, and
+// The transforms for `inset`: `bottom` moves the whole card up, `top` moves the
+// photo and badges inside it down (past that, as they moved up with it), and
 // `shadow` shrinks the shadow's box to the part of the card still showing.
 function useInset(inset, height) {
-  const { progress, space } = inset || {};
+  const { progress, space, bottom = 0 } = inset || {};
   return useMemo(() => {
     if (!progress || !height) {
       return null;
@@ -205,13 +208,14 @@ function useInset(inset, height) {
     const from = (start, end) =>
       progress.interpolate({ inputRange: [0, 1], outputRange: [start, end] });
     return {
-      top: [{ translateY: from(space, 0) }],
+      bottom: [{ translateY: from(-bottom, 0) }],
+      top: [{ translateY: from(space + bottom, 0) }],
       shadow: [
-        { translateY: from(space / 2, 0) },
-        { scaleY: from((height - space) / height, 1) },
+        { translateY: from((space - bottom) / 2, 0) },
+        { scaleY: from((height - space - bottom) / height, 1) },
       ],
     };
-  }, [progress, space, height]);
+  }, [progress, space, bottom, height]);
 }
 
 // How far (dp) a finger may move between touching and lifting and still

@@ -1,8 +1,10 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 
 import App from '../App';
 import { getCurrentMember } from '../src/api/authApi';
+import { navigationRef } from '../src/navigation/navigationRef';
 import { queryClient } from '../src/query/queryClient';
 import { clearSession, saveSession } from '../src/services/authStorage';
 
@@ -43,4 +45,31 @@ test('a saved session goes straight to the tabs', async () => {
   expect(getCurrentMember).toHaveBeenCalled();
   expect(texts).toContain('Discover');
   expect(texts).not.toContain('We Connect Hearts,\nNot Just Relationships');
+});
+
+test('the tab bar lies over Discover, and the other tabs end above it', async () => {
+  await saveSession('saved-token', 7);
+  getCurrentMember.mockResolvedValue({ id: 7, full_name: 'Test Member' });
+  await renderApp();
+  const { root } = renderer;
+  const styles = () =>
+    root
+      .findAll(node => typeof node.type === 'string')
+      .map(node => StyleSheet.flatten(node.props.style) || {});
+  const bars = () =>
+    styles().filter(
+      style => style.position === 'absolute' && style.height === 49,
+    );
+  const paddedScenes = () =>
+    styles().filter(style => style.flex === 1 && style.paddingBottom === 49);
+  // Discover's bar can slide; its screen runs behind it.
+  expect(bars()).toHaveLength(1);
+  expect(bars()[0].transform).toEqual([{ translateY: 0 }]);
+  expect(paddedScenes()).toHaveLength(0);
+
+  await ReactTestRenderer.act(async () =>
+    navigationRef.navigate('Main', { screen: 'Account' }),
+  );
+  expect(bars()).toHaveLength(1);
+  expect(paddedScenes()).toHaveLength(1);
 });

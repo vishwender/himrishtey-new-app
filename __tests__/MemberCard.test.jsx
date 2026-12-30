@@ -103,7 +103,7 @@ test('a member who blurs their photo is drawn blurred', () => {
   expect(draw({ photo_blurred: false })).toBeUndefined();
 });
 
-test('inset lowers the photo and badges, not the details, without resizing', () => {
+test('inset lowers the photo and badges and raises the details, without resizing', () => {
   const { Animated: RNAnimated, StyleSheet: Sheet } = require('react-native');
   const progress = new RNAnimated.Value(0);
   let card;
@@ -112,7 +112,7 @@ test('inset lowers the photo and badges, not the details, without resizing', () 
       <MemberCard
         member={{ id: 1, full_name: 'Asha', profile_id: 'HR1' }}
         height={500}
-        inset={{ progress, space: 80 }}
+        inset={{ progress, space: 80, bottom: 49 }}
       />,
     );
   });
@@ -132,7 +132,7 @@ test('inset lowers the photo and badges, not the details, without resizing', () 
     return total;
   };
   const size = () => Sheet.flatten(card.toJSON().props.style).height;
-  expect([lowered('HR1'), lowered('Asha'), size()]).toEqual([80, 0, 500]);
+  expect([lowered('HR1'), lowered('Asha'), size()]).toEqual([80, -49, 500]);
   act(() => progress.setValue(1));
   expect([lowered('HR1'), lowered('Asha'), size()]).toEqual([0, 0, 500]);
   act(() => card.unmount());

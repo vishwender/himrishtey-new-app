@@ -1,4 +1,11 @@
-import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -19,6 +26,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Heart } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getDiscoverProfiles } from '../../api/discoverApi';
 import AppButton from '../../components/AppButton';
@@ -31,6 +39,10 @@ import useHideOnScroll from '../../hooks/useHideOnScroll';
 import useReduceMotion from '../../hooks/useReduceMotion';
 import CategoryTabs from '../../components/home/CategoryTabs';
 import MemberCard from '../../components/home/MemberCard';
+import {
+  TAB_BAR_HEIGHT,
+  tabBarStyle,
+} from '../../components/navigation/tabBarStyle';
 import { useAuth } from '../../context/AuthContext';
 import { queryKeys } from '../../query/keys';
 import {
@@ -54,6 +66,8 @@ const CARD_GAP = spacing.sm;
 // The space between the heading's line (or, once it has hidden, the category
 // tabs) and the card.
 const LIST_TOP = spacing.sm + 2;
+// Past the screen's edge, so the hidden tab bar's shadow does not show.
+const TAB_BAR_SHADOW = spacing.lg;
 // How long the Undo bar stays after an action.
 const UNDO_MS = 6000;
 
@@ -69,7 +83,10 @@ const UNDO_MS = 6000;
 // removes the shortlist, and puts the card back where it was. Tapping a
 // card opens MemberProfile. The category's heading slides away while
 // scrolling down, the card's photo rising into its place, and comes back on
-// scrolling up (useHideOnScroll).
+// scrolling up (useHideOnScroll). The bottom tab bar slides away and back with
+// it, the card's details and buttons moving down into its place. Both stay
+// with one card or none, when there may be nothing to scroll to bring the tab
+// bar back.
 export default function HomeScreen() {
   const navigation = useNavigation();
   const { user } = useAuth();
@@ -77,7 +94,7 @@ export default function HomeScreen() {
   const [busyMember, setBusyMember] = useState(null);
   const reduceMotion = useReduceMotion();
   const [listHeight, setListHeight] = useState(0);
-  const heading = useHideOnScroll(reduceMotion);
+  const { bottom: bottomInset } = useSafeAreaInsets();
   // {message, revert: async () => void | null}: the last action, undoable.
   const [undo, setUndo] = useState(null);
   const [undoBusy, setUndoBusy] = useState(false);
@@ -116,6 +133,23 @@ export default function HomeScreen() {
       member => memberActionState(member, overrideFor(member)),
       holding,
     );
+
+  const profiles = visibleFor(selectedTab);
+  const heading = useHideOnScroll(reduceMotion, {
+    enabled: profiles.length > 1,
+  });
+  const { progress } = heading;
+  // The tab bar slides away with the heading, on this tab only.
+  useLayoutEffect(() => {
+    const barStyle = tabBarStyle(bottomInset);
+    const translateY = progress.interpolate({
+      inputRange: [0, 1],
+      outputRange: [0, barStyle.height + TAB_BAR_SHADOW],
+    });
+    navigation.setOptions({
+      tabBarStyle: [barStyle, { transform: [{ translateY }] }],
+    });
+  }, [navigation, progress, bottomInset]);
 
   const selectTab = tabId => {
     userScrolledRef.current = false;
@@ -292,7 +326,6 @@ export default function HomeScreen() {
   };
 
   const tab = TABS.find(item => item.id === selectedTab) || TABS[0];
-  const profiles = visibleFor(selectedTab);
   const loadError = feed.isError
     ? feed.error?.message || 'Unable to load profiles.'
     : '';
@@ -302,14 +335,14 @@ export default function HomeScreen() {
   // to the card and stops dead.
   const cardStep = PixelRatio.roundToNearestPixel(listHeight);
   const cardHeight = cardStep ? cardStep - CARD_GAP : null;
-  // While the heading shows, each card's top edge is lowered to leave room for
-  // it, moving with it; the cards themselves never change size or place.
+  // While the heading and the tab bar show, each card's top edge is lowered and
+  // its bottom edge raised to leave room for them, moving with them; the cards
+  // themselves never change size or place.
   const headingSpace = PixelRatio.roundToNearestPixel(
     Math.max(0, heading.height - LIST_TOP),
   );
-  const { progress } = heading;
   const inset = useMemo(
-    () => ({ progress, space: headingSpace }),
+    () => ({ progress, space: headingSpace, bottom: TAB_BAR_HEIGHT }),
     [progress, headingSpace],
   );
   const undoShift = useMemo(
@@ -408,7 +441,7 @@ export default function HomeScreen() {
       </View>
       {/* The feed and, over its top, the heading and the Undo bar (clear of
           the buttons). */}
-      <View style={styles.feed}>
+      <View style={[styles.feed, { marginBottom: bottomInset }]}>
         <FlatList
           key={selectedTab}
           style={styles.list}
@@ -576,6 +609,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     paddingTop: spacing.xxl * 2,
+    // Clear of the tab bar.
+    paddingBottom: TAB_BAR_HEIGHT + spacing.lg,
     paddingHorizontal: spacing.xl,
   },
   emptyTitle: {
@@ -592,7 +627,9 @@ const styles = StyleSheet.create({
   footer: {
     alignItems: 'center',
     gap: spacing.sm,
-    paddingVertical: spacing.xl,
+    paddingTop: spacing.xl,
+    // Clear of the tab bar.
+    paddingBottom: TAB_BAR_HEIGHT + spacing.xl,
   },
   retry: { ...typography.label, color: colors.primary },
   // Cuts off the heading as it slides up behind the tabs, which stay above it

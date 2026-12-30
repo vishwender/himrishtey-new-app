@@ -1,5 +1,11 @@
 import React from 'react';
-import { AccessibilityInfo, Alert, FlatList, PixelRatio } from 'react-native';
+import {
+  AccessibilityInfo,
+  Alert,
+  FlatList,
+  PixelRatio,
+  StyleSheet,
+} from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { profileList } from '../src/services/profileQueue';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -27,9 +33,14 @@ jest.mock('../src/api/memberApi', () => ({
 }));
 
 const mockNavigate = jest.fn();
-jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => ({ navigate: mockNavigate }),
-}));
+const mockSetOptions = jest.fn();
+jest.mock('@react-navigation/native', () => {
+  const navigation = {
+    navigate: (...args) => mockNavigate(...args),
+    setOptions: (...args) => mockSetOptions(...args),
+  };
+  return { useNavigation: () => navigation };
+});
 
 const mockSignOut = jest.fn();
 jest.mock('../src/context/AuthContext', () => ({
@@ -484,12 +495,12 @@ test('pull to refresh starts the tab again from its first page', async () => {
   expect(screen.texts()).not.toContain('Member 2');
 });
 
-describe('the heading while scrolling', () => {
+describe('the heading and the tab bar while scrolling', () => {
   // The feed area is 610 dp tall under the tabs (a 600 dp list), and the
   // heading 90, 10 of them the space above the card that is always there.
-  const openFeed = async () => {
+  const openFeed = async (profiles = [member(1), member(2), member(3)]) => {
     getDiscoverProfiles.mockResolvedValue({
-      profiles: [member(1), member(2), member(3)],
+      profiles,
       nextCursor: null,
     });
     const screen = await renderScreen();
@@ -509,7 +520,17 @@ describe('the heading while scrolling', () => {
     const hidden = () => card().inset.progress.__getValue() === 1;
     // [scroll step, card height, room left for the heading]
     const size = () => [card().step, card().height, card().inset.space];
-    return { ...screen, scrollTo, card, size, hidden };
+    // How far down the tab bar has slid, and its height.
+    const tabBar = () => {
+      const style = StyleSheet.flatten(
+        mockSetOptions.mock.calls.at(-1)[0].tabBarStyle,
+      );
+      return {
+        down: style.transform[0].translateY.__getValue(),
+        height: style.height,
+      };
+    };
+    return { ...screen, scrollTo, card, size, hidden, tabBar };
   };
 
   test('hides on scrolling down and returns on scrolling up, without resizing a card', async () => {
@@ -547,5 +568,35 @@ describe('the heading while scrolling', () => {
     expect(screen.hidden()).toBe(true);
     await screen.press('tab', 'Recent');
     expect(screen.hidden()).toBe(false);
+  });
+
+  test('the tab bar slides away and back with the heading, setting no options', async () => {
+    const screen = await openFeed();
+    expect(screen.tabBar()).toEqual({ down: 0, height: 49 });
+    // Room for the bar at the bottom of each card.
+    expect(screen.card().inset.bottom).toBe(49);
+    const calls = mockSetOptions.mock.calls.length;
+
+    await screen.scrollTo(600);
+    expect(screen.tabBar().down).toBeGreaterThan(screen.tabBar().height);
+    await screen.scrollTo(500);
+    expect(screen.tabBar().down).toBe(0);
+    await screen.scrollTo(1200);
+    await screen.press('tab', 'Recent');
+    expect(screen.tabBar().down).toBe(0);
+    expect(mockSetOptions).toHaveBeenCalledTimes(calls);
+  });
+
+  test('both come back, and stay, once one card is left', async () => {
+    const screen = await openFeed([member(1), member(2)]);
+    await screen.scrollTo(600);
+    expect(screen.hidden()).toBe(true);
+
+    await storeRelation(2, 'shortlist', true);
+    expect(screen.texts()).not.toContain('Member 2');
+    expect(screen.hidden()).toBe(false);
+    expect(screen.tabBar().down).toBe(0);
+    await screen.scrollTo(100);
+    expect(screen.tabBar().down).toBe(0);
   });
 });

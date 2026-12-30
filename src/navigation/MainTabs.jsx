@@ -1,12 +1,17 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Activity, Heart, Search, User } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import ActivitiesScreen from '../screens/activities/ActivitiesScreen';
 import AccountScreen from '../screens/account/AccountScreen';
 import HomeScreen from '../screens/home/HomeScreen';
 import SearchScreen from '../screens/search/SearchScreen';
 import { animatedTabOptions } from '../components/navigation/AnimatedTabIcon';
+import {
+  TAB_BAR_HEIGHT,
+  tabBarStyle,
+} from '../components/navigation/tabBarStyle';
 import { brand, colors } from '../theme';
 
 const Tab = createBottomTabNavigator();
@@ -19,24 +24,31 @@ const TAB_OPTIONS = {
   Account: animatedTabOptions(User),
 };
 
+// Discover runs behind the bar, which it slides away while scrolling down, and
+// leaves room for it itself (HomeScreen).
+const DISCOVER_OPTIONS = {
+  ...TAB_OPTIONS.Discover,
+  sceneStyle: { paddingBottom: 0 },
+};
+
 export default function MainTabs() {
+  const { bottom } = useSafeAreaInsets();
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-        },
+        tabBarStyle: tabBarStyle(bottom),
+        // The bar lies over the screens: they end above it.
+        sceneStyle: { paddingBottom: TAB_BAR_HEIGHT + bottom },
         tabBarLabelStyle: { fontFamily: brand.fonts.medium, fontSize: 12 },
       }}
     >
       <Tab.Screen
         name="Discover"
         component={HomeScreen}
-        options={TAB_OPTIONS.Discover}
+        options={DISCOVER_OPTIONS}
       />
       <Tab.Screen
         name="Search"
