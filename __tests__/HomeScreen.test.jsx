@@ -2,6 +2,7 @@ import React from 'react';
 import {
   AccessibilityInfo,
   Alert,
+  Animated,
   FlatList,
   PixelRatio,
   StyleSheet,
@@ -496,6 +497,19 @@ test('pull to refresh starts the tab again from its first page', async () => {
 });
 
 describe('the heading and the tab bar while scrolling', () => {
+  // Jest has no native driver to read the list's offset, so do it here.
+  let event;
+  beforeEach(() => {
+    event = jest
+      .spyOn(Animated, 'event')
+      .mockImplementation(([mapping], { listener }) => scrolled => {
+        const { y } = scrolled.nativeEvent.contentOffset;
+        mapping.nativeEvent.contentOffset.y.setValue(y);
+        listener(scrolled);
+      });
+  });
+  afterEach(() => event.mockRestore());
+
   // The feed area is 610 dp tall under the tabs (a 600 dp list), and the
   // heading 90, 10 of them the space above the card that is always there.
   const openFeed = async (profiles = [member(1), member(2), member(3)]) => {
@@ -517,7 +531,8 @@ describe('the heading and the tab bar while scrolling', () => {
       );
     const card = () =>
       screen.list().props.renderItem({ item: member(1) }).props;
-    const hidden = () => card().inset.progress.__getValue() === 1;
+    const progress = () => card().inset.progress.__getValue();
+    const hidden = () => progress() === 1;
     // [scroll step, card height, room left for the heading]
     const size = () => [card().step, card().height, card().inset.space];
     // How far down the tab bar has slid, and its height.
@@ -530,7 +545,7 @@ describe('the heading and the tab bar while scrolling', () => {
         height: style.height,
       };
     };
-    return { ...screen, scrollTo, card, size, hidden, tabBar };
+    return { ...screen, scrollTo, card, size, progress, hidden, tabBar };
   };
 
   test('hides on scrolling down and returns on scrolling up, without resizing a card', async () => {
@@ -539,30 +554,47 @@ describe('the heading and the tab bar while scrolling', () => {
     expect(screen.size()).toEqual([600, 592, 80]);
     const before = screen.card();
 
-    // A small wobble does nothing.
-    await screen.scrollTo(12);
-    expect(screen.hidden()).toBe(false);
-
+    // With the finger, gone once the card is halfway.
+    await screen.scrollTo(150);
+    expect(screen.progress()).toBeCloseTo(0.5);
     await screen.scrollTo(300);
+    expect(screen.hidden()).toBe(true);
+    await screen.scrollTo(600);
+    expect(screen.hidden()).toBe(true);
     await screen.scrollTo(1200);
     expect(screen.hidden()).toBe(true);
     expect(screen.size()).toEqual([600, 592, 80]);
 
-    await screen.scrollTo(1190);
+    await screen.scrollTo(900);
     expect(screen.hidden()).toBe(true);
-    await screen.scrollTo(1100);
-    expect(screen.hidden()).toBe(false);
+    await screen.scrollTo(750);
+    expect(screen.progress()).toBeCloseTo(0.5);
+    await screen.scrollTo(600);
+    expect(screen.progress()).toBe(0);
     // The same props throughout, so no card is drawn again while scrolling.
     expect(screen.card().inset).toBe(before.inset);
     expect(screen.card().actions).toBe(before.actions);
   });
 
+  test('a drag that springs back leaves them as they were', async () => {
+    const screen = await openFeed();
+    // Hidden, then a little way on, or back, and home again.
+    for (const y of [600, 1200, 1300, 1200, 1100, 1200]) {
+      await screen.scrollTo(y);
+    }
+    expect(screen.hidden()).toBe(true);
+    // Shown, then the same.
+    for (const y of [900, 600, 500, 600, 700, 600]) {
+      await screen.scrollTo(y);
+    }
+    expect(screen.progress()).toBe(0);
+  });
+
   test('shows again at the top and on another category', async () => {
     const screen = await openFeed();
-    await screen.scrollTo(30);
-    expect(screen.hidden()).toBe(true);
+    await screen.scrollTo(1200);
     await screen.scrollTo(0);
-    expect(screen.hidden()).toBe(false);
+    expect(screen.progress()).toBe(0);
 
     await screen.scrollTo(600);
     expect(screen.hidden()).toBe(true);
@@ -579,7 +611,7 @@ describe('the heading and the tab bar while scrolling', () => {
 
     await screen.scrollTo(600);
     expect(screen.tabBar().down).toBeGreaterThan(screen.tabBar().height);
-    await screen.scrollTo(500);
+    await screen.scrollTo(0);
     expect(screen.tabBar().down).toBe(0);
     await screen.scrollTo(1200);
     await screen.press('tab', 'Recent');

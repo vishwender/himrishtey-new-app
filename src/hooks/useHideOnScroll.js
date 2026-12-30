@@ -116,3 +116,94 @@ export default function useHideOnScroll(
     translateY,
   };
 }
+
+// How much of a page's slide it takes the heading to go (useFollowScroll). Not
+// all of it, as the space kept for the heading shows between two pages.
+export const FOLLOW_SHARE = 0.5;
+
+// The same for a list that pages (`step` dp a page, 0 until it is known), but
+// following the finger: as one page slides away the heading slides out with
+// it, gone by halfway, and swiping back brings it in the same way. A drag
+// that springs back leaves it as it was. `progress` is worked out from the
+// list's own offset on the native driver, so it moves in the very frame the
+// list does; give the `onScroll` returned here to an Animated list. While not
+// `enabled` it stays 0.
+export function useFollowScroll({ step, enabled = true }) {
+  const [height, setHeight] = useState(0);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  // The offset where hiding starts: `progress` goes from 0 there to 1 half
+  // a page further down. It moves on only once the list is past that by a whole page,
+  // when progress is 0 or 1 whichever of the two pages it is measured from.
+  const start = useRef(new Animated.Value(0)).current;
+  const gate = useRef(new Animated.Value(enabled ? 1 : 0)).current;
+  const now = useRef({ start: 0, offset: 0, step }).current;
+  now.step = step;
+
+  const moveStart = useCallback(
+    to => {
+      if (to !== now.start) {
+        now.start = to;
+        start.setValue(to);
+      }
+    },
+    [now, start],
+  );
+
+  const onScroll = useMemo(
+    () =>
+      Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+        useNativeDriver: true,
+        listener: event => {
+          const y = Math.max(0, event.nativeEvent.contentOffset.y);
+          now.offset = y;
+          if (!now.step) {
+            return;
+          }
+          // Offsets are whole pixels, so a page may end a little short.
+          const pages = (y - now.start) / now.step;
+          if (pages > 1.99) {
+            moveStart((Math.floor(y / now.step + 0.01) - 1) * now.step);
+          } else if (pages < -0.99) {
+            moveStart(Math.ceil(y / now.step - 0.01) * now.step);
+          }
+        },
+      }),
+    [moveStart, now, scrollY],
+  );
+
+  // Shown where the list is now.
+  useEffect(() => {
+    moveStart(step ? Math.ceil(now.offset / step - 0.01) * step : 0);
+    gate.setValue(enabled ? 1 : 0);
+  }, [enabled, gate, moveStart, now, step]);
+
+  const reset = useCallback(() => {
+    now.offset = 0;
+    scrollY.setValue(0);
+    moveStart(0);
+  }, [moveStart, now, scrollY]);
+
+  const onLayout = useCallback(
+    event => setHeight(event.nativeEvent.layout.height),
+    [],
+  );
+
+  const progress = useMemo(
+    () =>
+      Animated.multiply(
+        Animated.subtract(scrollY, start).interpolate({
+          inputRange: [0, (step || 1) * FOLLOW_SHARE],
+          outputRange: [0, 1],
+          extrapolate: 'clamp',
+        }),
+        gate,
+      ),
+    [gate, scrollY, start, step],
+  );
+  const translateY = useMemo(
+    () =>
+      progress.interpolate({ inputRange: [0, 1], outputRange: [0, -height] }),
+    [progress, height],
+  );
+  return { height, progress, onLayout, onScroll, reset, translateY };
+}

@@ -10,7 +10,6 @@ import {
   ActivityIndicator,
   Alert,
   Animated,
-  FlatList,
   PixelRatio,
   Pressable,
   RefreshControl,
@@ -35,7 +34,7 @@ import Screen from '../../components/Screen';
 import TopiLoader from '../../components/TopiLoader';
 import UndoBar from '../../components/UndoBar';
 import { TAP_ANIMATION_TIME } from '../../components/tapMotion';
-import useHideOnScroll from '../../hooks/useHideOnScroll';
+import { useFollowScroll } from '../../hooks/useHideOnScroll';
 import useReduceMotion from '../../hooks/useReduceMotion';
 import CategoryTabs from '../../components/home/CategoryTabs';
 import MemberCard from '../../components/home/MemberCard';
@@ -84,7 +83,7 @@ const UNDO_MS = 6000;
 // removes the shortlist, and puts the card back where it was. Tapping a
 // card opens MemberProfile. The category's heading slides away while
 // scrolling down, the card's photo rising into its place, and comes back on
-// scrolling up (useHideOnScroll). The bottom tab bar slides away and back with
+// scrolling up, following the finger (useFollowScroll). The bottom tab bar slides away and back with
 // it, the card's details and buttons moving down into its place. Both stay
 // with one card or none, when there may be nothing to scroll to bring the tab
 // bar back.
@@ -137,7 +136,13 @@ export default function HomeScreen() {
     );
 
   const profiles = visibleFor(selectedTab);
-  const heading = useHideOnScroll(reduceMotion, {
+  // One scroll step: a card and the gap below it, exactly the list's height in
+  // whole pixels, so the list can page (pagingEnabled). Paging glides to the
+  // next card and slows down into place (smoothPaging); on Android
+  // snapToInterval speeds up to the card and stops dead.
+  const cardStep = PixelRatio.roundToNearestPixel(listHeight);
+  const heading = useFollowScroll({
+    step: cardStep,
     enabled: profiles.length > 1,
   });
   const { progress } = heading;
@@ -331,11 +336,6 @@ export default function HomeScreen() {
   const loadError = feed.isError
     ? feed.error?.message || 'Unable to load profiles.'
     : '';
-  // One scroll step: a card and the gap below it, exactly the list's height in
-  // whole pixels, so the list can page (pagingEnabled). Paging glides to the
-  // next card and slows down into place (smoothPaging); on Android
-  // snapToInterval speeds up to the card and stops dead.
-  const cardStep = PixelRatio.roundToNearestPixel(listHeight);
   const cardHeight = cardStep ? cardStep - CARD_GAP : null;
   // While the heading and the tab bar show, each card's top edge is lowered and
   // its bottom edge raised to leave room for them, moving with them; the cards
@@ -444,7 +444,7 @@ export default function HomeScreen() {
       {/* The feed and, over its top, the heading and the Undo bar (clear of
           the buttons). */}
       <View style={[styles.feed, { marginBottom: bottomInset }]}>
-        <FlatList
+        <Animated.FlatList
           key={selectedTab}
           ref={listRef}
           style={styles.list}
@@ -472,7 +472,7 @@ export default function HomeScreen() {
             profiles.length === 0 ? renderEmpty : renderFooter
           }
           onScroll={heading.onScroll}
-          scrollEventThrottle={16}
+          scrollEventThrottle={1}
           onScrollBeginDrag={() => {
             userScrolledRef.current = true;
           }}
