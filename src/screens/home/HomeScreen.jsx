@@ -49,6 +49,7 @@ import {
   useRelationActions,
   useRelationOverrides,
 } from '../../query/relations';
+import { smoothPaging } from '../../services/pagingGlide';
 import { profileIds, registerProfileList } from '../../services/profileQueue';
 import { colors, spacing, typography } from '../../theme';
 import {
@@ -94,6 +95,7 @@ export default function HomeScreen() {
   const [busyMember, setBusyMember] = useState(null);
   const reduceMotion = useReduceMotion();
   const [listHeight, setListHeight] = useState(0);
+  const listRef = useRef(null);
   const { bottom: bottomInset } = useSafeAreaInsets();
   // {message, revert: async () => void | null}: the last action, undoable.
   const [undo, setUndo] = useState(null);
@@ -331,8 +333,8 @@ export default function HomeScreen() {
     : '';
   // One scroll step: a card and the gap below it, exactly the list's height in
   // whole pixels, so the list can page (pagingEnabled). Paging glides to the
-  // next card and slows down into place; on Android snapToInterval speeds up
-  // to the card and stops dead.
+  // next card and slows down into place (smoothPaging); on Android
+  // snapToInterval speeds up to the card and stops dead.
   const cardStep = PixelRatio.roundToNearestPixel(listHeight);
   const cardHeight = cardStep ? cardStep - CARD_GAP : null;
   // While the heading and the tab bar show, each card's top edge is lowered and
@@ -444,9 +446,14 @@ export default function HomeScreen() {
       <View style={[styles.feed, { marginBottom: bottomInset }]}>
         <FlatList
           key={selectedTab}
+          ref={listRef}
           style={styles.list}
           contentContainerStyle={styles.listContent}
-          onLayout={event => setListHeight(event.nativeEvent.layout.height)}
+          onLayout={event => {
+            setListHeight(event.nativeEvent.layout.height);
+            // Each tab has a list of its own.
+            smoothPaging(listRef.current);
+          }}
           data={profiles}
           keyExtractor={(item, index) => memberKey(item) || String(index)}
           renderItem={({ item }) => (
