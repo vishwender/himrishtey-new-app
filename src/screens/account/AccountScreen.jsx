@@ -190,7 +190,7 @@ export default function AccountScreen() {
       >
         <Text style={styles.muted}>Manage your matrimonial profile.</Text>
 
-        <View style={[styles.card, styles.cardTinted]}>
+        <View style={[styles.card, styles.raised, styles.cardTinted]}>
           <View style={styles.profileRow}>
             <Photo photo={member?.photo} gender={member?.gender} />
             <View style={styles.fill}>
@@ -282,7 +282,7 @@ export default function AccountScreen() {
         <Text style={styles.sectionTitle} accessibilityRole="header">
           Your Relationship Manager
         </Text>
-        <View style={[styles.card, styles.managerCard]}>
+        <View style={[styles.card, styles.raised, styles.managerCard]}>
           <View style={styles.managerRow}>
             <View style={styles.managerAvatar}>
               <DuotoneIcon icon={UserRound} size={30} />
@@ -445,8 +445,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    ...shadows.card,
   },
+  // Only the profile and manager cards have the shadow, so they stand out
+  // from the lists of links.
+  raised: { ...shadows.card },
   // The profile card with its completion bar stands out with the soft
   // crimson tint (as Edit Profile's completion card).
   cardTinted: {

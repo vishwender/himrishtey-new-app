@@ -37,14 +37,7 @@ import {
   PUSH_PERMISSION_DENIED,
   usePushNotifications,
 } from '../../context/PushNotificationContext';
-import {
-  colors,
-  iconTone,
-  radius,
-  shadows,
-  spacing,
-  typography,
-} from '../../theme';
+import { colors, iconTone, radius, spacing, typography } from '../../theme';
 import {
   SETTINGS_SECTIONS,
   SETTINGS_SHAKE,
@@ -249,7 +242,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    ...shadows.card,
   },
   divided: { borderTopWidth: 1, borderTopColor: colors.border },
   switchRow: {

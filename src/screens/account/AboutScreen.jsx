@@ -16,7 +16,7 @@ import Screen from '../../components/Screen';
 import AccountRow, {
   ROW_OPEN_DELAY,
 } from '../../components/account/AccountRow';
-import { colors, radius, shadows, spacing, typography } from '../../theme';
+import { colors, radius, spacing, typography } from '../../theme';
 import { ABOUT_PAGES } from './aboutView';
 import { SETTINGS_SHAKE, versionLabel } from './settingsView';
 
@@ -123,7 +123,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    ...shadows.card,
   },
   divided: { borderTopWidth: 1, borderTopColor: colors.border },
 });

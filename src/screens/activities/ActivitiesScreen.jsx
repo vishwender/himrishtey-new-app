@@ -46,9 +46,9 @@ import useRefetchOnFocus from '../../hooks/useRefetchOnFocus';
 import { queryKeys } from '../../query/keys';
 import { TILES, activityCounts } from './activityFeed';
 
-// Tiles whose icon is drawn in crimson rather than its usual colour (the
-// user's choice for Interests Sent).
-const CRIMSON = new Set(['sent']);
+// White tiles: what the member did (Interests Sent, Profiles I Liked), apart
+// from the tinted ones beside them, what others did.
+const OWN = new Set(['sent', 'likes']);
 
 // Tiles whose icon is turned: Interests Received is the paper plane of
 // Interests Sent turned to point down (incoming).
@@ -231,7 +231,7 @@ export default function ActivitiesScreen() {
                     key={tile.key}
                     style={({ pressed }) => [
                       styles.tile,
-                      { backgroundColor: toneFor(tile.key, Icon).soft },
+                      tileFill(tile.key, Icon),
                       pressed && styles.pressed,
                     ]}
                     onPress={() => open(tile)}
@@ -241,7 +241,7 @@ export default function ActivitiesScreen() {
                     <View style={styles.tileHeader}>
                       <IconSquare
                         icon={Icon}
-                        tone={toneFor(tile.key, Icon)}
+                        tinted={OWN.has(tile.key)}
                         turn={TURNED[tile.key]}
                         filled={FILLED.has(tile.key)}
                       />
@@ -268,14 +268,14 @@ export default function ActivitiesScreen() {
               key={tile.key}
               style={({ pressed }) => [
                 styles.row,
-                { backgroundColor: toneFor(tile.key, Icon).soft },
+                tileFill(tile.key, Icon),
                 pressed && styles.pressed,
               ]}
               onPress={() => open(tile)}
               accessibilityRole="button"
               accessibilityLabel={tileLabel(tile, counts[tile.key])}
             >
-              <IconSquare icon={Icon} tone={toneFor(tile.key, Icon)} />
+              <IconSquare icon={Icon} />
               <View style={styles.fill}>
                 <Text style={styles.tileTitle}>{tile.title}</Text>
                 <Text style={styles.muted}>{tile.subtitle}</Text>
@@ -310,21 +310,24 @@ function inPairs(items) {
   return pairs;
 }
 
-// A tile's icon in its tinted square.
-// A tile's icon colour and its pale tint (the card's background): the
-// icon's own, or crimson for the tiles in CRIMSON.
-function toneFor(key, Icon) {
-  return CRIMSON.has(key)
-    ? { color: colors.primary, soft: colors.primarySoft }
-    : iconTone(Icon);
+// A tile's background: its icon's pale tint, or white with an outline for
+// the member's own actions (OWN).
+function tileFill(key, Icon) {
+  const { soft } = iconTone(Icon);
+  return OWN.has(key)
+    ? { backgroundColor: colors.surface, borderColor: colors.border }
+    : { backgroundColor: soft, borderColor: soft };
 }
 
-// A tile's icon in a white square on the tinted card.
-function IconSquare({ icon: Icon, tone, turn, filled = false }) {
+// A tile's icon in a white square, or in its pale tint (`tinted`) on a
+// white tile.
+function IconSquare({ icon: Icon, turn, filled = false, tinted = false }) {
   return (
-    <View style={styles.icon}>
+    <View
+      style={[styles.icon, tinted && { backgroundColor: iconTone(Icon).soft }]}
+    >
       <View style={turn ? { transform: [{ rotate: turn }] } : null}>
-        <DuotoneIcon icon={Icon} size={20} color={tone.color} filled={filled} />
+        <DuotoneIcon icon={Icon} size={20} filled={filled} />
       </View>
     </View>
   );
@@ -406,6 +409,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     padding: spacing.lg,
     borderRadius: radius.lg,
+    borderWidth: 1,
     ...shadows.card,
   },
   tileHeader: {

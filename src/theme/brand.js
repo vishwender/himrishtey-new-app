@@ -41,7 +41,8 @@ const brand = {
     // The live Play Store listing (com.app.himrishtey, today the Flutter
     // app), used by Settings' Rate and Share. This app ships as an update
     // to that listing.
-    playStore: 'https://play.google.com/store/apps/details?id=com.app.himrishtey',
+    playStore:
+      'https://play.google.com/store/apps/details?id=com.app.himrishtey',
   },
 
   // WhatsApp's own green, for its logo on the Account tab's Chat on WhatsApp
@@ -94,50 +95,18 @@ const brand = {
   secondary: '#2f2d5c', // deep indigo: headings, dark sections
   accent: '#f4c86c', // gold: badges, highlights
 
-  // Icon colours, one per meaning (see theme/iconColors.js). Each reads at
-  // least 3:1 on white.
+  // Icon colours, few on purpose so a colour means something (which icon gets
+  // which: theme/iconColors.js). Each reads at least 3:1 on white.
   iconPalette: {
-    location: '#b92c3d', // crimson (brand)
-    education: '#2563eb', // blue
-    profession: '#b45309', // brown
-    height: '#0f766e', // teal
-    like: '#db2777', // pink
-    interest: '#7c3aed', // violet
-    shortlist: '#ea580c', // orange
-    views: '#0891b2', // cyan
-    profileId: '#4f46e5', // indigo
-    photo: '#c026d3', // fuchsia
-    family: '#9a3412', // rust
-    religion: '#d97706', // saffron
-    astro: '#4338ca', // deep indigo
-    lifestyle: '#4d7c0f', // olive green
-    person: '#be123c', // rose
-    edit: '#6d28d9', // purple
-    contact: '#0d9488', // sea green
-    phone: '#2563eb', // blue (calls, apart from WhatsApp's sea green)
-    settings: '#475569', // slate
-    share: '#0284c7', // sky blue
-    help: '#1d4ed8', // royal blue
-    security: '#3730a3', // navy
-    policy: '#57534e', // stone
-    // The About screen's policy pages, each its own colour so the five rows
-    // tell apart: About Application is help blue, Terms stone.
-    privacy: '#0e7c5a', // pine green (Privacy Policy)
-    refund: '#c2410c', // burnt orange (Refund & Cancellation)
-    childSafety: '#7e22ce', // purple (Child Safety Standards)
-    aboutApp: '#9d174d', // deep berry (Settings' About row, apart from Help)
-    rate: '#a16207', // amber
-    wallet: '#854d0e', // dark gold
-    membership: '#b7791f', // gold
-    tierFree: '#047857', // emerald (Free membership)
-    tierNormal: '#0369a1', // sapphire (Normal membership)
-    tierPremiumPlus: '#86198f', // plum (Premium + membership)
-    gift: '#be185d', // magenta
+    people: '#b92c3d', // crimson (brand): members, location, likes, interests
+    info: '#433f8a', // indigo, lighter than `secondary`: details and tools
+    value: '#b7791f', // gold: money, membership, offers, rating, shortlist
     verified: '#15803d', // green
-    danger: '#dc2626', // red
-    recent: '#2563eb', // blue (Discover's Recent)
-    search: '#7c3aed', // violet (Search's Quick)
-    filters: '#0f766e', // teal (Search's Advanced)
+    danger: '#dc2626', // red: delete, log out, report
+    // The membership tiers' own colours (Premium is gold).
+    tierFree: '#047857', // emerald
+    tierNormal: '#0369a1', // sapphire
+    tierPremiumPlus: '#86198f', // plum
   },
 
   // Neutrals.

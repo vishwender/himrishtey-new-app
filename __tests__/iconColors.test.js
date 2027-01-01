@@ -39,15 +39,15 @@ test('every listed icon maps to a meaning in the palette', () => {
 });
 
 test('an icon has one colour, looked up by the icon or its name', () => {
-  expect(iconColor(MapPin)).toBe(brand.iconPalette.location);
-  expect(iconColor('MapPin')).toBe(brand.iconPalette.location);
-  expect(iconColor(Share2)).toBe(brand.iconPalette.share);
-  expect(iconColor(Wallet)).toBe(brand.iconPalette.wallet);
+  expect(iconColor(MapPin)).toBe(brand.iconPalette.people);
+  expect(iconColor('MapPin')).toBe(brand.iconPalette.people);
+  expect(iconColor(Share2)).toBe(brand.iconPalette.info);
+  expect(iconColor(Wallet)).toBe(brand.iconPalette.value);
   expect(iconColor('LogOut')).toBe(brand.iconPalette.danger);
   expect(iconColor('BadgeCheck')).toBe(brand.iconPalette.verified);
   // The square behind an icon is a pale tint of its own colour.
   expect(iconTone(Wallet).soft).not.toBe(iconTone(Wallet).color);
   // An icon not listed gets the brand crimson.
-  expect(iconColor('SomethingNew')).toBe(brand.iconPalette.location);
-  expect(iconColor(undefined)).toBe(brand.iconPalette.location);
+  expect(iconColor('SomethingNew')).toBe(brand.iconPalette.people);
+  expect(iconColor(undefined)).toBe(brand.iconPalette.people);
 });

@@ -41,6 +41,7 @@ import ProfileHero from '../../components/profile/ProfileHero';
 import ProfileHighlights from '../../components/profile/ProfileHighlights';
 import ProfileSectionCard, {
   cardStyle,
+  isPlainSection,
 } from '../../components/profile/ProfileSectionCard';
 import ProfileStepButtons, {
   STEP_BUTTONS_SPACE,
@@ -510,10 +511,12 @@ export default function MemberProfileScreen({ route, navigation }) {
               />
             </ScrollReveal>
 
-            {profileSections(member, age).map(section => (
+            {profileSections(member, age).map((section, index, all) => (
               <ScrollReveal key={section.key}>
                 <ProfileSectionCard
                   title={section.title}
+                  plain={isPlainSection(section)}
+                  divided={isPlainSection(all[index - 1])}
                   description={section.description}
                   rows={section.rows}
                   emptyText={section.emptyText}

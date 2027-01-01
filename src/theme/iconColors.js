@@ -1,11 +1,11 @@
 // One colour per icon, so the same icon looks the same on every screen
-// (e.g. MapPin is always crimson). Each icon is mapped to what it means,
-// and each meaning has its own colour from brand.iconPalette (location
-// crimson, education blue, wallet dark gold, verified green, danger red,
-// …). Look an icon up with iconColor(Icon) (its colour) or iconTone(Icon)
-// ({color, soft}: soft is the pale tint of the square behind it). Lucide
-// icons carry their name as displayName ('MapPin'), so the icon itself is
-// the key.
+// (e.g. MapPin is always crimson), from a small palette, brand.iconPalette,
+// so a colour means something: crimson for people, indigo for details and
+// tools, gold for money and saved things, green for verified, red for
+// danger, and the membership tiers' own colours. Look an icon up with
+// iconColor(Icon) (its colour) or iconTone(Icon) ({color, soft}: soft is the
+// pale tint of the square behind it). Lucide icons carry their name as
+// displayName ('MapPin'), so the icon itself is the key.
 //
 // Not covered, by design: icons inside buttons, text fields, checkboxes
 // and tabs follow that component's state (Discover's categories and
@@ -26,66 +26,71 @@ export const ICON_TONES = Object.fromEntries(
 
 // Icon name (Lucide displayName) → meaning.
 export const ICON_GROUPS = {
-  MapPin: 'location',
-  GraduationCap: 'education',
-  Briefcase: 'profession',
-  Ruler: 'height',
-  Heart: 'like',
-  Send: 'interest',
-  Inbox: 'interest',
-  Bookmark: 'shortlist',
-  Eye: 'views',
-  EyeOff: 'views',
-  IdCard: 'profileId',
-  Hash: 'profileId',
-  Clock: 'recent',
-  Search: 'search',
-  SlidersHorizontal: 'filters',
-  Camera: 'photo',
-  Image: 'photo',
-  ImagePlus: 'photo',
-  Users: 'family',
-  UsersRound: 'family',
-  HeartHandshake: 'family',
-  Sparkles: 'religion',
-  MoonStar: 'astro',
-  CalendarDays: 'astro',
-  Leaf: 'lifestyle',
-  User: 'person',
-  UserRound: 'person',
-  Pencil: 'edit',
-  Phone: 'phone',
-  PhoneCall: 'contact',
-  Mail: 'contact',
-  MessageCircle: 'contact',
-  MessageSquare: 'contact',
-  LockOpen: 'contact',
-  Settings: 'settings',
-  Share2: 'share',
-  Info: 'help',
-  BellRing: 'help',
-  LifeBuoy: 'help',
-  Lock: 'security',
-  KeyRound: 'security',
-  Shield: 'privacy',
-  ShieldCheck: 'childSafety',
-  FileText: 'policy',
-  Scale: 'policy',
-  Smartphone: 'aboutApp',
-  RotateCcw: 'refund',
-  Star: 'rate',
-  Wallet: 'wallet',
-  Crown: 'membership',
-  Layers: 'membership',
-  CalendarClock: 'membership',
-  Columns3: 'membership',
+  // People and interest in them.
+  MapPin: 'people',
+  Heart: 'people',
+  Send: 'people',
+  Inbox: 'people',
+  User: 'people',
+  UserRound: 'people',
+  Users: 'people',
+  UsersRound: 'people',
+  HeartHandshake: 'people',
+  Camera: 'people',
+  Image: 'people',
+  ImagePlus: 'people',
+  // Details, tools and help.
+  GraduationCap: 'info',
+  Briefcase: 'info',
+  Ruler: 'info',
+  Sparkles: 'info',
+  MoonStar: 'info',
+  CalendarDays: 'info',
+  Leaf: 'info',
+  IdCard: 'info',
+  Hash: 'info',
+  Eye: 'info',
+  EyeOff: 'info',
+  Clock: 'info',
+  Search: 'info',
+  SlidersHorizontal: 'info',
+  Pencil: 'info',
+  Phone: 'info',
+  PhoneCall: 'info',
+  Mail: 'info',
+  MessageCircle: 'info',
+  MessageSquare: 'info',
+  LockOpen: 'info',
+  Settings: 'info',
+  Share2: 'info',
+  Info: 'info',
+  BellRing: 'info',
+  LifeBuoy: 'info',
+  Lock: 'info',
+  KeyRound: 'info',
+  Shield: 'info',
+  ShieldCheck: 'info',
+  FileText: 'info',
+  Scale: 'info',
+  Smartphone: 'info',
+  RotateCcw: 'info',
+  // Money, membership and what is saved.
+  Wallet: 'value',
+  Crown: 'value',
+  Layers: 'value',
+  CalendarClock: 'value',
+  Columns3: 'value',
+  Gift: 'value',
+  Star: 'value',
+  Bookmark: 'value',
+  // Membership tiers (Premium, a Crown, is gold).
   Ticket: 'tierFree',
   Award: 'tierNormal',
   Gem: 'tierPremiumPlus',
-  Gift: 'gift',
+  // Verified; on Compare Plans, a service a membership includes.
   BadgeCheck: 'verified',
-  // Compare Plans: a service a membership includes, or does not.
   CircleCheck: 'verified',
+  // Danger; on Compare Plans, a service not included.
   CircleX: 'danger',
   LogOut: 'danger',
   Trash2: 'danger',
@@ -99,7 +104,7 @@ function iconName(icon) {
 
 // {color, soft} for an icon; an icon not listed gets the brand crimson.
 export function iconTone(icon) {
-  return ICON_TONES[ICON_GROUPS[iconName(icon)]] || ICON_TONES.location;
+  return ICON_TONES[ICON_GROUPS[iconName(icon)]] || ICON_TONES.people;
 }
 
 export function iconColor(icon) {

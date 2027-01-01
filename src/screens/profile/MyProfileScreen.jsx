@@ -22,6 +22,7 @@ import ProfileScroll from '../../components/profile/ProfileScroll';
 import ProfileHighlights from '../../components/profile/ProfileHighlights';
 import ProfileSectionCard, {
   cardStyle,
+  isPlainSection,
 } from '../../components/profile/ProfileSectionCard';
 import RoundButton from '../../components/profile/RoundButton';
 import ScrollReveal from '../../components/profile/ScrollReveal';
@@ -156,10 +157,12 @@ export default function MyProfileScreen() {
             </View>
           ) : null}
 
-          {sections.map(section => (
+          {sections.map((section, index) => (
             <ScrollReveal key={section.key}>
               <ProfileSectionCard
                 title={section.title}
+                plain={isPlainSection(section)}
+                divided={isPlainSection(sections[index - 1])}
                 description={display(section.description)}
                 rows={section.rows}
                 emptyText="Not added yet."
