@@ -2,15 +2,14 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, radius, shadows, spacing, typography } from '../../theme';
+import ScrollReveal from './ScrollReveal';
 import SectionTitle from './SectionTitle';
 
 // One detail card of a profile (the member profile and My Profile): the
 // title with its icon (SectionTitle), an optional `action` on its right
-// (My Profile's pencil), the description, then label/value rows. With
+// (My Profile's pencil), a line (TitleDivider), the description, then label/value rows. With
 // neither description nor rows it shows `emptyText`. `selectable` lets the
-// member copy their own values. `plain` (isPlainSection) drops the box: the
-// section sits on the page, its text in line with the cards' text, under a
-// thin line when `divided` (it follows another plain one).
+// member copy their own values.
 export default function ProfileSectionCard({
   title,
   description,
@@ -18,21 +17,17 @@ export default function ProfileSectionCard({
   action,
   emptyText,
   selectable = false,
-  plain = false,
-  divided = false,
 }) {
   const empty = !description && !rows.length;
   return (
-    <View
-      style={plain ? [styles.plain, divided && styles.divided] : styles.card}
-      testID={plain ? 'plain-section' : 'section-card'}
-    >
+    <View style={styles.card} testID="section-card">
       <View style={styles.head}>
         <View style={styles.title}>
           <SectionTitle title={title} />
         </View>
         {action}
       </View>
+      <TitleDivider />
       {description ? (
         <Text selectable={selectable} style={styles.description}>
           {description}
@@ -53,12 +48,28 @@ export default function ProfileSectionCard({
   );
 }
 
-// Only these sections of a profile are cards, so they stand out; the rest
-// are plain.
-const CARD_SECTIONS = new Set(['about', 'contact']);
+// A profile's sections (the member profile and My Profile), a card each,
+// rising into view one by one. `renderAction(section)` gives a section's
+// `action`; other props go to every section.
+export function ProfileSections({ sections, renderAction, ...props }) {
+  return sections.map(section => (
+    <ScrollReveal key={section.key}>
+      <ProfileSectionCard
+        title={section.title}
+        description={section.description}
+        rows={section.rows}
+        emptyText={section.emptyText}
+        action={renderAction?.(section)}
+        {...props}
+      />
+    </ScrollReveal>
+  ));
+}
 
-export function isPlainSection(section) {
-  return Boolean(section) && !CARD_SECTIONS.has(section.key);
+// The line between a profile card's title and its content, also in
+// ProfileHighlights and ContactDetails.
+export function TitleDivider() {
+  return <View style={styles.titleDivider} testID="title-divider" />;
 }
 
 export const cardStyle = {
@@ -73,12 +84,11 @@ export const cardStyle = {
 
 const styles = StyleSheet.create({
   card: cardStyle,
-  plain: {
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+  titleDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.border,
+    marginVertical: spacing.xs,
   },
-  divided: { borderTopWidth: 1, borderTopColor: colors.divider },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { flex: 1 },
   description: { ...typography.body, color: colors.text },
@@ -87,8 +97,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.md,
     paddingVertical: spacing.xs,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border,
   },
   rowLabel: { ...typography.body, color: colors.textSecondary },
   rowValue: {

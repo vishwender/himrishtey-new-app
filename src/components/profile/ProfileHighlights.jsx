@@ -20,6 +20,7 @@ import {
   spacing,
   typography,
 } from '../../theme';
+import { TitleDivider } from './ProfileSectionCard';
 import SectionTitle from './SectionTitle';
 
 // Last-seen pill colours by lastSeenInfo's tone: green as on the ACTIVE
@@ -68,7 +69,7 @@ export default function ProfileHighlights({
         />
         {profileId ? <ProfileIdPill profileId={profileId} /> : null}
       </View>
-      <View style={styles.separator} />
+      <TitleDivider />
       {lastSeen ? <LastSeenPill info={lastSeen} /> : null}
       <View style={styles.facts}>
         {inRows(facts).map(row => (
@@ -209,12 +210,6 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     letterSpacing: 0.3,
     color: colors.primaryTintText,
-  },
-  // A line between the title and the facts.
-  separator: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
-    marginVertical: spacing.xs,
   },
   // Slim like the profile ID pill, at the left above the facts.
   lastSeen: {

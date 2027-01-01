@@ -20,9 +20,9 @@ import PlainBackButton from '../../components/profile/PlainBackButton';
 import ProfileHero from '../../components/profile/ProfileHero';
 import ProfileScroll from '../../components/profile/ProfileScroll';
 import ProfileHighlights from '../../components/profile/ProfileHighlights';
-import ProfileSectionCard, {
+import {
   cardStyle,
-  isPlainSection,
+  ProfileSections,
 } from '../../components/profile/ProfileSectionCard';
 import RoundButton from '../../components/profile/RoundButton';
 import ScrollReveal from '../../components/profile/ScrollReveal';
@@ -97,7 +97,10 @@ export default function MyProfileScreen() {
 
   const age = memberAge(member);
   const location = profileLocation(member);
-  const sections = myProfileSections(member, age);
+  const sections = myProfileSections(member, age).map(section => ({
+    ...section,
+    description: display(section.description),
+  }));
 
   return (
     <Screen edges={['left', 'right', 'bottom']} style={styles.screen}>
@@ -157,26 +160,18 @@ export default function MyProfileScreen() {
             </View>
           ) : null}
 
-          {sections.map((section, index) => (
-            <ScrollReveal key={section.key}>
-              <ProfileSectionCard
+          <ProfileSections
+            sections={sections}
+            emptyText="Not added yet."
+            selectable
+            renderAction={section => (
+              <EditButton
                 title={section.title}
-                plain={isPlainSection(section)}
-                divided={isPlainSection(sections[index - 1])}
-                description={display(section.description)}
-                rows={section.rows}
-                emptyText="Not added yet."
-                selectable
-                action={
-                  <EditButton
-                    title={section.title}
-                    route={isEditReady(section.edit) ? section.edit : null}
-                    onPress={() => navigation.navigate(section.edit)}
-                  />
-                }
+                route={isEditReady(section.edit) ? section.edit : null}
+                onPress={() => navigation.navigate(section.edit)}
               />
-            </ScrollReveal>
-          ))}
+            )}
+          />
         </View>
       </ProfileScroll>
 

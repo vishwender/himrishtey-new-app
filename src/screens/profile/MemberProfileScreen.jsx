@@ -39,9 +39,9 @@ import TopiLoader from '../../components/TopiLoader';
 import ContactDetails from '../../components/profile/ContactDetails';
 import ProfileHero from '../../components/profile/ProfileHero';
 import ProfileHighlights from '../../components/profile/ProfileHighlights';
-import ProfileSectionCard, {
+import {
   cardStyle,
-  isPlainSection,
+  ProfileSections,
 } from '../../components/profile/ProfileSectionCard';
 import ProfileStepButtons, {
   STEP_BUTTONS_SPACE,
@@ -511,18 +511,7 @@ export default function MemberProfileScreen({ route, navigation }) {
               />
             </ScrollReveal>
 
-            {profileSections(member, age).map((section, index, all) => (
-              <ScrollReveal key={section.key}>
-                <ProfileSectionCard
-                  title={section.title}
-                  plain={isPlainSection(section)}
-                  divided={isPlainSection(all[index - 1])}
-                  description={section.description}
-                  rows={section.rows}
-                  emptyText={section.emptyText}
-                />
-              </ScrollReveal>
-            ))}
+            <ProfileSections sections={profileSections(member, age)} />
 
             <ScrollReveal>
               <ContactDetails memberId={member.id} />

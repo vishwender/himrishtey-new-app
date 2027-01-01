@@ -5,6 +5,7 @@ import { Crown, Info, Lock, LockOpen, Wallet } from 'lucide-react-native';
 
 import DuotoneIcon from '../DuotoneIcon';
 import AppButton from '../AppButton';
+import { TitleDivider } from './ProfileSectionCard';
 import SectionTitle from './SectionTitle';
 import { TAP_ANIMATIONS } from '../tapMotion';
 import useReduceMotion from '../../hooks/useReduceMotion';
@@ -180,6 +181,7 @@ export default function ContactDetails({ memberId }) {
   return (
     <View style={styles.card}>
       <SectionTitle title="Contact Details" icon={result ? undefined : Lock} />
+      <TitleDivider />
 
       {result ? (
         <>
