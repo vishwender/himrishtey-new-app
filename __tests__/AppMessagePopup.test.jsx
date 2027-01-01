@@ -16,9 +16,11 @@ let mockUpdate = null;
 jest.mock('../src/context/AppUpdateContext', () => ({
   useAppUpdate: () => ({ status: mockUpdate }),
 }));
+const mockNavigate = jest.fn();
 let mockFocused = true;
 jest.mock('@react-navigation/native', () => ({
   useIsFocused: () => mockFocused,
+  useNavigation: () => ({ navigate: mockNavigate }),
 }));
 
 const greeting = { id: 4, title: 'Happy New Year!', message: 'Best wishes.' };
@@ -32,6 +34,7 @@ beforeEach(async () => {
   mockUser = { id: 1 };
   mockFocused = true;
   mockUpdate = null;
+  mockNavigate.mockClear();
   now = 1000;
   jest.spyOn(Date, 'now').mockImplementation(() => now);
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
@@ -61,7 +64,6 @@ const shows = text => texts().includes(text);
 async function press(label) {
   const button = tree.root.findAll(
     n =>
-      n.props.accessibilityRole === 'button' &&
       typeof n.props.onPress === 'function' &&
       (n.props.accessibilityLabel === label || n.props.title === label),
   )[0];
@@ -94,6 +96,27 @@ test('closes by the X or the back button; the next shows on the next opening', a
   await leaveFor(REOPEN_AFTER);
   expect(shows('Older')).toBe(true);
   await act(async () => tree.root.findByType(Modal).props.onRequestClose());
+  expect(tree.toJSON()).toBeNull();
+});
+
+test('its button closes it and opens the screen; Not Now only closes it', async () => {
+  const offer = {
+    ...greeting,
+    button: { target: 'membership_plans', label: 'View Plans' },
+  };
+  getAppMessages.mockResolvedValue([offer]);
+  await open();
+  expect(shows('OK')).toBe(false);
+  await press('View Plans');
+  expect(mockNavigate).toHaveBeenCalledWith('MembershipPlans');
+  expect(tree.toJSON()).toBeNull();
+
+  await close();
+  await AsyncStorage.clear();
+  mockNavigate.mockClear();
+  await open();
+  await press('Not Now');
+  expect(mockNavigate).not.toHaveBeenCalled();
   expect(tree.toJSON()).toBeNull();
 });
 

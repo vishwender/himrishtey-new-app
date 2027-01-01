@@ -6,6 +6,7 @@ import App from '../App';
 import { getAppVersion } from '../src/api/appApi';
 import { getCurrentMember } from '../src/api/authApi';
 import { navigationRef } from '../src/navigation/navigationRef';
+import { MESSAGE_ROUTES } from '../src/services/seenAppMessages';
 import pageTitle from '../src/navigation/pageTitles';
 import { queryClient } from '../src/query/queryClient';
 import { clearSession, saveSession } from '../src/services/authStorage';
@@ -105,6 +106,10 @@ test('every detail screen has its title in the top bar', async () => {
   await renderApp();
   await ReactTestRenderer.act(async () => navigationRef.navigate('Settings'));
   const { routeNames } = navigationRef.getRootState();
+  // A staff message's button opens one of them.
+  expect(routeNames).toEqual(
+    expect.arrayContaining(Object.values(MESSAGE_ROUTES)),
+  );
   // No bar: the tabs have their own header, the profiles a full photo.
   const without = ['Main', 'MemberProfile', 'MyProfile'];
   expect(routeNames.filter(name => !pageTitle({ name }))).toEqual(without);

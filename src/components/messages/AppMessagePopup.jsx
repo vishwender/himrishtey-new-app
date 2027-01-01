@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { X } from 'lucide-react-native';
 
 import AppButton from '../AppButton';
@@ -27,11 +27,13 @@ import { colors, ICON_ROLES, radius, spacing, typography } from '../../theme';
 // pop-up over the main tabs, once per member on this phone. Looked for when
 // the app opens, and again when it is opened again (appReturn) or returns
 // after a failed try; one message each time. It counts as seen as soon as it shows,
-// so reloading the app does not repeat it. Failures show nothing. Rendered
+// so reloading the app does not repeat it. Its button, if any, closes it and
+// opens a screen (MESSAGE_ROUTES). Failures show nothing. Rendered
 // by MainTabs; it waits while another screen or the update pop-up is on top.
 export default function AppMessagePopup() {
   const { user } = useAuth();
   const memberId = user?.id ?? null;
+  const navigation = useNavigation();
   const focused = useIsFocused();
   const updating = useAppUpdate().status !== null;
   const [message, setMessage] = useState(null);
@@ -95,6 +97,11 @@ export default function AppMessagePopup() {
     return null;
   }
   const close = () => setMessage(null);
+  const { button } = message;
+  const follow = () => {
+    close();
+    navigation.navigate(button.route);
+  };
   return (
     <Modal
       visible
@@ -130,7 +137,16 @@ export default function AppMessagePopup() {
               <Text style={styles.text}>{message.message}</Text>
             ) : null}
           </ScrollView>
-          <AppButton title="OK" onPress={close} style={styles.button} />
+          <View style={styles.buttons}>
+            {button ? (
+              <AppButton title={button.label} onPress={follow} />
+            ) : null}
+            <AppButton
+              title={button ? 'Not Now' : 'OK'}
+              variant={button ? 'secondary' : 'primary'}
+              onPress={close}
+            />
+          </View>
           <Pressable
             onPress={close}
             style={styles.close}
@@ -192,7 +208,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     paddingHorizontal: spacing.xl,
   },
-  button: { margin: spacing.xl, marginTop: spacing.md },
+  buttons: { gap: spacing.md, margin: spacing.xl, marginTop: spacing.md },
   // White circle, so the X reads over any image.
   close: {
     position: 'absolute',

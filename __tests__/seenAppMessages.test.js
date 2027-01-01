@@ -26,12 +26,26 @@ test('picks the newest message not seen yet, with something to show', () => {
     title: 'New',
     message: 'Hi',
     imageUrl: 'https://a.b/c.png',
+    button: null,
   });
   expect(nextMessage(messages, ['8', '7', '6'])).toBeNull();
   expect(
     nextMessage([{ id: 1, title: 'A', image_url: 'http://a.b/c.png' }], [])
       .imageUrl,
   ).toBeNull();
+});
+
+test('a button needs text and a screen this app knows', () => {
+  const button = value =>
+    nextMessage([{ id: 1, title: 'A', button: value }], []).button;
+  expect(button({ target: 'wallet', label: ' Add Money ' })).toEqual({
+    label: 'Add Money',
+    route: 'Wallet',
+  });
+  expect(button({ target: 'wallet', label: ' ' })).toBeNull();
+  expect(button({ target: 'something_new', label: 'Go' })).toBeNull();
+  expect(button({ target: 'toString', label: 'Go' })).toBeNull();
+  expect(button(undefined)).toBeNull();
 });
 
 test('keeps each member’s seen ids apart, once each, at most 50', async () => {
