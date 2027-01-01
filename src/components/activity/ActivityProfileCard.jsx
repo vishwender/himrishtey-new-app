@@ -98,11 +98,7 @@ export default function ActivityProfileCard({
               </View>
             </View>
             {member?.profile_id ? (
-              <ProfileIdBadge
-                profileId={member.profile_id}
-                showIcon={false}
-                tinted
-              />
+              <ProfileIdBadge profileId={member.profile_id} outlined />
             ) : null}
           </View>
           <View style={styles.detail}>

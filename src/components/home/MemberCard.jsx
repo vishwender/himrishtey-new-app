@@ -98,11 +98,7 @@ export default function MemberCard({
     <View style={styles.badges} pointerEvents="none">
       {match !== null ? <MatchBadge percent={match} /> : null}
       {member?.profile_id ? (
-        <ProfileIdBadge
-          profileId={member.profile_id}
-          showIcon={false}
-          style={styles.idBadge}
-        />
+        <ProfileIdBadge profileId={member.profile_id} style={styles.idBadge} />
       ) : null}
     </View>
   );
