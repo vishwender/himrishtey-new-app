@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 16,
     letterSpacing: 0.3,
-    color: colors.primary,
+    color: colors.primaryTintText,
   },
   // A line between the title and the facts.
   separator: {

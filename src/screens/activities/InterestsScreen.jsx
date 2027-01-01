@@ -245,9 +245,6 @@ export default function InterestsScreen({ route }) {
   return (
     <Screen edges={['left', 'right', 'bottom']} style={styles.screen}>
       <View style={styles.top}>
-        <Text style={styles.title} accessibilityRole="header">
-          {direction === 'sent' ? 'Interests Sent' : 'Interests Received'}
-        </Text>
         <Text style={styles.muted}>Manage your connections and requests.</Text>
       </View>
       <View style={styles.tabs} accessibilityRole="tablist">
@@ -332,7 +329,6 @@ export default function InterestsScreen({ route }) {
 const styles = StyleSheet.create({
   screen: { padding: 0 },
   top: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
-  title: { ...typography.title, color: colors.heading },
   tabs: {
     flexDirection: 'row',
     gap: spacing.sm,

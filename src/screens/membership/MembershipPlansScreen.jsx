@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Check,
   Columns3,
@@ -59,6 +59,7 @@ import {
   planView,
   sortMembershipTypes,
   termsPoints,
+  typePrice,
 } from './membershipFeed';
 import { tierIcon } from './tierIcon';
 
@@ -90,10 +91,13 @@ function BulletList({ title, items }) {
 }
 
 // "Membership Plans" (signed-in stack; from My Membership and Contact
-// Details' 403): the membership types as tiles, two to a row. Selecting a
-// type (tapping it again deselects it) loads its plans once (cached
-// queries, kept until pull to refresh, which clears them and the selection
-// and reloads the types); one type is selected at a time. The types are a
+// Details' 403): the membership types as tiles, two to a row, each with its
+// price (typePrice), a note below them saying it is before GST and the
+// platform fee. Every type's plans load once when the screen opens (cached
+// queries shared with My Membership and Compare Plans; a type whose plans
+// failed shows no price, and selecting it tries again). Selecting a type
+// shows its plans (tapping it again deselects it), one type at a time. Pull
+// to refresh clears the selection and reloads everything. The types are a
 // cached query, refetched each time the screen is shown again. Selecting a
 // type scrolls its card (below the tiles) into view.
 //
@@ -172,7 +176,19 @@ export default function MembershipPlansScreen({ route }) {
     : '';
   useRefetchOnFocus(() => typesQuery.refetch());
 
-  // The selected type's plans, loaded once.
+  // Every type's plans, loaded once, for the prices on the tiles.
+  const typePlans = useQueries({
+    queries: memberships.map(membership => ({
+      queryKey: queryKeys.membershipPlans(memberId, membership.id),
+      queryFn: async () => (await getMembershipPlans(membership.id)).plans,
+      staleTime: Infinity,
+    })),
+  }).map(query => query.data);
+  const extraCharges = typePlans.some(plans =>
+    plans?.some(plan => planView(plan).charges.length > 0),
+  );
+
+  // The selected type's plans: the same cached query.
   const plansQuery = useQuery({
     queryKey: queryKeys.membershipPlans(memberId, openId),
     queryFn: async () => (await getMembershipPlans(openId)).plans,
@@ -180,17 +196,19 @@ export default function MembershipPlansScreen({ route }) {
     staleTime: Infinity,
   });
 
-  // Pull to refresh clears the selection and every type's plans, then
-  // reloads the types.
+  // Pull to refresh clears the selection, then reloads the types and every
+  // type's plans.
   const refresh = async () => {
     setOpenId(null);
     scrollPending.current = false;
-    queryClient.removeQueries({
-      queryKey: queryKeys.membershipPlans(memberId),
-    });
     setRefreshing(true);
     try {
-      await typesQuery.refetch();
+      await Promise.all([
+        typesQuery.refetch(),
+        queryClient.refetchQueries({
+          queryKey: queryKeys.membershipPlans(memberId),
+        }),
+      ]);
     } finally {
       if (alive.current) {
         setRefreshing(false);
@@ -448,9 +466,6 @@ export default function MembershipPlansScreen({ route }) {
           />
         }
       >
-        <Text style={styles.title} accessibilityRole="header">
-          Membership Plans
-        </Text>
         <Text style={styles.muted}>
           Explore available membership plans and their benefits.
         </Text>
@@ -481,11 +496,15 @@ export default function MembershipPlansScreen({ route }) {
 
         {memberships.length ? (
           <View style={styles.grid}>
-            {pairs(memberships).map(row => (
+            {pairs(memberships).map((row, rowIndex) => (
               <View key={row.map(m => m.id).join('-')} style={styles.gridRow}>
-                {row.map(membership => {
+                {row.map((membership, column) => {
                   const selected = openId === membership.id;
                   const Icon = tierIcon(membership.name);
+                  const price = typePrice(
+                    membership.name,
+                    typePlans[rowIndex * 2 + column],
+                  );
                   return (
                     <Pressable
                       key={String(membership.id)}
@@ -498,6 +517,7 @@ export default function MembershipPlansScreen({ route }) {
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
                       accessibilityLabel={membership.name}
+                      accessibilityValue={price ? { text: price } : undefined}
                     >
                       <View style={styles.tileIcon}>
                         <DuotoneIcon icon={Icon} size={22} />
@@ -517,7 +537,12 @@ export default function MembershipPlansScreen({ route }) {
                           />
                         </View>
                       ) : null}
-                      <Text style={styles.tileName}>{membership.name}</Text>
+                      <View>
+                        <Text style={styles.tileName}>{membership.name}</Text>
+                        {price ? (
+                          <Text style={styles.tilePrice}>{price}</Text>
+                        ) : null}
+                      </View>
                     </Pressable>
                   );
                 })}
@@ -525,6 +550,12 @@ export default function MembershipPlansScreen({ route }) {
               </View>
             ))}
           </View>
+        ) : null}
+
+        {extraCharges ? (
+          <Text style={styles.chargesNote}>
+            Prices do not include 18% GST and the 2% platform fee.
+          </Text>
         ) : null}
 
         {memberships.length ? (
@@ -674,7 +705,6 @@ const styles = StyleSheet.create({
   screen: { padding: 0 },
   content: { padding: spacing.lg, paddingBottom: spacing.xl },
   fill: { flex: 1 },
-  title: { ...typography.title, color: colors.heading },
   muted: { ...typography.body, color: colors.textSecondary },
   caption: {
     ...typography.caption,
@@ -745,6 +775,16 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   tileName: { ...typography.button, color: colors.text },
+  tilePrice: {
+    ...typography.label,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  chargesNote: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    marginTop: spacing.md,
+  },
   hint: {
     ...typography.body,
     color: colors.textSecondary,

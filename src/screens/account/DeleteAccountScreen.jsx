@@ -169,9 +169,6 @@ export default function DeleteAccountScreen() {
 
   return (
     <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
-      <Text style={styles.title} accessibilityRole="header">
-        Delete Account
-      </Text>
       <Text style={styles.muted}>Request deletion of your account.</Text>
 
       {pending ? (
@@ -287,7 +284,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.md,
   },
-  title: { ...typography.title, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,

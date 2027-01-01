@@ -43,3 +43,18 @@ test('has no back arrow when there is nowhere to go back to', () => {
   expect(backButton(r)).toHaveLength(0);
   act(() => r.unmount());
 });
+
+test('shows the page title as a heading, when there is one', () => {
+  const headings = r =>
+    r.root
+      .findAll(n => n.type === 'Text' && n.props.accessibilityRole === 'header')
+      .map(n => n.props.children);
+  const back = { title: 'Main' };
+  const titled = render({ back, options: { title: 'My Wallet' } });
+  expect(headings(titled)).toEqual(['My Wallet']);
+  act(() => titled.unmount());
+
+  const plain = render({ back, options: {} });
+  expect(headings(plain)).toEqual([]);
+  act(() => plain.unmount());
+});

@@ -160,9 +160,6 @@ export default function EditFamilyScreen() {
 
   return (
     <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
-      <Text style={styles.title} accessibilityRole="header">
-        Family Details
-      </Text>
       <Text style={styles.muted}>Your parents and family background.</Text>
 
       <View style={styles.card}>
@@ -269,7 +266,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.md,
   },
-  title: { ...typography.title, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,

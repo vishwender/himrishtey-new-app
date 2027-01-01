@@ -157,9 +157,6 @@ export default function ProfileVerificationScreen() {
 
   return (
     <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
-      <Text style={styles.title} accessibilityRole="header">
-        Profile Verification
-      </Text>
       <Text style={styles.muted}>
         {verified
           ? 'Your mobile number is verified.'
@@ -277,7 +274,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.md,
   },
-  title: { ...typography.title, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,

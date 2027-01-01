@@ -92,9 +92,6 @@ export default function ChangePasswordScreen() {
 
   return (
     <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
-      <Text style={styles.title} accessibilityRole="header">
-        Change Password
-      </Text>
       <Text style={styles.muted}>
         Update your password to keep your account secure.
       </Text>
@@ -156,7 +153,6 @@ export default function ChangePasswordScreen() {
 // Layout only: the visual design is still to come.
 const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xl },
-  title: { ...typography.title, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,

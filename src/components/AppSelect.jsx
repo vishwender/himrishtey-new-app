@@ -56,12 +56,15 @@ export function toggleValue(values, value, exclusive) {
 // a tap on the dimmed area, the X, Back, or dragging the handle down.
 // With `multiple` (see AppMultiSelect), value is an array, options toggle
 // as checkboxes and the sheet stays open until Done (or the ways above).
+// `emptyText` is shown in grey in the field while the value is '' (an "Any"
+// option), instead of that option's label: "From: Any".
 export default function AppSelect({
   label,
   value,
   options,
   onChange,
   placeholder = 'Select',
+  emptyText,
   error,
   disabled = false,
   style,
@@ -77,6 +80,7 @@ export default function AppSelect({
     .filter(isPicked)
     .map(item => item.label)
     .join(', ');
+  const empty = Boolean(emptyText) && value === '';
   const { height: screenHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
@@ -169,10 +173,10 @@ export default function AppSelect({
         ]}
       >
         <Text
-          style={[styles.value, !shown && styles.placeholder]}
+          style={[styles.value, (empty || !shown) && styles.placeholder]}
           numberOfLines={multiple ? 2 : 1}
         >
-          {shown || placeholder}
+          {empty ? emptyText : shown || placeholder}
         </Text>
         <ChevronDown color={colors.textSecondary} size={20} />
       </Pressable>
@@ -307,7 +311,7 @@ const styles = StyleSheet.create({
   field: {
     minHeight: 52,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.fieldBorder,
     borderRadius: radius.md,
     paddingHorizontal: spacing.lg,
     backgroundColor: colors.surface,
@@ -357,7 +361,7 @@ const styles = StyleSheet.create({
     margin: spacing.lg,
     minHeight: 48,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.fieldBorder,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.lg,
     backgroundColor: colors.surface,

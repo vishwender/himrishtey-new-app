@@ -144,6 +144,8 @@ test('shows the balance, offers and transactions', async () => {
   const text = screen.texts();
 
   expect(text).toContain('₹1,250.50');
+  // The ₹ sign says it.
+  expect(text).not.toContain('INR');
   expect(text).toContain('Gold Recharge');
   expect(text).toContain('Get 10% extra');
   expect(text).toContain('₹1,000.00');

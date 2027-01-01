@@ -207,12 +207,7 @@ export default function ActivityProfilesScreen({ route }) {
           />
         }
         ListHeaderComponent={
-          <>
-            <Text style={styles.title} accessibilityRole="header">
-              {info.title}
-            </Text>
-            {error ? <Text style={styles.error}>{error}</Text> : null}
-          </>
+          error ? <Text style={styles.error}>{error}</Text> : null
         }
         ListEmptyComponent={
           loading ? (
@@ -255,11 +250,6 @@ const styles = StyleSheet.create({
   screen: { padding: 0 },
   loader: { paddingVertical: spacing.xxl },
   content: { padding: spacing.lg },
-  title: {
-    ...typography.title,
-    color: colors.heading,
-    marginBottom: spacing.lg,
-  },
   error: { ...typography.body, color: colors.error, marginBottom: spacing.md },
   empty: {
     ...typography.body,

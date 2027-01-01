@@ -79,6 +79,8 @@ export default function AppButton({
   return (
     <Pressable
       accessibilityRole="button"
+      // Keeps its name while `loading` shows only a spinner.
+      accessibilityLabel={loading ? title : undefined}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       disabled={isDisabled}
       onPress={handlePress}

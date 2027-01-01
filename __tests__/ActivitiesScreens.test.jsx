@@ -327,7 +327,6 @@ describe('ActivityProfilesScreen', () => {
       section: 'viewed_you',
       cursor: null,
     });
-    expect(screen.texts()).toContain('Profile Views');
     expect(screen.texts()).toContain('Viewed your profile');
 
     await screen.press('button', 'Load more');
@@ -567,7 +566,6 @@ describe('InterestsScreen', () => {
       <InterestsScreen route={{ params: { direction: 'received' } }} />,
     );
 
-    expect(screen.texts()).toContain('Interests Received');
     expect(screen.texts()).toContain('Pending (2)');
     expect(screen.texts()).toContain('Member 1');
     expect(screen.texts()).not.toContain('Member 3');
@@ -616,7 +614,6 @@ describe('InterestsScreen', () => {
       <InterestsScreen route={{ params: { direction: 'sent' } }} />,
     );
 
-    expect(screen.texts()).toContain('Interests Sent');
     await screen.press('button', 'Cancel Interest');
     await screen.answer('Yes');
     expect(cancelInterest).toHaveBeenCalledWith(5);

@@ -99,9 +99,6 @@ export default function HelpScreen() {
   return (
     <Screen edges={['left', 'right', 'bottom']} style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.title} accessibilityRole="header">
-          Help & Support
-        </Text>
         <Text style={styles.muted}>
           We're here to help with your profile, membership and account. Please
           include your Profile ID when you contact us.
@@ -154,7 +151,6 @@ export default function HelpScreen() {
 const styles = StyleSheet.create({
   screen: { padding: 0 },
   content: { padding: spacing.lg, paddingBottom: spacing.xl },
-  title: { ...typography.title, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,

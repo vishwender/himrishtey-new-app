@@ -19,6 +19,7 @@ import {
 } from '../src/api/memberApi';
 import { queryKeys } from '../src/query/keys';
 import { registerProfileList } from '../src/services/profileQueue';
+import ProfileHero from '../src/components/profile/ProfileHero';
 import MemberProfileScreen from '../src/screens/profile/MemberProfileScreen';
 import { TAP_ANIMATIONS } from '../src/components/tapMotion';
 import createTestQueryClient from '../jest/queryClient';
@@ -258,16 +259,23 @@ test('sends an interest, then offers to cancel it', async () => {
   cancelInterest.mockResolvedValue(true);
   const screen = await renderScreen();
 
-  // Icon buttons over the photo, named for screen readers.
+  // An icon on the photo; the plane is solid once the interest is sent.
+  const planeFill = label =>
+    screen.find(label).find(n => n.type?.displayName === 'Send').props.fill;
   expect(screen.texts()).not.toContain('Send Interest');
+  expect(planeFill('Send Interest')).toBe('none');
+  // Nothing is sent until the question is answered.
   await screen.press('Send Interest');
+  expect(Alert.alert.mock.calls.at(-1)[0]).toBe('Send interest?');
+  expect(sendInterest).not.toHaveBeenCalled();
+  await screen.answerAlert('Send interest');
   expect(sendInterest).toHaveBeenCalledWith(7);
   // Stored where every card reads it (Discover drops the member).
   expect(relation('interest')).toEqual({
     sent: true,
     interest: { id: 55, status: '0' },
   });
-  expect(screen.find('Cancel Interest')).toBeTruthy();
+  expect(planeFill('Cancel Interest')).not.toBe('none');
 
   await screen.press('Cancel Interest');
   await screen.answerAlert('Cancel interest');
@@ -275,6 +283,23 @@ test('sends an interest, then offers to cancel it', async () => {
   expect(relation('interest')).toEqual({ sent: false, interest: null });
   expect(screen.find('Send Interest')).toBeTruthy();
 });
+
+test.each([
+  ['1', 'Accepted', 'Check'],
+  ['2', 'Interest Rejected', 'X'],
+])(
+  'an interest with status %s only shows its icon',
+  async (status, label, icon) => {
+    getInterestStatus.mockResolvedValue({
+      sent: true,
+      interest: { id: 55, status },
+    });
+    const screen = await renderScreen();
+    const button = screen.find(label);
+    expect(button.findAll(n => n.type?.displayName === icon)).toHaveLength(1);
+    expect(button.props.accessibilityState.disabled).toBe(true);
+  },
+);
 
 test('a profile opened again shows at once and rechecks its statuses', async () => {
   const client = newClient();
@@ -321,6 +346,7 @@ test('a failed interest asks to recheck the status first', async () => {
   const screen = await renderScreen();
 
   await screen.press('Send Interest');
+  await screen.answerAlert('Send interest');
   expect(Alert.alert).toHaveBeenCalledWith(
     'Unable to send interest',
     'Only active members can send interests.',
@@ -603,15 +629,6 @@ describe('Previous and Next profile', () => {
     loadMore: jest.fn(),
     ...extra,
   });
-  const scrollTo = async (screen, y) => {
-    const scroll = screen.root.find(
-      n =>
-        typeof n.props.onScroll === 'function' && n.props.scrollEventThrottle,
-    );
-    await act(async () =>
-      scroll.props.onScroll({ nativeEvent: { contentOffset: { y } } }),
-    );
-  };
   const step = (profileId, which) => [
     'MemberProfile',
     { profileId, listKey: 'test:list', step: which },
@@ -619,45 +636,106 @@ describe('Previous and Next profile', () => {
 
   test('are not shown without a list', async () => {
     const screen = await renderScreen();
-    await scrollTo(screen, 400);
     expect(() => screen.find('Next profile')).toThrow();
     expect(() => screen.find('Previous profile')).toThrow();
+    expect(screen.find('Send Interest')).toBeTruthy();
   });
 
-  test('show once the page scrolls, and hide back at the top', async () => {
+  test('show on opening, below the actions on the photo', async () => {
     register(list(['HR6', 'HR7', 'HR8']));
     const screen = await renderScreen('HR7', 'test:list');
-    expect(() => screen.find('Next profile')).toThrow();
-    await scrollTo(screen, 400);
-    expect(screen.find('Next profile')).toBeTruthy();
-    expect(screen.find('Previous profile')).toBeTruthy();
-    await scrollTo(screen, 0);
-    expect(() => screen.find('Next profile')).toThrow();
+    const labels = node =>
+      node
+        .findAll(
+          n =>
+            n.props.accessibilityRole === 'button' &&
+            typeof n.props.onPress === 'function',
+        )
+        .map(n => n.props.accessibilityLabel)
+        .filter((label, i, all) => label !== all[i - 1]);
+    expect(labels(screen.root.findByType(ProfileHero)).slice(-4)).toEqual([
+      'Send Interest',
+      'Shortlist',
+      'Like profile',
+      'Share profile',
+    ]);
+    expect(labels(screen.root).slice(-2)).toEqual([
+      'Previous profile',
+      'Next profile',
+    ]);
   });
 
   test('open the next and previous profiles in place of this one', async () => {
     register(list(['HR6', 'HR7', 'HR8']));
     const screen = await renderScreen('HR7', 'test:list');
-    await scrollTo(screen, 400);
     await screen.press('Next profile');
     expect(mockReplace).toHaveBeenLastCalledWith(...step('HR8', 'next'));
     await screen.press('Previous profile');
     expect(mockReplace).toHaveBeenLastCalledWith(...step('HR6', 'previous'));
   });
 
-  test('Previous is left out on the first profile', async () => {
+  test('Previous is not shown on the first profile', async () => {
     register(list(['HR7', 'HR8']));
     const screen = await renderScreen('HR7', 'test:list');
-    await scrollTo(screen, 400);
     expect(() => screen.find('Previous profile')).toThrow();
     expect(screen.find('Next profile')).toBeTruthy();
+  });
+
+  test('wait out of reach until the photo has scrolled away, then stay', async () => {
+    register(list(['HR6', 'HR7', 'HR8']));
+    const screen = await renderScreen('HR7', 'test:list');
+    const scrollView = () =>
+      screen.root.find(
+        n =>
+          n.type === 'RCTScrollView' && typeof n.props.onScroll === 'function',
+      );
+    const reach = () => {
+      const row = screen.root.find(
+        n =>
+          typeof n.type === 'string' &&
+          n.props.testID === 'profile-step-buttons',
+      );
+      return [row.props.pointerEvents, row.props.importantForAccessibility];
+    };
+    const hidden = ['none', 'no-hide-descendants'];
+    const shown = ['box-none', 'auto'];
+    const scrollTo = y =>
+      act(() =>
+        scrollView().props.onScroll({ nativeEvent: { contentOffset: { y } } }),
+      );
+    const profileScroll = screen.root.find(
+      n =>
+        typeof n.props.onContentSizeChange === 'function' && n.props.onLayout,
+    );
+    act(() =>
+      profileScroll.props.onLayout({
+        nativeEvent: { layout: { height: 700 } },
+      }),
+    );
+    const resize = size =>
+      act(() =>
+        screen.root
+          .find(
+            n =>
+              typeof n.props.onContentSizeChange === 'function' &&
+              n.props.onLayout,
+          )
+          .props.onContentSizeChange(400, size),
+      );
+    resize(2000); // the photo is 560 of it (700 less the 140 peek)
+    expect(reach()).toEqual(hidden);
+    scrollTo(500);
+    expect(reach()).toEqual(hidden);
+    scrollTo(560);
+    expect(reach()).toEqual(shown);
+    scrollTo(0);
+    expect(reach()).toEqual(shown);
   });
 
   test('Next still goes on after this member left the list', async () => {
     let ids = ['HR6', 'HR7', 'HR8'];
     register({ ids: () => ids, hasMore: () => false, loadMore: jest.fn() });
     const screen = await renderScreen('HR7', 'test:list');
-    await scrollTo(screen, 400);
     // An interest sent here drops the member from the Discover feed.
     ids = ['HR6', 'HR8'];
     await screen.press('Next profile');
@@ -675,7 +753,6 @@ describe('Previous and Next profile', () => {
     });
     register({ ids: () => ids, hasMore: () => more, loadMore });
     const screen = await renderScreen('HR7', 'test:list');
-    await scrollTo(screen, 400);
     await screen.press('Next profile');
     expect(loadMore).toHaveBeenCalledTimes(1);
     expect(mockReplace).toHaveBeenLastCalledWith(...step('HR9', 'next'));
@@ -684,16 +761,16 @@ describe('Previous and Next profile', () => {
   test('says when the list has no more profiles', async () => {
     register(list(['HR6', 'HR7']));
     const screen = await renderScreen('HR7', 'test:list');
-    await scrollTo(screen, 400);
     const ended = screen.find('No more profiles');
     expect(ended.props.accessibilityState.disabled).toBe(true);
     expect(() => screen.find('Next profile')).toThrow();
   });
 
-  test('show at once on a profile that failed to load', async () => {
+  test('show without the interest button on a profile that failed to load', async () => {
     register(list(['HR7', 'HR8']));
     getMemberProfile.mockRejectedValueOnce({ message: 'Network error' });
     const screen = await renderScreen('HR7', 'test:list');
+    expect(() => screen.find('Send Interest')).toThrow();
     await screen.press('Next profile');
     expect(mockReplace).toHaveBeenLastCalledWith(...step('HR8', 'next'));
   });

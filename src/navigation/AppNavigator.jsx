@@ -41,6 +41,7 @@ import LoadingOverlay from '../components/LoadingOverlay';
 import { brand, colors } from '../theme';
 import MainTabs from './MainTabs';
 import { navigationRef } from './navigationRef';
+import pageTitle from './pageTitles';
 
 const Stack = createNativeStackNavigator();
 
@@ -62,10 +63,15 @@ const navigationTheme = {
   },
 };
 
-// Header for detail screens: the back arrow below the status bar (see
+// Header for the signed-out forms: the back arrow below the status bar (see
 // BandHeader).
 const renderBandHeader = props => <BandHeader {...props} />;
 const plainHeader = { header: renderBandHeader };
+// The same with the page's title beside the arrow.
+const titledHeader = ({ route }) => ({
+  ...plainHeader,
+  title: pageTitle(route),
+});
 // The two profile screens have no header: their photo fills the screen and
 // carries the back button (ProfileHero, ProfileScroll).
 const noHeader = { headerShown: false };
@@ -131,67 +137,67 @@ function AppStack({ user }) {
             <Stack.Screen
               name="ActivityProfiles"
               component={ActivityProfilesScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="ActivityInterests"
               component={InterestsScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="Wallet"
               component={WalletScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="Membership"
               component={MembershipScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="MembershipPlans"
               component={MembershipPlansScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="MembershipCompare"
               component={MembershipCompareScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="Settings"
               component={SettingsScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="About"
               component={AboutScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="Licences"
               component={LicencesScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="ProfileVerification"
               component={ProfileVerificationScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="ChangePassword"
               component={ChangePasswordScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="ProfileVisibility"
               component={ProfileVisibilityScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="DeleteAccount"
               component={DeleteAccountScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="MyProfile"
@@ -201,62 +207,62 @@ function AppStack({ user }) {
             <Stack.Screen
               name="MyPhotos"
               component={MyPhotosScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="Help"
               component={HelpScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="Information"
               component={InformationScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="EditProfile"
               component={EditProfileScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="EditBasic"
               component={EditBasicScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="EditPersonal"
               component={EditPersonalScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="EditReligion"
               component={EditReligionScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="EditEducationCareer"
               component={EditEducationCareerScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="EditLocation"
               component={EditLocationScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="EditFamily"
               component={EditFamilyScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="EditLifestyle"
               component={EditLifestyleScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="EditPartnerPreferences"
               component={EditPartnerPreferencesScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
           </>
         ) : (
@@ -286,12 +292,12 @@ function AppStack({ user }) {
             <Stack.Screen
               name="Help"
               component={HelpScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
             <Stack.Screen
               name="Information"
               component={InformationScreen}
-              options={plainHeader}
+              options={titledHeader}
             />
           </>
         )}

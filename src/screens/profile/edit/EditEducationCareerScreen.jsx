@@ -152,9 +152,6 @@ export default function EditEducationCareerScreen() {
 
   return (
     <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
-      <Text style={styles.title} accessibilityRole="header">
-        Education & Career
-      </Text>
       <Text style={styles.muted}>Qualifications, occupation and income.</Text>
 
       <View style={styles.card}>
@@ -205,7 +202,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.md,
   },
-  title: { ...typography.title, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,

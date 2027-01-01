@@ -1,9 +1,15 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { AccessibilityInfo, ActivityIndicator, Animated } from 'react-native';
+import {
+  AccessibilityInfo,
+  ActivityIndicator,
+  Animated,
+  StyleSheet,
+} from 'react-native';
 import { Heart } from 'lucide-react-native';
 
 import RoundButton from '../src/components/profile/RoundButton';
+import { colors } from '../src/theme';
 
 const { act } = ReactTestRenderer;
 
@@ -55,6 +61,14 @@ test('plays its animation on tap and shows the spinner only after it', async () 
   expect(spinners()).toHaveLength(0);
   await act(async () => finish());
   expect(spinners()).toHaveLength(1);
+});
+
+test('glass: see-through, and dims only its icon when disabled', async () => {
+  await render({ glass: true, disabled: true });
+  const style = StyleSheet.flatten(button().props.style({ pressed: false }));
+  expect(style.backgroundColor).toBe(colors.darkGlass);
+  expect(style.opacity).toBeUndefined();
+  expect(button().props.accessibilityState.disabled).toBe(true);
 });
 
 test('does not animate without an animation or with Remove animations on', async () => {

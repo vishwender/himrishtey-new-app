@@ -35,15 +35,18 @@ const DIRECTION_STEP = 8;
 // colour covers the status bar and the icons turn dark again. With `onBack`,
 // once the photo's back button has scrolled out of view, scrolling up shows
 // a floating back button at the same place (scrolling down hides it), so
-// the member need not scroll back to the top to leave. `onScrollY(y)` is
-// told the scroll position on every scroll. Cards wrapped in ScrollReveal
+// the member need not scroll back to the top to leave. `bottomSpace` is
+// the height of buttons floating over the page's bottom, which the page ends
+// above. `onPastPhoto` is called once, the first time the photo has
+// scrolled away (or the page's end is reached, if that comes first). Cards wrapped in ScrollReveal
 // rise into view as the page scrolls down to them.
 export default function ProfileScroll({
   renderHero,
   children,
   refreshControl,
   onBack,
-  onScrollY,
+  bottomSpace = 0,
+  onPastPhoto,
 }) {
   const insets = useSafeAreaInsets();
   const [viewport, setViewport] = useState(null);
@@ -56,10 +59,30 @@ export default function ProfileScroll({
   const reveal = useScrollRevealHost();
   useStatusBarStyle(overPhoto ? 'light-content' : 'dark-content');
 
+  const scrollY = useRef(0);
+  const contentHeight = useRef(0);
+  const photoPassed = useRef(false);
+  const checkPhoto = () => {
+    // Until the photo has its height, the page is not its full length.
+    if (
+      photoPassed.current ||
+      height == null ||
+      contentHeight.current <= height
+    ) {
+      return;
+    }
+    const scrollable = contentHeight.current - viewport;
+    if (scrollY.current >= Math.min(height - insets.top, scrollable)) {
+      photoPassed.current = true;
+      onPastPhoto?.();
+    }
+  };
+
   const onScroll = event => {
     const y = event.nativeEvent.contentOffset.y;
+    scrollY.current = y;
+    checkPhoto();
     reveal.onScroll(y);
-    onScrollY?.(y);
     setOverPhoto(height == null || y < height - insets.top);
     if (y < PHOTO_BACK_GONE) {
       setShowBack(false);
@@ -85,9 +108,14 @@ export default function ProfileScroll({
           setViewport(current => (current === next ? current : next));
           reveal.onViewport(next);
         }}
+        onContentSizeChange={(_, size) => {
+          contentHeight.current = size;
+          checkPhoto();
+        }}
         onScroll={onScroll}
         scrollEventThrottle={16}
         refreshControl={refreshControl}
+        contentContainerStyle={{ paddingBottom: bottomSpace }}
       >
         <ScrollRevealContext.Provider value={reveal.value}>
           {renderHero(height)}

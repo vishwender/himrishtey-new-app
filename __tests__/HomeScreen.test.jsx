@@ -604,9 +604,9 @@ describe('the heading and the tab bar while scrolling', () => {
 
   test('the tab bar slides away and back with the heading, setting no options', async () => {
     const screen = await openFeed();
-    expect(screen.tabBar()).toEqual({ down: 0, height: 49 });
+    expect(screen.tabBar()).toEqual({ down: 0, height: 57 });
     // Room for the bar at the bottom of each card.
-    expect(screen.card().inset.bottom).toBe(49);
+    expect(screen.card().inset.bottom).toBe(57);
     const calls = mockSetOptions.mock.calls.length;
 
     await screen.scrollTo(600);

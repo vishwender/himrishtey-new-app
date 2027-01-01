@@ -5,6 +5,7 @@ import ReactTestRenderer from 'react-test-renderer';
 import App from '../App';
 import { getCurrentMember } from '../src/api/authApi';
 import { navigationRef } from '../src/navigation/navigationRef';
+import pageTitle from '../src/navigation/pageTitles';
 import { queryClient } from '../src/query/queryClient';
 import { clearSession, saveSession } from '../src/services/authStorage';
 
@@ -58,10 +59,10 @@ test('the tab bar lies over Discover, and the other tabs end above it', async ()
       .map(node => StyleSheet.flatten(node.props.style) || {});
   const bars = () =>
     styles().filter(
-      style => style.position === 'absolute' && style.height === 49,
+      style => style.position === 'absolute' && style.height === 57,
     );
   const paddedScenes = () =>
-    styles().filter(style => style.flex === 1 && style.paddingBottom === 49);
+    styles().filter(style => style.flex === 1 && style.paddingBottom === 57);
   // Discover's bar can slide; its screen runs behind it.
   expect(bars()).toHaveLength(1);
   expect(bars()[0].transform).toEqual([{ translateY: 0 }]);
@@ -72,4 +73,16 @@ test('the tab bar lies over Discover, and the other tabs end above it', async ()
   );
   expect(bars()).toHaveLength(1);
   expect(paddedScenes()).toHaveLength(1);
+});
+
+test('every detail screen has its title in the top bar', async () => {
+  await saveSession('saved-token', 7);
+  getCurrentMember.mockResolvedValue({ id: 7, full_name: 'Test Member' });
+  await renderApp();
+  await ReactTestRenderer.act(async () => navigationRef.navigate('Settings'));
+  const { routeNames } = navigationRef.getRootState();
+  // No bar: the tabs have their own header, the profiles a full photo.
+  const without = ['Main', 'MemberProfile', 'MyProfile'];
+  expect(routeNames.filter(name => !pageTitle({ name }))).toEqual(without);
+  expect(navigationRef.getCurrentOptions().title).toBe('Settings');
 });

@@ -278,9 +278,6 @@ export default function MembershipCompareScreen() {
 
   const intro = (
     <View>
-      <Text style={styles.title} accessibilityRole="header">
-        Compare Plans
-      </Text>
       <Text style={styles.muted}>See what each membership offers.</Text>
       {loading ? (
         <TopiLoader
@@ -374,7 +371,6 @@ export default function MembershipCompareScreen() {
 const styles = StyleSheet.create({
   screen: { padding: 0 },
   content: { padding: spacing.lg, paddingBottom: spacing.xl },
-  title: { ...typography.title, color: colors.heading },
   muted: { ...typography.body, color: colors.textSecondary },
   link: { ...typography.label, color: colors.primary },
   error: { ...typography.body, color: colors.error, marginTop: spacing.md },

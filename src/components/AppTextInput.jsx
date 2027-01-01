@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: 52,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.fieldBorder,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
   },

@@ -261,9 +261,6 @@ export default function WalletScreen() {
 
   const header = (
     <>
-      <Text style={styles.title} accessibilityRole="header">
-        My Wallet
-      </Text>
       <Text style={styles.muted}>
         Your wallet balance and transaction history.
       </Text>
@@ -271,7 +268,6 @@ export default function WalletScreen() {
       <View style={styles.balanceCard}>
         <Text style={styles.balanceLabel}>Available Balance</Text>
         <Text style={styles.balance}>{formatMoney(balance)}</Text>
-        <Text style={styles.balanceLabel}>INR</Text>
         <AppButton
           title="Add Money"
           icon={Plus}
@@ -512,7 +508,6 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center', gap: spacing.md },
   content: { padding: spacing.lg, paddingBottom: spacing.xl },
   fill: { flex: 1 },
-  title: { ...typography.title, color: colors.heading },
   muted: { ...typography.body, color: colors.textSecondary },
   caption: {
     ...typography.caption,

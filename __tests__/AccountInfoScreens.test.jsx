@@ -64,7 +64,6 @@ describe('Help & Support', () => {
   test('has contact and social links, and no policies (they are in Settings)', async () => {
     const screen = await render(<HelpScreen />);
     const text = screen.texts();
-    expect(text).toContain('Help & Support');
     expect(text).toContain('Contact Us');
     expect(text).toContain('Follow Us');
     for (const title of [
@@ -140,7 +139,7 @@ describe('Information', () => {
     const screen = await open('privacy');
     expect(getInformationPage).toHaveBeenCalledWith('privacy-policy');
     const text = screen.texts();
-    expect(text).toContain('Privacy Policy | Last updated 5 Nov 2026.');
+    expect(text).toContain('Last updated 5 Nov 2026.');
     expect(text).toContain('We keep your details safe.');
   });
 

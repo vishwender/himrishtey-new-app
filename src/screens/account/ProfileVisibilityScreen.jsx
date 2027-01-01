@@ -146,9 +146,6 @@ export default function ProfileVisibilityScreen() {
 
   return (
     <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
-      <Text style={styles.title} accessibilityRole="header">
-        Profile Visibility
-      </Text>
       <Text style={styles.muted}>
         Choose whether other members can find your profile.
       </Text>
@@ -244,7 +241,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   fill: { flex: 1 },
-  title: { ...typography.title, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,

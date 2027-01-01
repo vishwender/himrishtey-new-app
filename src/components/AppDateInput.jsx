@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingHorizontal: spacing.lg,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.fieldBorder,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
   },

@@ -24,7 +24,8 @@ const brand = {
   borderBand: require('../assets/images/border-band.png'),
   // Discover header background (1440x747 JPEG): sky extended at the top so
   // the mountains start below the header buttons; mountains and houses below.
-  // AppHeader draws it at this shape, so update it there if it changes.
+  // components/bannerSize.js holds its shape and where the mountains start:
+  // update it there if the image changes.
   headerBanner: require('../assets/images/header-banner.jpg'),
   // Shown for a member with no photo, by gender (600x600 PNGs with
   // transparent backgrounds, drawn on surfaceSoft). See MemberPlaceholder.

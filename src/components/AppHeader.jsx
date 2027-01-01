@@ -24,6 +24,7 @@ import {
 } from 'lucide-react-native';
 
 import DuotoneIcon from './DuotoneIcon';
+import bannerSize from './bannerSize';
 import NotificationsPanel from './notifications/NotificationsPanel';
 import { memberPhotoUrl } from '../config/images';
 import { useAuth } from '../context/AuthContext';
@@ -74,12 +75,11 @@ export default function AppHeader({ variant = 'compact', title }) {
   } = useNotifications();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  // Both variants include the status bar's height. The banner header is 3:1
-  // across the full width; brand.headerBanner (1440x747) is drawn at its own
-  // shape from the top, so its sky sits behind the logo and buttons and the
-  // mountains start below them; the header clips the rest.
-  const height = banner ? width / 3 + insets.top : 56 + insets.top;
-  const imageHeight = (width * 747) / 1440;
+  // Both variants include the status bar's height. brand.headerBanner is
+  // drawn at its own shape across the full width, moved up so its mountains
+  // start just below the buttons, and clipped by the header (bannerSize).
+  const { imageHeight, imageTop, ...size } = bannerSize(width, insets.top);
+  const height = banner ? size.height : 56 + insets.top;
   const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [headerHeight, setHeaderHeight] = useState(64);
@@ -154,7 +154,10 @@ export default function AppHeader({ variant = 'compact', title }) {
         <>
           <Image
             source={brand.headerBanner}
-            style={[styles.banner, { width, height: imageHeight }]}
+            style={[
+              styles.banner,
+              { top: imageTop, width, height: imageHeight },
+            ]}
             resizeMode="stretch"
             accessible={false}
           />
@@ -383,7 +386,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.border,
   },
   title: { ...typography.heading, flex: 1, color: colors.heading },
-  banner: { position: 'absolute', top: 0, left: 0 },
+  banner: { position: 'absolute', left: 0 },
   fade: { position: 'absolute', bottom: 0, left: 0 },
   // Sized to the artwork (1017x314, as in BrandLogo) so it starts at the
   // left edge; the auto margin keeps the buttons on the right. Width must be

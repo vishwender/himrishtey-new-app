@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 16,
     letterSpacing: 0.3,
-    color: colors.primary,
+    color: colors.primaryTintText,
   },
   // Green on the verified tint (as the manager's hours), with the photo
   // badge's green circle and white tick.

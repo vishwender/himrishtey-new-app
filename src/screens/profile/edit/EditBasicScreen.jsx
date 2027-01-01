@@ -123,9 +123,6 @@ export default function EditBasicScreen() {
 
   return (
     <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
-      <Text style={styles.title} accessibilityRole="header">
-        Basic Details
-      </Text>
       <Text style={styles.muted}>
         Keep your basic profile information up to date.
       </Text>
@@ -222,7 +219,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.md,
   },
-  title: { ...typography.title, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,

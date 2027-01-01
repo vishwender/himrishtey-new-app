@@ -148,9 +148,6 @@ export default function SettingsScreen() {
 
   return (
     <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
-      <Text style={styles.title} accessibilityRole="header">
-        Settings
-      </Text>
       <Text style={styles.muted}>
         Manage your account, reminders and the app.
       </Text>
@@ -220,7 +217,7 @@ function SwitchRow({ item, state, divided, onChange }) {
           onChange(value);
         }}
         trackColor={{
-          false: colors.border,
+          false: colors.fieldBorder,
           true: colors.primarySoft,
         }}
         thumbColor={state.on ? colors.primary : colors.surfaceSoft}
@@ -234,7 +231,6 @@ function SwitchRow({ item, state, divided, onChange }) {
 const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xl },
   fill: { flex: 1 },
-  title: { ...typography.title, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,

@@ -158,9 +158,6 @@ export default function MembershipScreen() {
           />
         }
       >
-        <Text style={styles.title} accessibilityRole="header">
-          My Membership
-        </Text>
         <Text style={styles.muted}>
           Your current plan and membership dates.
         </Text>
@@ -339,7 +336,6 @@ const STATUS_TONES = {
 const styles = StyleSheet.create({
   screen: { padding: 0 },
   content: { padding: spacing.lg, paddingBottom: spacing.xl },
-  title: { ...typography.title, color: colors.heading },
   sectionTitle: { ...typography.label, color: colors.heading },
   muted: {
     ...typography.body,

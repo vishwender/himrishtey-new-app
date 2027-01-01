@@ -152,9 +152,6 @@ export default function EditPersonalScreen() {
 
   return (
     <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
-      <Text style={styles.title} accessibilityRole="header">
-        Personal Details
-      </Text>
       <Text style={styles.muted}>
         Birth details, height and marital status.
       </Text>
@@ -281,7 +278,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.md,
   },
-  title: { ...typography.title, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,

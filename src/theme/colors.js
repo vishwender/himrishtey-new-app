@@ -10,6 +10,8 @@ const colors = {
   // Profile ID pill on a primarySoft card: a deeper crimson tint and outline.
   primaryTint: mix(brand.primary, '#ffffff', 0.8),
   primaryTintBorder: mix(brand.primary, '#ffffff', 0.6),
+  // The profile ID on primaryTint (5.5:1; the crimson itself is only 4.4:1).
+  primaryTintText: mix(brand.primary, '#000000', 0.15),
   onPrimary: '#ffffff',
 
   secondary: brand.secondary,
@@ -27,6 +29,9 @@ const colors = {
   cream: brand.cream,
   creamBorder: brand.creamBorder,
   border: brand.border,
+  // Outline of anything filled in or picked (fields, chips, checkboxes, a
+  // switch that is off): at least 3:1, where `border` is for cards and lines.
+  fieldBorder: mix(brand.border, brand.textMuted, 0.65),
   divider: mix(brand.border, brand.primary, 0.18),
 
   text: brand.text,
@@ -53,10 +58,11 @@ const colors = {
   photoGlass: withAlpha('#ffffff', 0.14),
   photoGlassPressed: withAlpha('#ffffff', 0.28),
   photoGlassBorder: withAlpha('#ffffff', 0.6),
-  // The member profile's Previous and Next buttons: see-through black with
-  // white text, floating over the page or the photo.
-  stepButton: withAlpha('#000000', 0.55),
-  stepButtonPressed: withAlpha('#000000', 0.72),
+  // The member profile's round buttons: see-through black with a white icon,
+  // over the photo, and a little darker over the page (its arrows).
+  darkGlass: withAlpha('#000000', 0.4),
+  darkGlassPage: withAlpha('#000000', 0.5),
+  darkGlassPressed: withAlpha('#000000', 0.65),
 };
 
 export default colors;

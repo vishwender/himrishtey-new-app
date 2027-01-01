@@ -73,9 +73,6 @@ export default function InformationScreen({ route }) {
           />
         }
       >
-        <Text style={styles.title} accessibilityRole="header">
-          {page?.title || 'Information'}
-        </Text>
         {updated && updated !== 'Unavailable' ? (
           <Text style={styles.muted}>{`Last updated ${updated}.`}</Text>
         ) : null}
@@ -129,7 +126,6 @@ export default function InformationScreen({ route }) {
 const styles = StyleSheet.create({
   screen: { padding: 0 },
   content: { padding: spacing.lg, paddingBottom: spacing.xl },
-  title: { ...typography.title, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,

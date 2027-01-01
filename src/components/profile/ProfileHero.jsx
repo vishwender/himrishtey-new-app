@@ -38,7 +38,8 @@ const TOP_SHADE = 96;
 // verified member: a green badge with a white check) and location in white
 // over the photo's lower part on PhotoShade. The profile ID and the
 // Verified pill are in ProfileHighlights. `children` are the round buttons in a
-// column on the right (RoundButton). `blurRadius` blurs another member's
+// column on the right (RoundButton); `glass` makes the back button
+// see-through, as the member profile's are. `blurRadius` blurs another member's
 // photo (photoBlurRadius); the member's own photo stays clear. Tapping a
 // clear photo that loaded opens it whole in PhotoViewer; a blurred photo,
 // a failed one and the placeholder do not open.
@@ -51,6 +52,7 @@ export default function ProfileHero({
   fallbackName = 'Member',
   height,
   onBack,
+  glass = false,
   children,
 }) {
   const { width } = useWindowDimensions();
@@ -104,6 +106,7 @@ export default function ProfileHero({
         <View style={styles.topLeft} pointerEvents="box-none">
           {onBack ? (
             <RoundButton
+              glass={glass}
               label="Go back"
               icon={ArrowLeft}
               color={ICON_ROLES.chrome}

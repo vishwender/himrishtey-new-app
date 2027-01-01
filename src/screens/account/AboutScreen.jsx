@@ -16,14 +16,7 @@ import Screen from '../../components/Screen';
 import AccountRow, {
   ROW_OPEN_DELAY,
 } from '../../components/account/AccountRow';
-import {
-  brand,
-  colors,
-  radius,
-  shadows,
-  spacing,
-  typography,
-} from '../../theme';
+import { colors, radius, shadows, spacing, typography } from '../../theme';
 import { ABOUT_PAGES } from './aboutView';
 import { SETTINGS_SHAKE, versionLabel } from './settingsView';
 
@@ -71,9 +64,6 @@ export default function AboutScreen() {
             height: logo.height * LOGO_SCALE,
           }}
         />
-        <Text style={styles.title} accessibilityRole="header">
-          About {brand.name}
-        </Text>
         <Text style={styles.version} selectable>
           {version}
         </Text>
@@ -115,12 +105,6 @@ export default function AboutScreen() {
 const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xl },
   identity: { alignItems: 'center', paddingTop: spacing.md },
-  title: {
-    ...typography.title,
-    color: colors.heading,
-    marginTop: spacing.lg,
-    textAlign: 'center',
-  },
   version: {
     ...typography.body,
     color: colors.textSecondary,

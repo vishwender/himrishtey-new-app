@@ -42,7 +42,9 @@ import ProfileHighlights from '../../components/profile/ProfileHighlights';
 import ProfileSectionCard, {
   cardStyle,
 } from '../../components/profile/ProfileSectionCard';
-import ProfileStepButtons from '../../components/profile/ProfileStepButtons';
+import ProfileStepButtons, {
+  STEP_BUTTONS_SPACE,
+} from '../../components/profile/ProfileStepButtons';
 import PlainBackButton from '../../components/profile/PlainBackButton';
 import ProfileScroll from '../../components/profile/ProfileScroll';
 import ReportProfileSheet from '../../components/profile/ReportProfileSheet';
@@ -72,8 +74,6 @@ import {
 } from './memberProfile';
 
 const ALL_EDGES = ['top', 'left', 'right', 'bottom'];
-// Previous and Next show once the page has scrolled this far.
-const STEP_BUTTONS_AFTER = 100;
 
 const RECHECK_MESSAGE = 'Please check the status before trying again.';
 
@@ -124,15 +124,16 @@ function useRelation(memberId, otherId, kind, request) {
 
 // Another member's full profile, opened with route.params.profileId. No
 // header: the photo fills the screen (ProfileScroll, ProfileHero) with the
-// back button, badges and the round Interest, Shortlist, Like and Share
-// buttons; then Profile Highlights, detail sections, contact details
+// back button and a column of see-through round buttons (the interest,
+// Shortlist, Like, Share); then Profile Highlights, detail sections, contact
+// details
 // (unlock with coins) and Report. Interest, shortlist and like changes go
 // through the relation mutations (query/relations.js), which store them in
 // the relation queries this screen reads, so every card shows them too (the
 // Discover feed drops or keeps the card). Opened from a list (route.params.listKey,
 // see profileQueue), swiping left opens the list's next profile and swiping
-// right the previous one, and once the page has scrolled Previous and Next
-// buttons show along the bottom. Each replaces this screen (so Back still
+// right the previous one, as do the Previous and Next buttons, which slide
+// into the bottom corners once the photo has scrolled away (no Previous on the first). Each replaces this screen (so Back still
 // returns to the list); Next loads the list's next page when needed.
 export default function MemberProfileScreen({ route, navigation }) {
   const profileId = route?.params?.profileId;
@@ -173,9 +174,9 @@ export default function MemberProfileScreen({ route, navigation }) {
   const interest = interestRelation.state;
   const shortlist = shortlistRelation.state;
   const like = likeRelation.state;
+  const [photoPassed, setPhotoPassed] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [nextBusy, setNextBusy] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const alive = useRef(true);
   // The list as it was when this profile opened, so Next still knows where
   // it was if this member leaves the list meanwhile (see nextProfileId).
@@ -214,14 +215,27 @@ export default function MemberProfileScreen({ route, navigation }) {
     }
   };
 
+  // Asks first: sending texts the other member a real SMS, and the icon is
+  // small and beside others.
   const doSendInterest = () =>
-    change(
-      interestRelation,
-      async () => {
-        await actions.sendInterest(member.id);
-        Alert.alert('Interest sent', 'Your interest has been sent.');
-      },
-      'Unable to send interest',
+    Alert.alert(
+      'Send interest?',
+      'This member will be told about your interest.',
+      [
+        { text: 'Not now', style: 'cancel' },
+        {
+          text: 'Send interest',
+          onPress: () =>
+            change(
+              interestRelation,
+              async () => {
+                await actions.sendInterest(member.id);
+                Alert.alert('Interest sent', 'Your interest has been sent.');
+              },
+              'Unable to send interest',
+            ),
+        },
+      ],
     );
 
   const doCancelInterest = () => {
@@ -351,18 +365,14 @@ export default function MemberProfileScreen({ route, navigation }) {
     }),
   ).current;
 
-  const onScrollY = y => {
-    const next = y > STEP_BUTTONS_AFTER;
-    setScrolled(current => (current === next ? current : next));
-  };
-
-  // Shown only when opened from a list that is still there; on a loaded
-  // profile only once the page has scrolled.
+  // Previous and Next slide into the page's bottom corners once the photo has
+  // scrolled away, early enough to be noticed, and then stay (at once on a
+  // profile that failed to load), only when opened from a list that is still
+  // there.
   const stepList = profileList(listKey);
   const stepButtons = visible =>
-    stepList && visible ? (
+    stepList ? (
       <ProfileStepButtons
-        style={styles.steps}
         onPrevious={
           previousProfileId(stepList.ids(), profileId, snapshot.current)
             ? goPrevious
@@ -370,6 +380,7 @@ export default function MemberProfileScreen({ route, navigation }) {
         }
         onNext={goNext}
         busy={nextBusy}
+        visible={visible}
         ended={
           !nextBusy &&
           !nextProfileId(stepList.ids(), profileId, snapshot.current) &&
@@ -394,12 +405,16 @@ export default function MemberProfileScreen({ route, navigation }) {
 
   if (error || !member) {
     return (
-      <Screen edges={ALL_EDGES} style={styles.plain}>
+      <Screen edges={ALL_EDGES} style={styles.content}>
         <View style={styles.fill} {...swipeHandlers}>
-          <PlainBackButton onPress={goBack} />
-          <View style={styles.center}>
-            <Text style={styles.error}>{error || 'Profile unavailable.'}</Text>
-            <AppButton title="Retry" onPress={() => profileQuery.refetch()} />
+          <View style={[styles.fill, styles.plain]}>
+            <PlainBackButton onPress={goBack} />
+            <View style={styles.center}>
+              <Text style={styles.error}>
+                {error || 'Profile unavailable.'}
+              </Text>
+              <AppButton title="Retry" onPress={() => profileQuery.refetch()} />
+            </View>
           </View>
           {stepButtons(true)}
         </View>
@@ -413,15 +428,14 @@ export default function MemberProfileScreen({ route, navigation }) {
   const interestInfo = interestButton(interest.value);
   const interestBusy = interest.loading || interest.saving;
   const shortlistBusy = shortlist.loading || shortlist.saving;
-  const InterestIcon =
-    interestInfo.action === 'cancel' ? X : interestInfo.action ? Send : Check;
 
   return (
     <Screen edges={['left', 'right', 'bottom']} style={styles.content}>
       <View style={styles.fill} {...swipeHandlers}>
         <ProfileScroll
           onBack={goBack}
-          onScrollY={onScrollY}
+          bottomSpace={stepList ? STEP_BUTTONS_SPACE : 0}
+          onPastPhoto={() => setPhotoPassed(true)}
           renderHero={height => (
             <ProfileHero
               member={member}
@@ -430,23 +444,25 @@ export default function MemberProfileScreen({ route, navigation }) {
               blurRadius={photoBlurRadius(member)}
               height={height}
               onBack={goBack}
+              glass
             >
-              {/* Actions, top to bottom: Send/Cancel Interest (the main one,
-            crimson while it sends), Shortlist, Like, Share. */}
+              {/* Top to bottom: the interest, Shortlist, Like, Share. */}
               <RoundButton
+                glass
                 label={interestInfo.label}
-                icon={InterestIcon}
-                primary={interestInfo.action === 'send'}
-                animation={interestInfo.action === 'send' ? 'fly' : 'pop'}
+                {...interestIcon(interestInfo)}
+                animation="pop"
                 onPress={
                   interestInfo.action === 'cancel'
                     ? doCancelInterest
                     : doSendInterest
                 }
                 busy={interestBusy}
-                disabled={!interestInfo.action || Boolean(interest.error)}
+                inert={!interestInfo.action}
+                disabled={Boolean(interest.error)}
               />
               <RoundButton
+                glass
                 label={shortlist.value ? 'Shortlisted' : 'Shortlist'}
                 icon={Bookmark}
                 animation="pop"
@@ -457,6 +473,7 @@ export default function MemberProfileScreen({ route, navigation }) {
                 disabled={Boolean(shortlist.error)}
               />
               <RoundButton
+                glass
                 label={
                   like.error
                     ? 'Retry like status'
@@ -472,6 +489,7 @@ export default function MemberProfileScreen({ route, navigation }) {
                 busy={like.loading || like.saving}
               />
               <RoundButton
+                glass
                 label="Share profile"
                 icon={Share2}
                 animation="wiggle"
@@ -481,7 +499,7 @@ export default function MemberProfileScreen({ route, navigation }) {
             </ProfileHero>
           )}
         >
-          <View style={[styles.body, stepList && styles.bodyWithSteps]}>
+          <View style={styles.body}>
             {/* Each card rises into view as the page scrolls to it. */}
             <ScrollReveal>
               <ProfileHighlights
@@ -529,7 +547,7 @@ export default function MemberProfileScreen({ route, navigation }) {
             </Pressable>
           </View>
         </ProfileScroll>
-        {stepButtons(scrolled)}
+        {stepButtons(photoPassed)}
       </View>
 
       {reportOpen ? (
@@ -541,6 +559,19 @@ export default function MemberProfileScreen({ route, navigation }) {
       ) : null}
     </Screen>
   );
+}
+
+// The interest button's icon, which alone tells the state: an outline paper
+// plane to send, a solid one once sent, a tick when accepted and a cross
+// when rejected.
+function interestIcon({ action, label }) {
+  if (label === 'Accepted') {
+    return { icon: Check };
+  }
+  if (label === 'Interest Rejected') {
+    return { icon: X };
+  }
+  return { icon: Send, filled: action !== 'send' };
 }
 
 function StatusError({ state, label, onRetry }) {
@@ -573,14 +604,6 @@ const styles = StyleSheet.create({
   plain: { padding: spacing.xs },
   fill: { flex: 1 },
   body: { padding: spacing.lg, gap: spacing.md },
-  // Room below Report Profile for the Previous and Next buttons (48 dp).
-  bodyWithSteps: { paddingBottom: 48 + spacing.lg * 2 },
-  steps: {
-    position: 'absolute',
-    left: spacing.lg,
-    right: spacing.lg,
-    bottom: spacing.lg,
-  },
   card: cardStyle,
   error: { ...typography.body, color: colors.error, textAlign: 'center' },
   statusError: { alignItems: 'center', gap: spacing.xs },

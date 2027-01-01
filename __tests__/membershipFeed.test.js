@@ -15,6 +15,7 @@ import {
   rupees,
   sortMembershipTypes,
   termsPoints,
+  typePrice,
 } from '../src/screens/membership/membershipFeed';
 
 test('formats membership dates and rejects impossible ones', () => {
@@ -355,6 +356,20 @@ describe('durationLabel', () => {
       expect(durationLabel(value)).toBe('—'),
     );
   });
+});
+
+test('typePrice gives a type its tile price', () => {
+  const plans = (...costs) => costs.map(final_cost => ({ final_cost }));
+  expect(typePrice('Premium', plans('3000', '2553.00'))).toBe('From ₹2,553');
+  expect(typePrice('Premium', plans(2553))).toBe('₹2,553');
+  expect(typePrice('Premium', plans(2553, '2553.00'))).toBe('₹2,553');
+  expect(typePrice('Premium', plans(null, 2553))).toBe('₹2,553');
+  expect(typePrice('Free Membership', plans(0))).toBe('Free');
+  expect(typePrice('Free Membership', plans(null))).toBe('Free');
+  // Nothing to show: still loading, no plans, no readable price.
+  expect(typePrice('Premium', undefined)).toBe('');
+  expect(typePrice('Premium', [])).toBe('');
+  expect(typePrice('Premium', plans(null))).toBe('');
 });
 
 describe('glanceGroups', () => {

@@ -139,9 +139,6 @@ export default function EditLocationScreen() {
 
   return (
     <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
-      <Text style={styles.title} accessibilityRole="header">
-        Location
-      </Text>
       <Text style={styles.muted}>Where you live and your native place.</Text>
 
       <View style={styles.card}>
@@ -235,7 +232,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.md,
   },
-  title: { ...typography.title, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,

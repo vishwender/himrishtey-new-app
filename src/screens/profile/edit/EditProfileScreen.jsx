@@ -97,9 +97,6 @@ export default function EditProfileScreen() {
           />
         }
       >
-        <Text style={styles.title} accessibilityRole="header">
-          Edit Profile
-        </Text>
         <Text style={styles.muted}>
           Keep your matrimonial profile complete and up to date.
         </Text>
@@ -165,7 +162,6 @@ export default function EditProfileScreen() {
 const styles = StyleSheet.create({
   screen: { padding: 0 },
   content: { padding: spacing.lg, paddingBottom: spacing.xl },
-  title: { ...typography.title, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,

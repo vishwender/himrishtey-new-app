@@ -70,9 +70,6 @@ export default function LicencesScreen() {
         contentContainerStyle={styles.content}
         ListHeaderComponent={
           <View style={styles.intro}>
-            <Text style={styles.title} accessibilityRole="header">
-              Open Source Licences
-            </Text>
             <Text style={styles.muted}>
               {brand.name} is built with these open-source packages and fonts.
               Tap one to read its licence.
@@ -95,7 +92,6 @@ const styles = StyleSheet.create({
   screen: { padding: 0 },
   content: { padding: spacing.lg, paddingBottom: spacing.xl },
   intro: { marginBottom: spacing.sm },
-  title: { ...typography.title, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,

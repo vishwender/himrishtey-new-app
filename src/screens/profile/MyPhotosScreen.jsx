@@ -11,6 +11,7 @@ import {
   Text,
   ToastAndroid,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Camera, EyeOff, ImagePlus, Trash2 } from 'lucide-react-native';
@@ -60,6 +61,14 @@ import MemberPlaceholder from '../../components/MemberPlaceholder';
 export default function MyPhotosScreen() {
   const { user } = useAuth();
   const memberId = user?.id;
+  // Gallery tiles: squares, three to a row between the page's paddings. The
+  // size is worked out here because in this wrapping row a percentage width
+  // with aspectRatio drew them shorter than they are wide.
+  const { width: screenWidth } = useWindowDimensions();
+  const tileSize = Math.floor(
+    (screenWidth - 2 * spacing.lg - 2 * spacing.sm) / 3,
+  );
+  const tileBox = { width: tileSize, height: tileSize };
   const storeMember = useStoreMember();
   const queryClient = useQueryClient();
   const galleryKey = queryKeys.galleryPhotos(memberId);
@@ -289,9 +298,6 @@ export default function MyPhotosScreen() {
           />
         }
       >
-        <Text style={styles.title} accessibilityRole="header">
-          My Photos
-        </Text>
         <Text style={styles.muted}>
           New photos are shown to other members once they are approved.
         </Text>
@@ -345,7 +351,10 @@ export default function MyPhotosScreen() {
             <Switch
               value={blurred}
               onValueChange={toggleBlur}
-              trackColor={{ false: colors.border, true: colors.primarySoft }}
+              trackColor={{
+                false: colors.fieldBorder,
+                true: colors.primarySoft,
+              }}
               thumbColor={blurred ? colors.primary : colors.surfaceSoft}
               accessibilityLabel="Blur My Photos"
             />
@@ -388,7 +397,10 @@ export default function MyPhotosScreen() {
         ) : (
           <View style={styles.grid}>
             {photos.map((photo, index) => (
-              <View key={photo.id} style={[styles.tile, styles.photoTile]}>
+              <View
+                key={photo.id}
+                style={[styles.tile, tileBox, styles.photoTile]}
+              >
                 <PhotoImage
                   photo={photo.photo}
                   label={`Photo ${index + 1}`}
@@ -422,6 +434,7 @@ export default function MyPhotosScreen() {
                 disabled={addingGallery}
                 style={({ pressed }) => [
                   styles.tile,
+                  tileBox,
                   styles.addTile,
                   pressed && styles.pressed,
                 ]}
@@ -501,7 +514,6 @@ function BusyOverlay() {
 const styles = StyleSheet.create({
   screen: { padding: 0 },
   content: { padding: spacing.lg, paddingBottom: spacing.xl },
-  title: { ...typography.title, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,
@@ -578,8 +590,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   tile: {
-    width: '31.5%',
-    aspectRatio: 1,
     overflow: 'hidden',
     borderRadius: radius.md,
     backgroundColor: colors.surfaceSoft,
@@ -618,7 +628,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.border,
+    borderColor: colors.fieldBorder,
   },
   addText: { ...typography.caption, color: colors.text },
   pressed: { opacity: 0.7 },

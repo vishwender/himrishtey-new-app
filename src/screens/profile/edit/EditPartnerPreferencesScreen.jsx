@@ -222,9 +222,6 @@ export default function EditPartnerPreferencesScreen() {
 
   return (
     <Screen scroll edges={['left', 'right', 'bottom']} style={styles.content}>
-      <Text style={styles.title} accessibilityRole="header">
-        Partner Preferences
-      </Text>
       <Text style={styles.muted}>What you are looking for in a partner.</Text>
 
       <View style={styles.card}>
@@ -380,7 +377,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.md,
   },
-  title: { ...typography.title, color: colors.heading },
   muted: {
     ...typography.body,
     color: colors.textSecondary,

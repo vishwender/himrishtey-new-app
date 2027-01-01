@@ -383,7 +383,7 @@ describe('MembershipPlansScreen', () => {
     );
 
     await screen.press('Premium');
-    expect(screen.texts()).not.toContain('₹2,000');
+    expect(screen.texts()).not.toContain('20% OFF');
     expect(screen.texts()).not.toContain('Best for families');
     expect(screen.texts()).toContain(
       'Choose a membership type to see its plans.',
@@ -394,7 +394,43 @@ describe('MembershipPlansScreen', () => {
       ),
     ).toHaveLength(0);
     await screen.press('Premium');
-    expect(getMembershipPlans).toHaveBeenCalledTimes(1);
+    // Both types' plans, once each, for the tiles' prices.
+    expect(getMembershipPlans).toHaveBeenCalledTimes(2);
+  });
+
+  test('the tiles show prices, and the note when charges are added', async () => {
+    const charged = {
+      plan_in_paise: 200000,
+      gst_in_paise: 36000,
+      platform_fee_in_paise: 4000,
+      total_in_paise: 240000,
+    };
+    getMembershipPlans.mockImplementation(async id => {
+      if (id === 2) {
+        throw { message: 'offline' };
+      }
+      return {
+        plans: [
+          { id: 8, plan_name: 'Gold 180', final_cost: 3000 },
+          { id: 7, plan_name: 'Gold 90', final_cost: 2000, price: charged },
+        ],
+      };
+    });
+    const screen = await render(<MembershipPlansScreen />);
+    const price = name => screen.find(name)[0].props.accessibilityValue;
+    expect(price('Premium')).toEqual({ text: 'From ₹2,000' });
+    expect(screen.texts()).toContain('Premium | From ₹2,000');
+    // Its plans failed: no price, and the tile still works.
+    expect(price('Basic')).toBeUndefined();
+    expect(screen.texts()).toContain(
+      'Prices do not include 18% GST and the 2% platform fee.',
+    );
+  });
+
+  test('without added charges there is no note', async () => {
+    const screen = await render(<MembershipPlansScreen />);
+    expect(screen.texts()).toContain('₹2,000');
+    expect(screen.texts()).not.toContain('Prices do not include');
   });
 
   test('opened from the upgrade, its type is already selected', async () => {
@@ -446,7 +482,7 @@ describe('MembershipPlansScreen', () => {
     // A new opening starts with no type selected.
     expect(screen.texts()).toContain('Choose a membership type');
     await screen.press('Premium');
-    expect(getMembershipPlans).toHaveBeenCalledTimes(1);
+    expect(getMembershipPlans).toHaveBeenCalledTimes(2);
     expect(screen.texts()).toContain('Gold 90');
   });
 
@@ -644,7 +680,8 @@ describe('MembershipPlansScreen', () => {
       await buy();
       expect(RazorpayCheckout.open).not.toHaveBeenCalled();
       expect(lastAlert()[0]).toBe('Price changed');
-      expect(getMembershipPlans).toHaveBeenCalledTimes(2);
+      // Both types on opening, then both again for the tiles' prices.
+      expect(getMembershipPlans).toHaveBeenCalledTimes(4);
     });
 
     test('a payment not confirmed yet says not to pay again', async () => {
@@ -667,8 +704,12 @@ describe('MembershipPlansScreen', () => {
   });
 
   test('a failed plan load shows Retry for that type', async () => {
-    getMembershipPlans.mockRejectedValueOnce({
-      message: 'Membership not found.',
+    const loaded = await getMembershipPlans();
+    getMembershipPlans.mockImplementation(async id => {
+      if (id === 2) {
+        throw { message: 'Membership not found.' };
+      }
+      return loaded;
     });
     const screen = await render(<MembershipPlansScreen />);
     await screen.press('Basic');
@@ -678,8 +719,10 @@ describe('MembershipPlansScreen', () => {
     expect(screen.texts()).not.toContain('Terms');
     expect(screen.texts()).not.toContain('None');
 
+    getMembershipPlans.mockClear();
+    getMembershipPlans.mockResolvedValue(loaded);
     await screen.press('Retry Basic plans');
-    expect(getMembershipPlans).toHaveBeenCalledTimes(2);
+    expect(getMembershipPlans).toHaveBeenCalledTimes(1);
     expect(screen.texts()).toContain('Gold 90');
   });
 
@@ -695,7 +738,7 @@ describe('MembershipPlansScreen', () => {
     );
   });
 
-  test('refresh clears loaded plans and reloads the types', async () => {
+  test('refresh clears the selection and reloads the types and plans', async () => {
     const screen = await render(<MembershipPlansScreen />);
     await screen.press('Premium');
     await act(async () =>
@@ -705,8 +748,9 @@ describe('MembershipPlansScreen', () => {
     );
     expect(getMemberships).toHaveBeenCalledTimes(2);
     expect(screen.texts()).not.toContain('Gold 90');
+    expect(getMembershipPlans).toHaveBeenCalledTimes(4);
     await screen.press('Premium');
-    expect(getMembershipPlans).toHaveBeenCalledTimes(2);
+    expect(getMembershipPlans).toHaveBeenCalledTimes(4);
   });
 
   describe('Request a Callback', () => {

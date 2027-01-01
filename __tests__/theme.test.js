@@ -13,6 +13,37 @@ describe('colour helpers', () => {
   });
 });
 
+function contrast(a, b) {
+  const [light, dark] = [a, b]
+    .map(hex => {
+      const [r, g, bl] = [1, 3, 5]
+        .map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    })
+    .sort((x, y) => y - x);
+  return (light + 0.05) / (dark + 0.05);
+}
+
+describe('contrast', () => {
+  const colors = require('../src/theme/colors').default;
+
+  test.each(['surface', 'background', 'surfaceSoft'])(
+    'field outlines are at least 3:1 on %s',
+    fill => {
+      expect(contrast(colors.fieldBorder, colors[fill])).toBeGreaterThanOrEqual(
+        3,
+      );
+    },
+  );
+
+  test('the profile ID is at least 4.5:1 on its pill', () => {
+    expect(
+      contrast(colors.primaryTintText, colors.primaryTint),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
 describe('colors are derived from brand.js', () => {
   afterEach(() => jest.resetModules());
 

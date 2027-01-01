@@ -1,5 +1,11 @@
 import React from 'react';
-import { Alert, Switch, ToastAndroid } from 'react-native';
+import {
+  Alert,
+  Dimensions,
+  StyleSheet,
+  Switch,
+  ToastAndroid,
+} from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -102,6 +108,18 @@ async function pressAndPick(action, source) {
     await pending;
   });
 }
+
+test('the Add Photo tile is square, three to a row', async () => {
+  const screen = await render();
+  const { style } = screen.button('Add a photo').props;
+  const { width, height } = StyleSheet.flatten(style({ pressed: false }));
+  expect(height).toBe(width);
+  // Three tiles, two 8 dp gaps and the page's 16 dp paddings fit the screen.
+  const screenWidth = Dimensions.get('window').width;
+  const row = 3 * width + 2 * 8 + 2 * 16;
+  expect(row).toBeLessThanOrEqual(screenWidth);
+  expect(row).toBeGreaterThan(screenWidth - 3);
+});
 
 test('shows the main photo status and the gallery', async () => {
   const screen = await render();

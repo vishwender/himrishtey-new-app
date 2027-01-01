@@ -377,6 +377,30 @@ function glancePrice(plan, freeType) {
   return missing || !Number.isFinite(amount) ? '—' : rupees(amount);
 }
 
+// The price on a membership type's tile, from its plans (null while they
+// load): its cheapest plan's price before GST and the platform fee, "From
+// ₹2,553" when others cost more, "Free", or '' when there is none to show.
+export function typePrice(name, plans) {
+  if (!Array.isArray(plans)) {
+    return '';
+  }
+  const freeType = membershipTier(name) === 0;
+  const prices = plans
+    .map(plan => ({
+      label: glancePrice(plan, freeType),
+      amount: Number(plan?.final_cost) || 0,
+    }))
+    .filter(price => price.label !== '—')
+    .sort((a, b) => a.amount - b.amount);
+  if (!prices.length) {
+    return '';
+  }
+  const [cheapest] = prices;
+  return cheapest.amount > 0 && prices.at(-1).amount > cheapest.amount
+    ? `From ${cheapest.label}`
+    : cheapest.label;
+}
+
 // Plans at a glance: for each Compare Plans column (compareRows' columns,
 // in tier order) its plans as rows, shortest first, each with its name,
 // duration, contact views and price. plansByColumn[i] is column i's plans

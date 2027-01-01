@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
     marginTop: 1,
     borderRadius: radius.sm / 2,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: colors.fieldBorder,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',

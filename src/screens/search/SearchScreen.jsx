@@ -599,6 +599,25 @@ export default function SearchScreen() {
     }
   };
 
+  // A message above the Search button pushes it down, partly behind the tab
+  // bar: scrolls just enough to show the whole button (and so the message).
+  const viewportRef = useRef(0);
+  const offsetRef = useRef(0);
+  const onListScroll = event => {
+    offsetRef.current = event.nativeEvent.contentOffset.y;
+    bar.onScroll(event);
+  };
+  const keepButtonInView = event => {
+    if (!formError || !viewportRef.current) {
+      return;
+    }
+    const { y, height } = event.nativeEvent.layout;
+    const offset = bar.height + y + height + spacing.md - viewportRef.current;
+    if (offset > offsetRef.current) {
+      listRef.current?.scrollToOffset({ offset, animated: true });
+    }
+  };
+
   const showResults = mode !== 'profile' && (results || loading);
   const members = mode !== 'profile' && results ? results.members : [];
 
@@ -610,16 +629,21 @@ export default function SearchScreen() {
           {formError}
         </Text>
       ) : null}
-      <AppButton
-        title={mode === 'profile' ? 'Find Profile' : 'Search Profiles'}
-        icon={Search}
-        iconAnimation="wiggle"
-        size="small"
+      <View
+        testID="search-button"
         style={formError ? undefined : styles.searchButton}
-        onPress={runSearch}
-        loading={mode === 'profile' ? finding : loading}
-        disabled={mode !== 'profile' && !options}
-      />
+        onLayout={keepButtonInView}
+      >
+        <AppButton
+          title={mode === 'profile' ? 'Find Profile' : 'Search Profiles'}
+          icon={Search}
+          iconAnimation="wiggle"
+          size="small"
+          onPress={runSearch}
+          loading={mode === 'profile' ? finding : loading}
+          disabled={mode !== 'profile' && !options}
+        />
+      </View>
       {showResults && results ? (
         <View style={styles.resultsHeader} onLayout={scrollToResults}>
           <Text style={styles.resultsTitle}>Search Results</Text>
@@ -691,7 +715,10 @@ export default function SearchScreen() {
           }
           ListFooterComponent={footer}
           contentContainerStyle={[styles.list, { paddingTop: bar.height }]}
-          onScroll={bar.onScroll}
+          onScroll={onListScroll}
+          onLayout={event => {
+            viewportRef.current = event.nativeEvent.layout.height;
+          }}
           scrollEventThrottle={16}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
@@ -732,7 +759,8 @@ export default function SearchScreen() {
   );
 }
 
-// Two selects side by side ("From" / "To") with one error under them.
+// Two selects side by side with one error under them: "From: Any" and
+// "To: Any" until chosen, their lists titled e.g. "Age from" and "Age to".
 function Range({ label, from, to, options, onFrom, onTo, error }) {
   return (
     <View>
@@ -742,14 +770,16 @@ function Range({ label, from, to, options, onFrom, onTo, error }) {
           value={from}
           options={options}
           onChange={onFrom}
-          placeholder="From"
+          placeholder={`${label} from`}
+          emptyText="From: Any"
           style={styles.half}
         />
         <AppSelect
           value={to}
           options={options}
           onChange={onTo}
-          placeholder="To"
+          placeholder={`${label} to`}
+          emptyText="To: Any"
           error={error}
           style={styles.half}
         />

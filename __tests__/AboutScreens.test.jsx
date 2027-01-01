@@ -58,7 +58,6 @@ describe('About', () => {
   test('shows the version and opens each policy page', async () => {
     const screen = await render(<AboutScreen />);
     const text = screen.texts();
-    expect(text).toContain('About HimRishtey');
     expect(text).toContain('Version 1.0 (1)');
 
     for (const [label, page] of [
@@ -79,7 +78,6 @@ describe('About', () => {
 describe('Licences', () => {
   test('lists packages and fonts, and shows a licence when tapped', async () => {
     const screen = await render(<LicencesScreen />);
-    expect(screen.texts()).toContain('Open Source Licences');
     expect(screen.texts()).toContain('@babel/runtime');
     expect(screen.texts()).toMatch(/@babel\/runtime \| [0-9.]+ · MIT/);
     expect(screen.texts()).not.toContain('Permission is hereby granted');

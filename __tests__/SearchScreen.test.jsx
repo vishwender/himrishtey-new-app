@@ -172,7 +172,7 @@ test('Quick search needs a filter, then sends only the chosen ones', async () =>
     { value: '', label: 'Any' },
     'Jat',
   ]);
-  await screen.choose('From', '25');
+  await screen.choose('Age from', '25');
   await screen.press('button', 'Search Profiles');
   expect(quickSearch).toHaveBeenCalledWith(
     { age_from: '25', religion: 'Sikh' },
@@ -183,14 +183,61 @@ test('Quick search needs a filter, then sends only the chosen ones', async () =>
   expect(text).toContain('Member 2, 27');
 });
 
+test('an empty range says From and To; a chosen value shows alone', async () => {
+  const screen = await renderScreen();
+  expect(screen.texts()).toContain('From: Any');
+  expect(screen.texts()).toContain('To: Any');
+
+  await screen.choose('Age from', '25');
+  expect(screen.texts()).not.toContain('From: Any');
+  expect(screen.texts()).toContain('25');
+  expect(screen.texts()).toContain('To: Any');
+});
+
+test('a message above the Search button scrolls the whole button into view', async () => {
+  const scrollTo = jest
+    .spyOn(FlatList.prototype, 'scrollToOffset')
+    .mockImplementation(() => {});
+  const screen = await renderScreen();
+  const list = () => screen.root.findByType(FlatList);
+  const layoutButton = y =>
+    act(async () =>
+      screen.root
+        .findAll(n => n.props.testID === 'search-button')[0]
+        .props.onLayout({ nativeEvent: { layout: { y, height: 44 } } }),
+    );
+  await act(async () =>
+    list().props.onLayout({ nativeEvent: { layout: { height: 500 } } }),
+  );
+
+  // No message: laying the button out does not scroll.
+  await layoutButton(480);
+  expect(scrollTo).not.toHaveBeenCalled();
+
+  await screen.press('button', 'Search Profiles');
+  await layoutButton(514);
+  const room = list().props.contentContainerStyle[1].paddingTop;
+  const offset = room + 514 + 44 + 12 - 500;
+  expect(scrollTo).toHaveBeenCalledTimes(1);
+  expect(scrollTo).toHaveBeenCalledWith({ offset, animated: true });
+
+  // Already scrolled that far: it stays.
+  await act(async () =>
+    list().props.onScroll({ nativeEvent: { contentOffset: { y: offset } } }),
+  );
+  await layoutButton(514);
+  expect(scrollTo).toHaveBeenCalledTimes(1);
+  scrollTo.mockRestore();
+});
+
 test('a reversed age range shows the error under the field', async () => {
   const screen = await renderScreen();
 
-  await screen.choose('From', '40');
-  await screen.choose('To', '30');
+  await screen.choose('Age from', '40');
+  await screen.choose('Age to', '30');
   await screen.press('button', 'Search Profiles');
   expect(quickSearch).not.toHaveBeenCalled();
-  expect(screen.select('To').props.error).toBe(
+  expect(screen.select('Age to').props.error).toBe(
     'Must be at least the minimum age.',
   );
 });
@@ -204,7 +251,7 @@ test('Advanced search sends location names and loads states for the country', as
   expect(getStates).toHaveBeenCalledWith(101);
   await screen.choose('State', 'Himachal Pradesh');
   await screen.choose('Education', ' B.Tech');
-  await screen.choose('From', '5.2', 1);
+  await screen.choose('Height from', '5.2');
   await screen.press('button', 'Search Profiles');
   expect(advancedSearch).toHaveBeenCalledWith(
     {
@@ -355,9 +402,8 @@ test('Advanced search sends job location, the income range and family filters', 
   );
   await act(async () => jobLocation.props.onChangeText(' Chandigarh '));
   await screen.choose('Employed in', 'Private');
-  // Age is the first From/To, height the second, income the third.
-  await screen.choose('From', '10 Lakh', 2);
-  await screen.choose('To', '2 Lakh', 2);
+  await screen.choose('Annual income from', '10 Lakh');
+  await screen.choose('Annual income to', '2 Lakh');
   await screen.choose('Family type', 'Joint');
   await screen.choose('Family status', 'Upper Middle Class');
   expect(screen.select('Family type').props.options).toEqual([
@@ -369,11 +415,11 @@ test('Advanced search sends job location, the income range and family filters', 
   // 10 Lakh is above 2 Lakh in the list.
   await screen.press('button', 'Search Profiles');
   expect(advancedSearch).not.toHaveBeenCalled();
-  expect(screen.select('To', 2).props.error).toBe(
+  expect(screen.select('Annual income to').props.error).toBe(
     'Must be at least the minimum income.',
   );
 
-  await screen.choose('From', '1 Lakh', 2);
+  await screen.choose('Annual income from', '1 Lakh');
   await screen.press('button', 'Search Profiles');
   expect(advancedSearch).toHaveBeenCalledWith(
     {
