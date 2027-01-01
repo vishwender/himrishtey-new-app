@@ -137,3 +137,38 @@ test('inset lowers the photo and badges and raises the details, without resizing
   expect([lowered('HR1'), lowered('Asha'), size()]).toEqual([0, 0, 500]);
   act(() => card.unmount());
 });
+
+describe('badges', () => {
+  async function card(fields) {
+    let tree;
+    await act(async () => {
+      tree = ReactTestRenderer.create(
+        <MemberCard
+          member={{ id: 1, profile_id: 'HIM1', full_name: 'Asha', ...fields }}
+          tabId="matches"
+        />,
+      );
+    });
+    const hosts = match =>
+      tree.root.findAll(n => typeof n.type === 'string' && match(n.props));
+    return {
+      ticks: hosts(p => p.testID === 'verified-tick').length,
+      labels: hosts(p => p.accessibilityLabel).map(
+        n => n.props.accessibilityLabel,
+      ),
+    };
+  }
+
+  test('a verified member has a tick after the name, said with the card', async () => {
+    const { ticks, labels } = await card({ member_type: 'Verified' });
+    expect(ticks).toBe(1);
+    expect(labels).toContain('View profile of Asha. Verified profile');
+    expect(labels).toContain('Profile ID: HIM1');
+  });
+
+  test('others have none', async () => {
+    const { ticks, labels } = await card({ member_type: 'Free' });
+    expect(ticks).toBe(0);
+    expect(labels).toContain('View profile of Asha');
+  });
+});

@@ -2,11 +2,12 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Heart } from 'lucide-react-native';
 
-import { colors, iconColor, radius, spacing, typography } from '../theme';
+import { ICON_STROKE, colors, iconColor, spacing } from '../theme';
+import { photoPill, photoPillText } from './photoPill';
 
-// "78% Match" pill for member photos: white with a pink outline (the tinted
-// ProfileIdBadge's, which sits opposite), with a crimson outlined heart,
-// the percentage in bold crimson and "Match" in dark text.
+// "78% Match" pill for member photos: a white photoPill, as the profile ID
+// opposite it, with the heart and the text in crimson. The heart is an
+// outline, as a solid one means liked.
 // percent: a whole number (see matchPercent in discoverFeed.js).
 export default function MatchBadge({ percent, style }) {
   return (
@@ -15,38 +16,17 @@ export default function MatchBadge({ percent, style }) {
       accessible
       accessibilityLabel={`${percent}% match`}
     >
-      <Heart size={16} color={iconColor(Heart)} strokeWidth={2.25} />
-      <Text style={styles.text}>
-        <Text style={styles.percent}>{`${percent}%`}</Text> Match
-      </Text>
+      <Heart
+        size={14}
+        color={iconColor(Heart)}
+        strokeWidth={ICON_STROKE.selected}
+      />
+      <Text style={styles.text}>{`${percent}% Match`}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-    // 1 px less than ProfileIdBadge's, for the outline.
-    paddingLeft: spacing.sm + 1,
-    paddingRight: spacing.md - 1,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.primaryTintBorder,
-    backgroundColor: colors.surface,
-  },
-  text: {
-    ...typography.button,
-    fontSize: 14,
-    lineHeight: 18,
-    color: colors.text,
-  },
-  percent: {
-    ...typography.title,
-    fontSize: 14,
-    lineHeight: 18,
-    color: colors.primary,
-  },
+  badge: { ...photoPill, paddingLeft: spacing.sm },
+  text: { ...photoPillText, color: colors.primary },
 });

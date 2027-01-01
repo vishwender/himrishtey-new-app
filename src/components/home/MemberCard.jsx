@@ -7,11 +7,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import { GraduationCap, MapPin } from 'lucide-react-native';
+import { BadgeCheck, GraduationCap, MapPin } from 'lucide-react-native';
 
 import MatchBadge from '../MatchBadge';
 import ProfileIdBadge from '../ProfileIdBadge';
-import VerifiedBadge from '../VerifiedBadge';
 import { memberPhotoUrl, photoBlurRadius } from '../../config/images';
 import {
   isVerifiedMember,
@@ -34,8 +33,8 @@ import MemberPlaceholder from '../MemberPlaceholder';
 import PhotoShade, { photoTextShadow } from '../PhotoShade';
 
 // One member in the Discover feed and Search results: a full-card photo
-// with badges (match % and Verified on the left, profile ID on the right),
-// name and age, location, education, and the Send Interest and
+// with white pills (match % on the left, profile ID on the right), name and
+// age (a green tick after them for a verified member), location, education, and the Send Interest and
 // Shortlist buttons (MemberActionButtons; `state` from memberActionState,
 // by default the member's own fields). `height` makes the card fill the
 // list (one per screen). `inset` ({progress, space, bottom}, only with
@@ -97,12 +96,13 @@ export default function MemberCard({
   );
   const badges = (
     <View style={styles.badges} pointerEvents="none">
-      <View style={styles.badgeColumn}>
-        {match !== null ? <MatchBadge percent={match} /> : null}
-        {verified ? <VerifiedBadge /> : null}
-      </View>
+      {match !== null ? <MatchBadge percent={match} /> : null}
       {member?.profile_id ? (
-        <ProfileIdBadge profileId={member.profile_id} showIcon={false} tinted />
+        <ProfileIdBadge
+          profileId={member.profile_id}
+          showIcon={false}
+          style={styles.idBadge}
+        />
       ) : null}
     </View>
   );
@@ -114,12 +114,26 @@ export default function MemberCard({
         onPress={tap.onPress}
         style={styles.details}
         accessibilityRole="button"
-        accessibilityLabel={`View profile of ${name}`}
+        accessibilityLabel={`View profile of ${name}${
+          verified ? '. Verified profile' : ''
+        }`}
       >
-        <Text style={styles.name} numberOfLines={2}>
-          {name}
-          {age ? `, ${age}` : ''}
-        </Text>
+        <View style={styles.nameRow}>
+          <Text style={styles.name} numberOfLines={2}>
+            {name}
+            {age ? `, ${age}` : ''}
+          </Text>
+          {/* As on the member profile (ProfileHero). */}
+          {verified ? (
+            <View testID="verified-tick">
+              <BadgeCheck
+                size={24}
+                color={colors.onPhoto}
+                fill={iconColor(BadgeCheck)}
+              />
+            </View>
+          ) : null}
+        </View>
         {location ? (
           <View style={styles.detail}>
             <View style={styles.detailIcon}>
@@ -255,9 +269,8 @@ export function useTapOnly(onTap) {
 
 // The photo fills the card; the details and buttons sit over its lower
 // part, on PhotoShade's dark gradient with a text shadow, so they
-// read on light and busy photos alike. The badges are white pills (the
-// profile ID the app's pink pill, ProfileIdBadge's `tinted`) and the
-// detail icons sit in white circles, keeping their own colours.
+// read on light and busy photos alike. The badges are white pills
+// (photoPill) and the detail icons sit in white circles, keeping their own colours.
 const textShadow = photoTextShadow;
 
 const styles = StyleSheet.create({
@@ -300,11 +313,11 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     padding: spacing.md,
   },
-  badgeColumn: { alignItems: 'flex-start', gap: spacing.xs },
+  // At the right, with or without a match percentage.
+  idBadge: { marginLeft: 'auto' },
   info: {
     position: 'absolute',
     left: 0,
@@ -314,11 +327,13 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   details: { gap: spacing.sm },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   name: {
     ...typography.heading,
     fontSize: 24,
     lineHeight: 30,
     color: colors.onPhoto,
+    flexShrink: 1,
     ...textShadow,
   },
   detail: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

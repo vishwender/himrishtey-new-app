@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { MapPin } from 'lucide-react-native';
+import { BadgeCheck, MapPin } from 'lucide-react-native';
 
 import ProfileIdBadge from '../ProfileIdBadge';
-import VerifiedBadge from '../VerifiedBadge';
 import { memberPhotoUrl, photoBlurRadius } from '../../config/images';
 import {
   isVerifiedMember,
@@ -24,9 +23,9 @@ import MemberPlaceholder from '../MemberPlaceholder';
 
 // Member card for the Activities lists: a 112×140 photo, then the name (up
 // to 2 lines) and below it the age ("30 years", its own line so a long name
-// never hides it) with the profile ID pill in the top-right corner, Verified (only for a
-// verified member), the location and the activity
-// (`description`, with an optional lucide `icon`, drawn solid with
+// never hides it; a verified member's green tick follows it, not the name,
+// which the profile ID leaves little room) with the profile ID pill in the
+// top-right corner, the location and the activity (`description`, with an optional lucide `icon`, drawn solid with
 // `iconFilled` and turned by `iconTurn`, e.g. '180deg') as a pill tinted in the icon's colour. Tapping the top part
 // calls onOpenProfile(profileId). `children` (status, buttons; use small
 // buttons) go below a divider.
@@ -44,6 +43,7 @@ export default function ActivityProfileCard({
   const name = String(member?.full_name || '').trim() || 'Profile unavailable';
   const age = memberAge(member);
   const title = age ? `${name}, ${age}` : name;
+  const verified = isVerifiedMember(member);
   const location = memberLocation(member);
   const canOpen = Boolean(member?.profile_id && onOpenProfile);
   const tone = Icon ? iconTone(Icon) : null;
@@ -55,7 +55,9 @@ export default function ActivityProfileCard({
         onPress={() => onOpenProfile(member.profile_id)}
         disabled={!canOpen}
         accessibilityRole="button"
-        accessibilityLabel={`View profile of ${title}`}
+        accessibilityLabel={`View profile of ${title}${
+          verified ? '. Verified profile' : ''
+        }`}
         accessibilityState={{ disabled: !canOpen }}
       >
         <View style={styles.photo}>
@@ -82,7 +84,18 @@ export default function ActivityProfileCard({
               <Text style={styles.name} numberOfLines={2}>
                 {name}
               </Text>
-              {age ? <Text style={styles.age}>{`${age} years`}</Text> : null}
+              <View style={styles.ageRow}>
+                {age ? <Text style={styles.age}>{`${age} years`}</Text> : null}
+                {verified ? (
+                  <View testID="verified-tick">
+                    <BadgeCheck
+                      size={20}
+                      color={colors.white}
+                      fill={iconColor(BadgeCheck)}
+                    />
+                  </View>
+                ) : null}
+              </View>
             </View>
             {member?.profile_id ? (
               <ProfileIdBadge
@@ -92,11 +105,6 @@ export default function ActivityProfileCard({
               />
             ) : null}
           </View>
-          {isVerifiedMember(member) ? (
-            <View style={styles.tags}>
-              <VerifiedBadge />
-            </View>
-          ) : null}
           <View style={styles.detail}>
             <MapPin
               size={16}
@@ -169,12 +177,12 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   nameBlock: { flex: 1 },
   name: { ...typography.heading, color: colors.heading },
+  ageRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   age: {
     ...typography.label,
     fontFamily: typography.body.fontFamily,
     color: colors.textSecondary,
   },
-  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   detail: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   detailText: {
     ...typography.label,

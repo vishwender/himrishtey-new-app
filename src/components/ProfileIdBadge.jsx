@@ -2,14 +2,15 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { IdCard } from 'lucide-react-native';
 
-import { colors, iconColor, radius, spacing, typography } from '../theme';
+import { colors, iconColor, spacing } from '../theme';
+import { photoPill, photoPillText } from './photoPill';
 
-// Profile ID pill for member photos, in the same style as MatchBadge:
-// white, with a crimson ID-card icon and the ID in dark text.
-// showIcon={false} leaves the icon out (the Discover, Search and Activities
-// cards). `tinted` draws it as the app's profile ID pill instead: crimson
+// Profile ID pill. Over a member card's photo (Discover, Search) it is a
+// white photoPill, as MatchBadge opposite it, with the ID in the headings'
+// indigo. `tinted` draws it as the app's profile ID pill instead: crimson
 // text on a pink tint with a pink outline, slim (24 dp tall, 13 pt
-// semi-bold), as on the Account profile card.
+// semi-bold), as on the Account profile card (the Activities cards).
+// showIcon={false} leaves the crimson ID-card icon out.
 export default function ProfileIdBadge({
   profileId,
   showIcon = true,
@@ -20,7 +21,6 @@ export default function ProfileIdBadge({
     <View
       style={[
         styles.badge,
-        !showIcon && styles.textOnly,
         tinted && styles.tinted,
         tinted && (showIcon ? styles.tintedPadIcon : styles.tintedPad),
         style,
@@ -39,42 +39,26 @@ export default function ProfileIdBadge({
 }
 
 const styles = StyleSheet.create({
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs + 2,
-    paddingLeft: spacing.sm + 2,
-    paddingRight: spacing.md,
-    paddingVertical: spacing.xs + 1,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-  },
-  textOnly: { paddingLeft: spacing.md },
+  badge: photoPill,
   tinted: {
     borderWidth: 1,
     borderColor: colors.primaryTintBorder,
     backgroundColor: colors.primaryTint,
+    elevation: 0,
+    shadowOpacity: 0,
   },
-  tintedPad: {
-    paddingLeft: spacing.sm + 2,
-    paddingRight: spacing.sm + 2,
-    paddingVertical: 3,
-  },
+  tintedPad: { paddingVertical: 3 },
   tintedPadIcon: {
     paddingLeft: spacing.sm,
-    paddingRight: spacing.sm + 2,
     paddingVertical: 3,
   },
   tintedText: {
-    fontSize: 13,
     lineHeight: 16,
-    letterSpacing: 0.3,
     color: colors.primaryTintText,
   },
   text: {
-    ...typography.button,
-    fontSize: 14,
-    lineHeight: 18,
-    color: colors.text,
+    ...photoPillText,
+    letterSpacing: 0.3,
+    color: colors.heading,
   },
 });
