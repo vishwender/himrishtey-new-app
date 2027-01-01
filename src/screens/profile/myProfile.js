@@ -25,8 +25,9 @@ function inchesLabel(inches) {
 // Partner heights come in several stored forms: "5 ft 7 in", slider
 // positions 1–28 (1 = 4 ft 6 in … 28 = 6 ft 9 in; saved by the website and
 // by the API, as its DOUBLE columns cannot keep 5.10 apart from 5.1) and
-// feet.inches like `5.7`. Whole numbers 1–28 are always positions, as the
-// backend's HeightFormatter reads them (so a stored 5 is 4 ft 10 in).
+// feet.inches like `5.7`. Alone, whole numbers 1–28 are always positions, as the
+// backend's HeightFormatter reads them (so a stored 5 is 4 ft 10 in); a member's two heights are
+// read together with partnerHeightPair.
 export function partnerHeightLabel(value) {
   const text = display(value);
   if (!text || text === '0') {
@@ -43,6 +44,41 @@ export function partnerHeightLabel(value) {
   return decimal
     ? inchesLabel(Number(decimal[1]) * 12 + Number(decimal[2]))
     : text;
+}
+
+// Inches of a partner height in any stored form, or null.
+export function partnerHeightInches(value) {
+  const match = /^(\d+) ft (\d+) in$/.exec(partnerHeightLabel(value));
+  return match ? Number(match[1]) * 12 + Number(match[2]) : null;
+}
+
+// A member's two partner heights read together, as one alone can be
+// ambiguous: [{value, label}, {value, label}], `value` as stored.
+// - Slider positions never have decimals, so beside `5.6` a whole 4–7 is
+//   feet: `5.6` to `6` is 5 ft 6 in to 6 ft 0 in, not to 4 ft 11 in. (Two
+//   whole numbers, such as `5` to `6`, stay slider positions.)
+// - The DOUBLE columns store 5.10 as `5.1`, so an upper height of `5.1`
+//   below the lower one (`5.5` to `5.1`) is 5 ft 10 in.
+// - Heights still the wrong way round are swapped.
+export function partnerHeightPair(from, to) {
+  const isDecimal = text => /^\d+\.\d+$/.test(text);
+  const read = (value, other) => {
+    const text = display(value);
+    return /^[4-7]$/.test(text) && isDecimal(display(other))
+      ? `${text} ft 0 in`
+      : partnerHeightLabel(text);
+  };
+  const low = { value: display(from), label: read(from, to) };
+  const high = { value: display(to), label: read(to, from) };
+  const lowInches = partnerHeightInches(low.label);
+  const highInches = partnerHeightInches(high.label);
+  if (lowInches === null || highInches === null || lowInches <= highInches) {
+    return [low, high];
+  }
+  if (/^\d+\.1$/.test(high.value) && lowInches <= highInches + 9) {
+    return [low, { ...high, label: inchesLabel(highInches + 9) }];
+  }
+  return [high, low];
 }
 
 // "From – To", either side alone, or ''.
@@ -212,8 +248,10 @@ export function myProfileSections(member, age) {
         [
           'Height',
           range(
-            partnerHeightLabel(m.partner_height_from),
-            partnerHeightLabel(m.partner_height_to),
+            ...partnerHeightPair(
+              m.partner_height_from,
+              m.partner_height_to,
+            ).map(height => height.label),
           ),
         ],
         ['Religion', m.partner_religion],

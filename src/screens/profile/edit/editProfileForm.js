@@ -7,7 +7,12 @@ import {
   PERIODS,
   castesFor,
 } from '../../auth/signup/signupForm';
-import { heightLabel, partnerHeightLabel } from '../myProfile';
+import {
+  heightLabel,
+  partnerHeightInches,
+  partnerHeightLabel,
+  partnerHeightPair,
+} from '../myProfile';
 import { display } from '../memberProfile';
 
 // The Edit Profile hub's rows: My Photos, then the forms in the old app's
@@ -906,12 +911,6 @@ export function heightInches(value) {
   return match ? Number(match[1]) * 12 + Number(match[2] || 0) : null;
 }
 
-// Inches of a stored partner height in any of its forms, or null.
-export function partnerHeightInches(value) {
-  const match = /^(\d+) ft (\d+) in$/.exec(partnerHeightLabel(value));
-  return match ? Number(match[1]) * 12 + Number(match[2]) : null;
-}
-
 // A stored partner height as a heights-list value when one matches;
 // '' when blank or 0; otherwise kept as stored.
 export function partnerHeightValue(value, heights = []) {
@@ -928,8 +927,9 @@ export function partnerHeightValue(value, heights = []) {
 // 4 ft 6 in to 6 ft 9 in, so only those heights are offered.
 const PARTNER_HEIGHT_INCHES = { min: 54, max: 81 };
 
-// Heights a partner range can hold, plus a stored one the list lacks,
-// labelled like My Profile.
+// Heights a partner range can hold, plus the current one when it is not
+// among them: a taller height of the list (7 ft), or a stored one the list
+// lacks, labelled like My Profile.
 export function partnerHeightChoices(heights = [], current) {
   const offered = heights.filter(h => {
     const inches = heightInches(valueOf(h));
@@ -939,7 +939,12 @@ export function partnerHeightChoices(heights = [], current) {
       inches <= PARTNER_HEIGHT_INCHES.max
     );
   });
-  return withCurrent(offered, current, partnerHeightLabel(current));
+  const listed = heights.some(h => valueOf(h) === current);
+  return withCurrent(
+    offered,
+    current,
+    listed ? heightLabel(current) : partnerHeightLabel(current),
+  );
 }
 
 // Inches of a form height: a heights-list value is feet.inches ('5' is
@@ -970,6 +975,17 @@ export function partnerForm(member, options = {}) {
     partner_education: options.educations,
     partner_occupation: options.employed_in,
   };
+  // Both ends read together; one the list lacks is kept as stored.
+  const [heightFrom, heightTo] = partnerHeightPair(
+    member?.partner_height_from,
+    member?.partner_height_to,
+  ).map(({ value, label }) => {
+    const inches = partnerHeightInches(label);
+    const match = (options.heights || []).find(
+      h => inches !== null && heightInches(valueOf(h)) === inches,
+    );
+    return match ? valueOf(match) : partnerHeightValue(value);
+  });
   const single = (key, list) =>
     pickedValues(member?.[key], list)[0] ?? display(member?.[key]);
   return {
@@ -987,14 +1003,8 @@ export function partnerForm(member, options = {}) {
     ),
     partner_age_from: partnerAgeValue(member?.partner_age_from),
     partner_age_to: partnerAgeValue(member?.partner_age_to),
-    partner_height_from: partnerHeightValue(
-      member?.partner_height_from,
-      options.heights,
-    ),
-    partner_height_to: partnerHeightValue(
-      member?.partner_height_to,
-      options.heights,
-    ),
+    partner_height_from: heightFrom,
+    partner_height_to: heightTo,
     partner_annual_income_from: single(
       'partner_annual_income_from',
       options.annual_incomes,

@@ -717,6 +717,30 @@ describe('partner preferences form', () => {
     expect(partnerHeightValue('6.3', options.heights)).toBe('6.3');
   });
 
+  test('fills in the two heights read together', () => {
+    const heights = ['5', '5.5', '5.6', '5.10', '6', '7'].map(value => ({
+      value,
+      label: value,
+    }));
+    const filled = (from, to) => {
+      const form = partnerForm(
+        { partner_height_from: from, partner_height_to: to },
+        { heights },
+      );
+      return [form.partner_height_from, form.partner_height_to];
+    };
+    expect(filled(5.6, 6)).toEqual(['5.6', '6']);
+    expect(filled(5.5, 5.1)).toEqual(['5.5', '5.10']);
+    expect(filled(5.6, 7)).toEqual(['5.6', '7']);
+    expect(filled(5.9, 5.5)).toEqual(['5.5', '5.9']); // 5.9 is not listed
+    expect(filled(null, 0)).toEqual(['', '']);
+    // Too tall to be offered, but shown as 7 ft when stored.
+    expect(partnerHeightChoices(heights, '7').at(-1)).toEqual({
+      value: '7',
+      label: '7 ft',
+    });
+  });
+
   test('reads the profile, matching stored values to the lists', () => {
     expect(original).toMatchObject({
       looking_for: ['Widow', 'Divorcee'],

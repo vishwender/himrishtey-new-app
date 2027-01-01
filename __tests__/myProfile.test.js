@@ -3,6 +3,7 @@ import {
   heightLabel,
   myProfileSections,
   partnerHeightLabel,
+  partnerHeightPair,
 } from '../src/screens/profile/myProfile';
 
 test('heightLabel reads feet.inches', () => {
@@ -12,6 +13,28 @@ test('heightLabel reads feet.inches', () => {
   expect(heightLabel('0')).toBe('');
   expect(heightLabel(null)).toBe('');
   expect(heightLabel('Tall')).toBe('Tall');
+});
+
+test.each([
+  // A whole 4–7 beside a decimal is feet.
+  [5.6, 6, '5 ft 6 in', '6 ft 0 in'],
+  [5, 5.4, '5 ft 0 in', '5 ft 4 in'],
+  [4.6, 7, '4 ft 6 in', '7 ft 0 in'],
+  // Slider positions.
+  [10, 15, '5 ft 3 in', '5 ft 8 in'],
+  [5, 6, '4 ft 10 in', '4 ft 11 in'],
+  // 5.10 is stored as 5.1.
+  [5.5, 5.1, '5 ft 5 in', '5 ft 10 in'],
+  [5.8, 5.11, '5 ft 8 in', '5 ft 11 in'],
+  [5.1, 5.1, '5 ft 1 in', '5 ft 1 in'],
+  // The wrong way round.
+  [5.4, 5.2, '5 ft 2 in', '5 ft 4 in'],
+  [5.11, 5.1, '5 ft 1 in', '5 ft 11 in'],
+  // One end only.
+  [5.4, 0, '5 ft 4 in', ''],
+  [null, 15, '', '5 ft 8 in'],
+])('partnerHeightPair reads %s to %s', (from, to, low, high) => {
+  expect(partnerHeightPair(from, to).map(h => h.label)).toEqual([low, high]);
 });
 
 test('partnerHeightLabel reads every stored form', () => {
