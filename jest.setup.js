@@ -144,3 +144,11 @@ jest.mock('@notifee/react-native', () => ({
 require('@tanstack/react-query').notifyManager.setScheduler(callback =>
   callback(),
 );
+
+// No test may reach a server (the live one has real members): a request no
+// test has faked fails at once, as it does on a phone without internet.
+// The app only makes requests with axios, whose clients copy this default.
+const { default: axios, AxiosError } = require('axios');
+axios.defaults.adapter = async config => {
+  throw new AxiosError('Network Error', AxiosError.ERR_NETWORK, config);
+};
