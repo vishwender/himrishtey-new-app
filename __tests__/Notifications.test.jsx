@@ -358,7 +358,7 @@ test('the photo menu plan row opens Membership', async () => {
   const screen = await render();
 
   await screen.press('Open profile menu');
-  await screen.press('Membership plan Gold, active');
+  await screen.press('Membership plan Gold');
   expect(mockNavigate).toHaveBeenCalledWith('Membership');
 });
 
@@ -393,14 +393,14 @@ test('the photo menu shows whether the account is active, checked on every openi
 
   await screen.press('Open profile menu');
   expect(getCurrentMember).toHaveBeenCalledTimes(reads + 1);
-  expect(screen.texts()).toContain('ACTIVE');
+  expect(screen.texts()).toContain('Account active');
 
   await screen.press('Close profile menu');
   getCurrentMember.mockResolvedValue({ ...member, is_active: false });
   await screen.press('Open profile menu');
   expect(getCurrentMember).toHaveBeenCalledTimes(reads + 2);
-  expect(screen.texts()).toContain('INACTIVE');
-  expect(screen.texts().split(' | ')).not.toContain('ACTIVE');
+  expect(screen.texts()).toContain('Account inactive');
+  expect(screen.texts().split(' | ')).not.toContain('Account active');
 });
 
 test('the account status shows checking, then unavailable if the check fails', async () => {
@@ -411,9 +411,9 @@ test('the account status shows checking, then unavailable if the check fails', a
   );
 
   await screen.press('Open profile menu');
-  expect(screen.texts()).toContain('Checking...');
+  expect(screen.texts()).toContain('Checking account...');
   await act(async () => fail({ message: 'offline' }));
-  expect(screen.texts()).toContain('Status unavailable');
+  expect(screen.texts()).toContain('Account status unavailable');
 });
 
 test('a profile without is_active (an older API) says unavailable', async () => {
@@ -422,7 +422,7 @@ test('a profile without is_active (an older API) says unavailable', async () => 
   getCurrentMember.mockResolvedValue(older);
 
   await screen.press('Open profile menu');
-  expect(screen.texts()).toContain('Status unavailable');
+  expect(screen.texts()).toContain('Account status unavailable');
 });
 
 test('a reopened menu shows the last answer while it checks again', async () => {
@@ -432,8 +432,8 @@ test('a reopened menu shows the last answer while it checks again', async () => 
 
   getCurrentMember.mockReturnValueOnce(new Promise(() => {}));
   await screen.press('Open profile menu');
-  expect(screen.texts()).toContain('ACTIVE');
-  expect(screen.texts()).not.toContain('Checking...');
+  expect(screen.texts()).toContain('Account active');
+  expect(screen.texts()).not.toContain('Checking account...');
 });
 
 test('the photo menu shows the wallet balance and opens Wallet', async () => {

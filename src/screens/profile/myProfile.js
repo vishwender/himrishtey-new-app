@@ -1,5 +1,7 @@
 // Pure helpers for MyProfileScreen (the signed-in member's own profile).
 // No React here, so they are unit-tested directly.
+import { placeName } from '../home/discoverFeed';
+import { membershipDate } from '../membership/membershipFeed';
 import { display, profileLocation } from './memberProfile';
 
 export { profileLocation };
@@ -56,11 +58,46 @@ function range(from, to, suffix = '') {
   return b ? `Up to ${b}${suffix}` : '';
 }
 
-// Birth date (YYYY-MM-DD) and time (the rest) from `birth_date_time`.
+const pad = part => String(part).padStart(2, '0');
+
+// "9 Jan 1994" from `1994-01-09` or `1994-1-9`; anything that is not a real
+// date as it is.
+function birthDateLabel(text) {
+  const match = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(text);
+  const label = match
+    ? membershipDate(`${match[1]}-${pad(match[2])}-${pad(match[3])}`)
+    : 'Unavailable';
+  return label === 'Unavailable' ? text : label;
+}
+
+// "10:30 PM" from `22:30:00`, `10:30 PM` or `10:30:00 PM`, "9:05 AM" from
+// `9:5:0`; anything that is not a real time as it is.
+function birthTimeLabel(value) {
+  const text = display(value);
+  const match = /^(\d{1,2}):(\d{1,2})(?::\d{1,2})?(?:\s*(AM|PM))?$/i.exec(text);
+  if (!match) {
+    return text;
+  }
+  const hour = Number(match[1]);
+  const period = match[3]?.toUpperCase();
+  const validHour = period ? hour >= 1 && hour <= 12 : hour <= 23;
+  if (!validHour || Number(match[2]) > 59) {
+    return text;
+  }
+  return `${hour % 12 || 12}:${pad(match[2])} ${
+    period || (hour >= 12 ? 'PM' : 'AM')
+  }`;
+}
+
+// Birth date ("9 Jan 1994") and time ("10:00 AM") from `birth_date_time`,
+// whose stored forms vary.
 export function birthParts(value) {
   const text = display(value);
   const [date = '', ...rest] = text.split(/[ T]/);
-  return { date, time: rest.join(' ').trim() };
+  return {
+    date: birthDateLabel(date),
+    time: birthTimeLabel(rest.join(' ')),
+  };
 }
 
 // The old app's ten sections, in order. Rows without a value are dropped;
@@ -105,7 +142,7 @@ export function myProfileSections(member, age) {
       edit: 'EditPersonal',
       rows: [
         ['Date of birth', birth.date],
-        ['Time of birth', display(m.birth_time) || birth.time],
+        ['Time of birth', birthTimeLabel(m.birth_time) || birth.time],
         ['Place of birth', m.birth_place],
         ['Manglik', m.manglik],
         ['Horoscope needed', m.horoscope_needed],
@@ -131,9 +168,9 @@ export function myProfileSections(member, age) {
       title: 'Location',
       edit: 'EditLocation',
       rows: [
-        ['City', m.city_living_in],
-        ['State', m.state_living_in],
-        ['Country', m.country_living_in],
+        ['City', placeName(m.city_living_in)],
+        ['State', placeName(m.state_living_in)],
+        ['Country', placeName(m.country_living_in)],
         ['Native place', m.native_place],
       ],
     },

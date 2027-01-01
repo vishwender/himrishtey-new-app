@@ -108,7 +108,7 @@ test('profileSections keeps only sections and rows with data', () => {
   ]);
   expect(sections[2].rows).toEqual([{ label: 'Religion', value: 'Hindu' }]);
   expect(sections[3].rows).toEqual([
-    { label: 'Date of birth', value: '1998-04-02' },
+    { label: 'Date of birth', value: '2 Apr 1998' },
     { label: 'Time of birth', value: '10:30 AM' },
   ]);
 });

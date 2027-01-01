@@ -2,6 +2,7 @@
 // unit-tested directly.
 import { interestAction } from '../../components/home/memberActions';
 import { brand } from '../../theme';
+import { placeName } from '../home/discoverFeed';
 // A cycle (myProfile imports display from here) that is safe: both only
 // call each other's functions, never while loading.
 import { myProfileSections } from './myProfile';
@@ -22,7 +23,7 @@ export function profileLocation(member) {
     member?.state_living_in,
     member?.country_living_in,
   ]
-    .map(display)
+    .map(value => placeName(display(value)))
     .filter(Boolean);
   return [...new Set(parts)].join(', ');
 }

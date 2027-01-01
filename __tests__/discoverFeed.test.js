@@ -92,6 +92,22 @@ test('memberLocation joins city and state without repeats', () => {
   ).toBe('Delhi');
   expect(memberLocation({ state_living_in: ' HP ' })).toBe('HP');
   expect(memberLocation({})).toBe('');
+  // An old form's unpicked choice is not a place.
+  expect(
+    memberLocation({
+      city_living_in: 'Select City',
+      state_living_in: 'Himachal Pradesh',
+    }),
+  ).toBe('Himachal Pradesh');
+  expect(
+    memberLocation({
+      city_living_in: ' select city ',
+      state_living_in: 'Select State',
+    }),
+  ).toBe('');
+  expect(nearbySubtitle({ city_living_in: 'Select City' })).toBe(
+    'Members in your city, then nearby towns',
+  );
 });
 
 test('isVerifiedMember reads member_type or a verified flag', () => {
@@ -113,19 +129,19 @@ test('planLabel and accountStatus describe the signed-in member', () => {
   expect(planLabel({ plan_id: '0' })).toBe('No plan');
   expect(planLabel({})).toBe('Plan unavailable');
   expect(accountStatus({ active: true })).toEqual({
-    text: 'ACTIVE',
+    text: 'Account active',
     tone: 'success',
   });
   expect(accountStatus({ active: false })).toEqual({
-    text: 'INACTIVE',
+    text: 'Account inactive',
     tone: 'error',
   });
   expect(accountStatus(null)).toEqual({
-    text: 'Checking...',
+    text: 'Checking account...',
     tone: 'muted',
   });
   expect(accountStatus('failed')).toEqual({
-    text: 'Status unavailable',
+    text: 'Account status unavailable',
     tone: 'muted',
   });
 });

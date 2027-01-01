@@ -53,7 +53,8 @@ import { logEvent } from '../services/analytics';
 // it as Screen's header with edges={['left', 'right']}). Both variants have
 // the notifications bell (unread count; opens NotificationsPanel below the
 // header) and the member's photo, which opens a menu with their name,
-// profile ID, plan with the account status (opens Membership), wallet balance (opens Wallet),
+// profile ID and account status, plan (opens Membership), wallet balance
+// (opens Wallet),
 // Help & Support, Settings and Log out.
 //
 // - variant="banner" (Discover): the logo over brand.headerBanner.
@@ -257,30 +258,28 @@ export default function AppHeader({ variant = 'compact', title }) {
               {user?.profile_id ? (
                 <Text style={styles.caption}>{user.profile_id}</Text>
               ) : null}
+              {status.tone === 'muted' ? (
+                <Text style={styles.caption}>{status.text}</Text>
+              ) : (
+                <View style={[styles.statusPill, STATUS_PILLS[status.tone]]}>
+                  <Text style={[styles.statusText, STATUS_TONES[status.tone]]}>
+                    {status.text}
+                  </Text>
+                </View>
+              )}
             </View>
           </View>
           <Pressable
             style={styles.row}
             onPress={openMembership}
             accessibilityRole="button"
-            accessibilityLabel={`Membership plan ${planLabel(
-              user,
-            )}, ${status.text.toLowerCase()}`}
+            accessibilityLabel={`Membership plan ${planLabel(user)}`}
             accessibilityHint="Opens your membership"
           >
             <DuotoneIcon icon={PlanIcon} size={20} />
             <Text style={[styles.value, styles.fill]} numberOfLines={2}>
               {planLabel(user)}
             </Text>
-            {status.tone === 'muted' ? (
-              <Text style={styles.caption}>{status.text}</Text>
-            ) : (
-              <View style={[styles.statusPill, STATUS_PILLS[status.tone]]}>
-                <Text style={[styles.statusText, STATUS_TONES[status.tone]]}>
-                  {status.text}
-                </Text>
-              </View>
-            )}
             <ChevronRight size={18} color={ICON_ROLES.navigation} />
           </Pressable>
           <Pressable
@@ -361,7 +360,7 @@ const STATUS_TONES = {
   muted: null,
 };
 
-// The ACTIVE / INACTIVE pill: a pale green or red fill.
+// The account status pill: a pale green or red fill.
 const STATUS_PILLS = {
   success: { backgroundColor: ICON_TONES.verified.soft },
   error: { backgroundColor: colors.errorSoft },
@@ -460,6 +459,8 @@ const styles = StyleSheet.create({
   caption: { ...typography.caption, color: colors.textSecondary },
   value: { ...typography.label, color: colors.text },
   statusPill: {
+    alignSelf: 'flex-start',
+    marginTop: spacing.xs,
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
     borderRadius: radius.pill,

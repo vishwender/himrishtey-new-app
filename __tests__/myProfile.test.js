@@ -27,13 +27,33 @@ test('partnerHeightLabel reads every stored form', () => {
   expect(partnerHeightLabel('')).toBe('');
 });
 
-test('birthParts splits date and time', () => {
-  expect(birthParts('1995-05-10 10:30 AM')).toEqual({
-    date: '1995-05-10',
-    time: '10:30 AM',
-  });
-  expect(birthParts('1995-05-10')).toEqual({ date: '1995-05-10', time: '' });
-  expect(birthParts(null)).toEqual({ date: '', time: '' });
+test.each([
+  ['1995-05-10 10:30 AM', '10 May 1995', '10:30 AM'],
+  ['1997-01-01 08:30:00 AM', '1 Jan 1997', '8:30 AM'],
+  ['1994-01-09 10:00:00', '9 Jan 1994', '10:00 AM'],
+  ['1994-01-09 22:30:00', '9 Jan 1994', '10:30 PM'],
+  ['1994-01-09 00:15:00', '9 Jan 1994', '12:15 AM'],
+  ['1994-01-09 12:15', '9 Jan 1994', '12:15 PM'],
+  ['1994-1-9 9:5:00', '9 Jan 1994', '9:05 AM'],
+  ['1995-05-10', '10 May 1995', ''],
+  [null, '', ''],
+  // Not a real date or time: kept as stored.
+  ['1994-02-30 10:00:00', '1994-02-30', '10:00 AM'],
+  ['0000-00-00 25:00:00', '0000-00-00', '25:00:00'],
+  ['1994-01-09 14:30 PM', '9 Jan 1994', '14:30 PM'],
+  ['1994-01-09 morning', '9 Jan 1994', 'morning'],
+])('birthParts reads %s', (stored, date, time) => {
+  expect(birthParts(stored)).toEqual({ date, time });
+});
+
+test('the Location section leaves out unpicked places', () => {
+  const location = myProfileSections({
+    city_living_in: 'Select City',
+    state_living_in: 'Himachal Pradesh',
+  }).find(section => section.key === 'location');
+  expect(location.rows).toEqual([
+    { label: 'State', value: 'Himachal Pradesh' },
+  ]);
 });
 
 test('myProfileSections keeps all ten sections and drops empty rows', () => {
@@ -72,7 +92,7 @@ test('myProfileSections keeps all ten sections and drops empty rows', () => {
   ]);
   expect(by('religion').rows).toEqual([{ label: 'Religion', value: 'Hindu' }]);
   expect(by('astro').rows).toEqual([
-    { label: 'Date of birth', value: '1995-05-10' },
+    { label: 'Date of birth', value: '10 May 1995' },
     { label: 'Time of birth', value: '10:30 AM' },
   ]);
   expect(by('career').rows).toEqual([]);

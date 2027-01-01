@@ -35,9 +35,7 @@ export const TABS = [
 // Near Me lists members in the member's own city, then in the towns nearest to
 // it (search/nearby).
 export function nearbySubtitle(user) {
-  const city =
-    typeof user?.city_living_in === 'string' ? user.city_living_in.trim() : '';
-  return `Members in ${city || 'your city'}, then nearby towns`;
+  return `Members in ${placeName(user?.city_living_in) || 'your city'}, then nearby towns`;
 }
 
 export function memberKey(member) {
@@ -121,13 +119,18 @@ export function memberAge(member, today = new Date()) {
 }
 
 // "City, State" without repeats or blanks.
+// A stored place name, trimmed, or '' when there is none: some members have
+// an old form's unpicked choice ("Select City", "Select State") stored.
+export function placeName(value) {
+  const text = value ? String(value).trim() : '';
+  return /^select (city|state|country)$/i.test(text) ? '' : text;
+}
+
 export function memberLocation(member) {
   const parts = [
-    member?.city_living_in || member?.city,
-    member?.state_living_in || member?.state,
-  ]
-    .map(value => (value ? String(value).trim() : ''))
-    .filter(Boolean);
+    placeName(member?.city_living_in) || placeName(member?.city),
+    placeName(member?.state_living_in) || placeName(member?.state),
+  ].filter(Boolean);
   return [...new Set(parts)].join(', ');
 }
 
@@ -190,18 +193,19 @@ export function accountCheck(query) {
   return query?.isFetching || query?.isPending ? null : 'failed';
 }
 
-// The account status beside the plan in the header's photo menu, from
+// The account status under the member's name in the header's photo menu (the
+// account's own, not the plan's, which My Membership shows), from
 // accountCheck: null while checking, 'failed', or {active}.
-// Returns {text, tone: 'success' | 'error' | 'muted'}: ACTIVE and INACTIVE
+// Returns {text, tone: 'success' | 'error' | 'muted'}: active and inactive
 // show as a green or red pill, the others as grey text.
 export function accountStatus(check) {
   if (check === null || check === undefined) {
-    return { text: 'Checking...', tone: 'muted' };
+    return { text: 'Checking account...', tone: 'muted' };
   }
   if (typeof check?.active !== 'boolean') {
-    return { text: 'Status unavailable', tone: 'muted' };
+    return { text: 'Account status unavailable', tone: 'muted' };
   }
   return check.active
-    ? { text: 'ACTIVE', tone: 'success' }
-    : { text: 'INACTIVE', tone: 'error' };
+    ? { text: 'Account active', tone: 'success' }
+    : { text: 'Account inactive', tone: 'error' };
 }
