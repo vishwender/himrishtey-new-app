@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 
 import App from '../App';
+import { getAppVersion } from '../src/api/appApi';
 import { getCurrentMember } from '../src/api/authApi';
 import { navigationRef } from '../src/navigation/navigationRef';
 import pageTitle from '../src/navigation/pageTitles';
@@ -12,6 +13,11 @@ import { clearSession, saveSession } from '../src/services/authStorage';
 jest.mock('../src/api/authApi', () => ({
   login: jest.fn(),
   getCurrentMember: jest.fn(),
+}));
+
+jest.mock('../src/api/appApi', () => ({
+  getAppMessages: jest.fn(async () => []),
+  getAppVersion: jest.fn(async () => null),
 }));
 
 let renderer;
@@ -46,6 +52,24 @@ test('a saved session goes straight to the tabs', async () => {
   expect(getCurrentMember).toHaveBeenCalled();
   expect(texts).toContain('Discover');
   expect(texts).not.toContain('We Connect Hearts,\nNot Just Relationships');
+});
+
+test('a version too old to use shows only the update screen', async () => {
+  await saveSession('saved-token', 7);
+  getCurrentMember.mockResolvedValueOnce({ id: 7, full_name: 'Test Member' });
+  // The mocked app is build 1.
+  getAppVersion.mockResolvedValueOnce({ latest_build: 3, minimum_build: 2 });
+  const texts = await renderApp();
+  expect(texts).toContain('Update required');
+  expect(texts).not.toContain('Discover');
+  expect(texts).not.toContain('Later');
+});
+
+test('a newer version is offered over the app, signed out too', async () => {
+  getAppVersion.mockResolvedValueOnce({ latest_build: 3, minimum_build: 1 });
+  const texts = await renderApp();
+  expect(texts).toContain('Update available');
+  expect(texts).toContain('We Connect Hearts,\nNot Just Relationships');
 });
 
 test('the tab bar lies over Discover, and the other tabs end above it', async () => {

@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { LucideProvider } from 'lucide-react-native';
 
+import { AppUpdateProvider } from './src/context/AppUpdateContext';
 import { AuthProvider } from './src/context/AuthContext';
 import { NotificationProvider } from './src/context/NotificationContext';
 import { PushNotificationProvider } from './src/context/PushNotificationContext';
@@ -31,7 +32,9 @@ export default function App() {
             <MemberCacheReset />
             <NotificationProvider>
               <PushNotificationProvider>
-                <AppNavigator />
+                <AppUpdateProvider>
+                  <AppNavigator />
+                </AppUpdateProvider>
               </PushNotificationProvider>
             </NotificationProvider>
           </AuthProvider>

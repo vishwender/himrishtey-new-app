@@ -7,6 +7,7 @@ import ActivitiesScreen from '../screens/activities/ActivitiesScreen';
 import AccountScreen from '../screens/account/AccountScreen';
 import HomeScreen from '../screens/home/HomeScreen';
 import SearchScreen from '../screens/search/SearchScreen';
+import AppMessagePopup from '../components/messages/AppMessagePopup';
 import { animatedTabOptions } from '../components/navigation/AnimatedTabIcon';
 import {
   TAB_BAR_HEIGHT,
@@ -34,37 +35,41 @@ const DISCOVER_OPTIONS = {
 export default function MainTabs() {
   const { bottom } = useSafeAreaInsets();
   return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: tabBarStyle(bottom),
-        // The bar lies over the screens: they end above it.
-        sceneStyle: { paddingBottom: TAB_BAR_HEIGHT + bottom },
-        tabBarLabelStyle: { fontFamily: brand.fonts.medium, fontSize: 12 },
-      }}
-    >
-      <Tab.Screen
-        name="Discover"
-        component={HomeScreen}
-        options={DISCOVER_OPTIONS}
-      />
-      <Tab.Screen
-        name="Search"
-        component={SearchScreen}
-        options={TAB_OPTIONS.Search}
-      />
-      <Tab.Screen
-        name="Activities"
-        component={ActivitiesScreen}
-        options={TAB_OPTIONS.Activities}
-      />
-      <Tab.Screen
-        name="Account"
-        component={AccountScreen}
-        options={TAB_OPTIONS.Account}
-      />
-    </Tab.Navigator>
+    <>
+      <Tab.Navigator
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.textSecondary,
+          tabBarStyle: tabBarStyle(bottom),
+          // The bar lies over the screens: they end above it.
+          sceneStyle: { paddingBottom: TAB_BAR_HEIGHT + bottom },
+          tabBarLabelStyle: { fontFamily: brand.fonts.medium, fontSize: 12 },
+        }}
+      >
+        <Tab.Screen
+          name="Discover"
+          component={HomeScreen}
+          options={DISCOVER_OPTIONS}
+        />
+        <Tab.Screen
+          name="Search"
+          component={SearchScreen}
+          options={TAB_OPTIONS.Search}
+        />
+        <Tab.Screen
+          name="Activities"
+          component={ActivitiesScreen}
+          options={TAB_OPTIONS.Activities}
+        />
+        <Tab.Screen
+          name="Account"
+          component={AccountScreen}
+          options={TAB_OPTIONS.Account}
+        />
+      </Tab.Navigator>
+      {/* A message from staff, once per member. */}
+      <AppMessagePopup />
+    </>
   );
 }

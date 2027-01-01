@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { useAppUpdate } from '../context/AppUpdateContext';
 import { useAuth } from '../context/AuthContext';
 import { logScreen } from '../services/analytics';
 import AboutScreen from '../screens/account/AboutScreen';
@@ -34,10 +35,12 @@ import EditLifestyleScreen from '../screens/profile/edit/EditLifestyleScreen';
 import EditPartnerPreferencesScreen from '../screens/profile/edit/EditPartnerPreferencesScreen';
 import EditProfileScreen from '../screens/profile/edit/EditProfileScreen';
 import SignUpScreen from '../screens/auth/signup/SignUpScreen';
+import UpdateRequiredScreen from '../screens/update/UpdateRequiredScreen';
 import WalletScreen from '../screens/wallet/WalletScreen';
 import WelcomeScreen from '../screens/auth/WelcomeScreen';
 import BandHeader from '../components/BandHeader';
 import LoadingOverlay from '../components/LoadingOverlay';
+import UpdatePopup from '../components/update/UpdatePopup';
 import { brand, colors } from '../theme';
 import MainTabs from './MainTabs';
 import { navigationRef } from './navigationRef';
@@ -84,12 +87,21 @@ const memberProfileOptions = ({ route }) => ({
 
 export default function AppNavigator() {
   const { user, loading } = useAuth();
+  const mustUpdate = useAppUpdate().status === 'required';
 
   // The app renders under LoadingOverlay as soon as the session is known;
-  // the overlay then fades out on top of it.
+  // the overlay then fades out on top of it. A version too old to use shows
+  // only the update screen.
   return (
     <View style={styles.root}>
-      {loading ? null : <AppStack user={user} />}
+      {loading ? null : mustUpdate ? (
+        <UpdateRequiredScreen />
+      ) : (
+        <>
+          <AppStack user={user} />
+          <UpdatePopup />
+        </>
+      )}
       <LoadingOverlay loading={loading} toWelcome={!user} />
     </View>
   );
